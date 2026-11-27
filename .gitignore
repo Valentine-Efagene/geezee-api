@@ -3,12 +3,14 @@ dist/
 .env
 .env.local
 .env.*.local
+infra/aws/.env.secrets
 *.log
 .DS_Store
 coverage/
 **/*.tsbuildinfo
 cdk.out/
 .serverless/
+scripts/.cache/
 infra/k8s/overlays/local/.generated/
 # Local product photos + catalog manifest for API-driven seeding
 seed-assets/

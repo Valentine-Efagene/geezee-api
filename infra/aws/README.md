@@ -42,18 +42,18 @@ STAGE=prod CORS_ORIGINS=https://your-storefront.example npm run aws:deploy
 - **Service:** `geezee-api`
 - **Function:** `geezee-api-{stage}`
 - **Handler:** `dist/lambda.handler` (Nest + `@vendia/serverless-express`)
-- **Env:** Pulled from **Parameter Store** at deploy (`/geezee/{stage}/db|media|email/…`); JWT via Secrets Manager at Lambda cold start
+- **Env:** Pulled from **Parameter Store** at deploy (`/geezee/{stage}/db|media|email|paystack/…`); JWT via Secrets Manager at Lambda cold start
 
 Swagger (non-prod): `{ApiUrl}/docs` and `{ApiUrl}/docs/openapi.json`.
 
-## Paystack (manual secret)
+## Paystack (SSM via main stack)
 
-Create (or rotate) in **Secrets Manager**:
+1. Copy `infra/aws/.env.secrets.example` → `infra/aws/.env.secrets` (gitignored).
+2. Set `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY`.
+3. Redeploy CDK (`npm run aws:deploy:infra` or full `aws:deploy`) — updates `/geezee/{stage}/paystack/*` (SecureString).
+4. Redeploy API (`npm run aws:deploy:api`) — Serverless resolves SSM into Lambda env.
 
-- Name: `geezee/{stage}/paystack`
-- JSON: `{"secretKey":"sk_test_...","publicKey":"pk_test_..."}`
-
-Then redeploy the API (`npm run aws:deploy:api`). Register in Paystack:
+Register in Paystack:
 
 - **Webhook:** `{ApiUrl}/webhooks/paystack` (from `npm run sls:info -w api`)
 - **Callback:** storefront `/checkout/complete` (API sets this via `CHECKOUT_CALLBACK_BASE_URL` on each initialize)

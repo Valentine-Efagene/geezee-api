@@ -55,7 +55,7 @@ Public helpers: `GET /settings/checkout`, `GET /geo/NG/states`, `GET /geo/NG/{st
 
 **Paystack dashboard (test mode):** Webhook URL = `{API_BASE_URL}/webhooks/paystack` (after `npm run sls:info`, e.g. `https://<api-id>.execute-api.us-east-1.amazonaws.com/webhooks/paystack`). Callback URL is per initialize call (`{CHECKOUT_CALLBACK_BASE_URL}/checkout/complete`), not a single dashboard field.
 
-**AWS:** Create Secrets Manager secret `geezee/{stage}/paystack` JSON `{"secretKey":"sk_...","publicKey":"pk_..."}`; Lambda loads via `PAYSTACK_SECRET_ARN` at cold start (`serverless.ts`).
+**AWS:** Put keys in `infra/aws/.env.secrets`, deploy CDK (SSM `/geezee/{stage}/paystack/secret-key`), then `npm run aws:deploy:api` so Lambda gets `PAYSTACK_SECRET_KEY`.
 
 Local migrations:
 

@@ -3,9 +3,12 @@ import * as cdk from 'aws-cdk-lib';
 import { GeezeeStack } from '../lib/geezee-stack';
 import { GeezeeEmailStack } from '../lib/email-stack';
 import { resolveOperatorCidr } from '../lib/resolve-operator-cidr';
+import { loadEnvSecretsFile, paystackKeysFromEnv } from '../lib/load-env-secrets';
 
 /** Geezee production region (locked). */
 const GEEZEE_AWS_REGION = 'us-east-1';
+
+loadEnvSecretsFile();
 
 const app = new cdk.App();
 
@@ -28,11 +31,19 @@ const infraStackId =
   (app.node.tryGetContext('infraStackId') as string | undefined) ??
   `Geezee-${stage}`;
 
+const paystack = paystackKeysFromEnv();
+
 new GeezeeStack(app, infraStackId, {
   env,
   stage,
   maxAcu,
   migrateAllowCidr,
+  paystackSecretKey:
+    (app.node.tryGetContext('paystackSecretKey') as string | undefined) ??
+    paystack.secretKey,
+  paystackPublicKey:
+    (app.node.tryGetContext('paystackPublicKey') as string | undefined) ??
+    paystack.publicKey,
 });
 
 /** SES + DNS — one stack per account (dev); shared by Geezee API stages. */

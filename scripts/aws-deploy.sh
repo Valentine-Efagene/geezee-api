@@ -101,7 +101,7 @@ get_output() {
 SECRET_ARN="$(get_output "${CDK_STACK}" "SecretArn")"
 API_URL=""
 if [[ "${DEPLOY_API}" == "true" ]]; then
-  API_URL="$(cd "${ROOT}" && npx serverless info --stage "${STAGE}" 2>/dev/null | grep -Eo 'https://[a-zA-Z0-9./?=_-]+' | head -1 || true)"
+  API_URL="$(cd "${ROOT}" && npx serverless info --stage "${STAGE}" 2>/dev/null | grep -Eo 'https://[a-zA-Z0-9./?=_-]+' | /usr/bin/head -n 1 || true)"
 fi
 
 if [[ "${RUN_MIGRATE}" == "true" ]]; then

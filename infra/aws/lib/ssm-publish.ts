@@ -17,3 +17,20 @@ export function publishGezeeSsmString(
     tier: ssm.ParameterTier.STANDARD,
   });
 }
+
+/** SecureString for third-party API keys (Paystack, etc.). */
+export function publishGezeeSsmSecureString(
+  scope: Construct,
+  id: string,
+  stage: string,
+  key: string,
+  value: string,
+  description?: string,
+): void {
+  new ssm.StringParameter(scope, id, {
+    parameterName: `/geezee/${stage}/${key}`,
+    stringValue: value,
+    description,
+    type: ssm.ParameterType.SECURE_STRING,
+  });
+}

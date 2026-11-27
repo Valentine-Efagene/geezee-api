@@ -4,7 +4,10 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { MediaConstruct } from './media-construct';
-import { publishGezeeSsmString } from './ssm-publish';
+import {
+  publishGezeeSsmSecureString,
+  publishGezeeSsmString,
+} from './ssm-publish';
 
 /** Shared dev/prod infrastructure: Aurora, media CDN, JWT ref, SSM params for the API. */
 export interface GeezeeStackProps extends cdk.StackProps {
@@ -18,6 +21,10 @@ export interface GeezeeStackProps extends cdk.StackProps {
   migrateAllowCidr?: string;
   /** CORS origins for S3 presigned uploads + CloudFront image GET. */
   mediaCorsOrigins?: string[];
+  /** Paystack secret key (`sk_*`) — published to SSM when set (see `infra/aws/.env.secrets`). */
+  paystackSecretKey?: string;
+  /** Paystack public key (`pk_*`) — optional, published when set. */
+  paystackPublicKey?: string;
 }
 
 export class GeezeeStack extends cdk.Stack {
@@ -29,7 +36,14 @@ export class GeezeeStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: GeezeeStackProps) {
     super(scope, id, props);
 
-    const { stage, maxAcu = 2, migrateAllowCidr, mediaCorsOrigins } = props;
+    const {
+      stage,
+      maxAcu = 2,
+      migrateAllowCidr,
+      mediaCorsOrigins,
+      paystackSecretKey,
+      paystackPublicKey,
+    } = props;
     const allowPublicMigrate = stage !== 'prod' && Boolean(migrateAllowCidr);
 
     const vpc = ec2.Vpc.fromLookup(this, 'Vpc', { isDefault: true });
@@ -186,6 +200,27 @@ export class GeezeeStack extends cdk.Stack {
       'media/cdn-base-url',
       this.media.cdnBaseUrl,
     );
+
+    if (paystackSecretKey?.trim()) {
+      publishGezeeSsmSecureString(
+        this,
+        'SsmPaystackSecretKey',
+        stage,
+        'paystack/secret-key',
+        paystackSecretKey.trim(),
+        'Paystack secret key for Geezee API',
+      );
+    }
+    if (paystackPublicKey?.trim()) {
+      publishGezeeSsmSecureString(
+        this,
+        'SsmPaystackPublicKey',
+        stage,
+        'paystack/public-key',
+        paystackPublicKey.trim(),
+        'Paystack public key (optional)',
+      );
+    }
   }
 
   get clusterArn(): string {

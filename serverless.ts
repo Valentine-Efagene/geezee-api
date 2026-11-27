@@ -50,6 +50,8 @@ const pub = stagePublic[stage] ?? stagePublic.dev;
 
 /** CDK writes infra refs to Parameter Store; Serverless resolves at deploy time. */
 const ssm = (key: string) => `\${ssm:/geezee/${stage}/${key}}`;
+/** SecureString params (decrypt at Serverless deploy → Lambda env). */
+const ssmSecure = (key: string) => `\${ssm:/geezee/${stage}/${key}~true}`;
 
 const config: AWS = {
   service: 'geezee-api',
@@ -80,8 +82,8 @@ const config: AWS = {
       DB_NAME: ssm('db/name'),
       /** JWT signing key — value loaded at cold start from Secrets Manager. */
       JWT_SECRET_ARN: `geezee/${stage}/jwt`,
-      /** Paystack keys — loaded at cold start from Secrets Manager. */
-      PAYSTACK_SECRET_ARN: `geezee/${stage}/paystack`,
+      /** Paystack — CDK publishes to SSM; values resolved into Lambda env at deploy. */
+      PAYSTACK_SECRET_KEY: ssmSecure('paystack/secret-key'),
       CHECKOUT_CALLBACK_BASE_URL: pub.corsOrigins[0] ?? 'http://localhost:3000',
       AUTH_REQUIRE_EMAIL_VERIFICATION: pub.authRequireEmailVerification
         ? 'true'
@@ -116,7 +118,6 @@ const config: AWS = {
             Resource: [
               ssm('db/secret-arn'),
               `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/jwt-*`,
-              `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/paystack-*`,
             ],
           },
           {

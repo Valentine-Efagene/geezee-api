@@ -21,6 +21,8 @@ Email + password in Postgres; [`@nestjs/authentication`](https://docs.nestjs.com
 
 Paths: `POST /auth/sign-up`, `/auth/token`, `/auth/token/refresh`, `/auth/token/revoke`, `GET /me`, plus email/password reset flows.
 
+**Admin bootstrap:** `ADMIN_EMAILS` and other non-secret Lambda config live in `serverless.ts` (`stagePublic`). Infra ARNs/URLs come from **Parameter Store** (`/geezee/{stage}/…`, Standard String) published by CDK. JWT signing material stays in **Secrets Manager** (`geezee/{stage}/jwt`, loaded at Lambda cold start). Already-registered users need `UPDATE users SET role = 'admin' WHERE email = '…'`.
+
 OpenAPI: **`/docs`** (JSON at `/docs/openapi.json`). Disabled in prod unless `ENABLE_SWAGGER=true`.
 
 ## Database

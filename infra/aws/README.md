@@ -74,7 +74,15 @@ cd api/infra/aws && npm ci
 npx cdk deploy GeezeeEmail-dev -c stage=dev
 ```
 
-Output **`SuggestedFromAddress`** → Lambda `EMAIL_FROM`. Redeploy API (`npm run aws:deploy:api`) for SES IAM + `EMAIL_ENABLED=true`.
+Outputs are also in **Systems Manager Parameter Store** (`/geezee/dev/…`, type **String**). `serverless.ts` pulls them at deploy via `${ssm:…}` — redeploy **`GeezeeDb-dev`** and **`GeezeeEmail-dev`** before `npm run aws:deploy:api` when infra changes.
+
+| Parameter Store path | Source |
+|----------|--------|
+| `/geezee/{stage}/db/cluster-arn` | Aurora |
+| `/geezee/{stage}/db/secret-arn` | RDS credentials secret (ARN only; password in SM) |
+| `/geezee/{stage}/db/name` | `geezee` |
+| `/geezee/{stage}/media/*` | S3 + CloudFront |
+| `/geezee/{stage}/email/from-address` | SES stack |
 
 **Temporary alternative:** you can send immediately from the existing verified domain `mail.zaynababdussalam.com` by setting `EMAIL_FROM=Geezee <noreply@mail.zaynababdussalam.com>` (no new DNS).
 

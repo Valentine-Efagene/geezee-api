@@ -1,26 +1,55 @@
 import type { AWS } from '@serverless/typescript';
 
 /** Sole AWS deployment path for Lambda + HTTP API (CDK is infra-only). */
-const stage = process.env.SLS_STAGE ?? process.env.STAGE ?? 'dev';
+type Stage = 'dev' | 'prod';
+const stage = (process.env.SLS_STAGE ?? process.env.STAGE ?? 'dev') as Stage;
 const region = 'us-east-1';
-/** CloudFormation stack for shared infra (Aurora, secrets). Override if legacy name still in AWS. */
-const cdkInfraStack =
-  process.env.CDK_INFRA_STACK ?? `GeezeeDb-${stage}`;
-const cdkEmailStack = process.env.CDK_EMAIL_STACK ?? 'GeezeeEmail-dev';
-
-const defaultCors = [
-  'http://localhost:3000',
-  'https://dev.d25g2ul96gjuuh.amplifyapp.com',
-];
-const corsOrigins = (process.env.CORS_ORIGINS ?? defaultCors.join(','))
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
 
 const isProd = stage === 'prod';
 
-const cf = (output: string) => `\${cf:${cdkInfraStack}.${output}}`;
-const cfEmail = (output: string) => `\${cf:${cdkEmailStack}.${output}}`;
+/** Public app config (not secrets) — edit here, not via deploy-time shell env. */
+const stagePublic: Record<
+  Stage,
+  {
+    corsOrigins: string[];
+    adminEmails: string;
+    emailReplyTo: string;
+    emailEnabled: boolean;
+    authLogEmailCodes: boolean;
+    enableSwagger: boolean;
+    seedCatalog: boolean;
+    authRequireEmailVerification: boolean;
+  }
+> = {
+  dev: {
+    corsOrigins: [
+      'http://localhost:3000',
+      'https://dev.d25g2ul96gjuuh.amplifyapp.com',
+    ],
+    adminEmails: 'efagenevalentine@gmail.com',
+    emailReplyTo: 'efagenevalentine@gmail.com',
+    emailEnabled: true,
+    authLogEmailCodes: true,
+    enableSwagger: true,
+    seedCatalog: false,
+    authRequireEmailVerification: false,
+  },
+  prod: {
+    corsOrigins: ['https://dev.d25g2ul96gjuuh.amplifyapp.com'],
+    adminEmails: 'efagenevalentine@gmail.com',
+    emailReplyTo: 'efagenevalentine@gmail.com',
+    emailEnabled: true,
+    authLogEmailCodes: false,
+    enableSwagger: false,
+    seedCatalog: false,
+    authRequireEmailVerification: false,
+  },
+};
+
+const pub = stagePublic[stage] ?? stagePublic.dev;
+
+/** CDK writes infra refs to Parameter Store; Serverless resolves at deploy time. */
+const ssm = (key: string) => `\${ssm:/geezee/${stage}/${key}}`;
 
 const config: AWS = {
   service: 'geezee-api',
@@ -35,32 +64,34 @@ const config: AWS = {
     timeout: 29,
     httpApi: {
       cors: {
-        allowedOrigins: corsOrigins,
+        allowedOrigins: pub.corsOrigins,
         allowedHeaders: ['Authorization', 'Content-Type'],
         allowCredentials: true,
       },
     },
     environment: {
-      // Nest 12 is ESM; some deps (e.g. @nestjs/throttler) still CJS-require Nest packages.
       NODE_OPTIONS: '--experimental-require-module',
       STAGE: stage,
       NODE_ENV: isProd ? 'production' : 'development',
-      CORS_ORIGINS: corsOrigins.join(','),
+      CORS_ORIGINS: pub.corsOrigins.join(','),
       DB_DRIVER: 'aws-data-api',
-      DB_CLUSTER_ARN: cf('ClusterArn'),
-      DB_SECRET_ARN: cf('SecretArn'),
-      DB_NAME: cf('DatabaseName'),
-      // Secrets Manager name (created by CDK); GetSecretValue accepts name or ARN.
+      DB_CLUSTER_ARN: ssm('db/cluster-arn'),
+      DB_SECRET_ARN: ssm('db/secret-arn'),
+      DB_NAME: ssm('db/name'),
+      /** JWT signing key — value loaded at cold start from Secrets Manager. */
       JWT_SECRET_ARN: `geezee/${stage}/jwt`,
-      AUTH_LOG_EMAIL_CODES: isProd ? 'false' : 'true',
-      ENABLE_SWAGGER: isProd ? 'false' : 'true',
-      SEED_CATALOG: 'false',
-      MEDIA_BUCKET: cf('MediaBucketName'),
-      MEDIA_CDN_BASE_URL: cf('MediaCdnBaseUrl'),
-      EMAIL_ENABLED: process.env.EMAIL_ENABLED ?? 'true',
-      EMAIL_FROM: process.env.EMAIL_FROM ?? cfEmail('SuggestedFromAddress'),
-      EMAIL_REPLY_TO:
-        process.env.EMAIL_REPLY_TO ?? 'efagenevalentine@gmail.com',
+      AUTH_REQUIRE_EMAIL_VERIFICATION: pub.authRequireEmailVerification
+        ? 'true'
+        : 'false',
+      AUTH_LOG_EMAIL_CODES: pub.authLogEmailCodes ? 'true' : 'false',
+      ENABLE_SWAGGER: pub.enableSwagger ? 'true' : 'false',
+      SEED_CATALOG: pub.seedCatalog ? 'true' : 'false',
+      MEDIA_BUCKET: ssm('media/bucket-name'),
+      MEDIA_CDN_BASE_URL: ssm('media/cdn-base-url'),
+      EMAIL_ENABLED: pub.emailEnabled ? 'true' : 'false',
+      EMAIL_FROM: ssm('email/from-address'),
+      EMAIL_REPLY_TO: pub.emailReplyTo,
+      ADMIN_EMAILS: pub.adminEmails,
     },
     iam: {
       role: {
@@ -74,21 +105,20 @@ const config: AWS = {
               'rds-data:CommitTransaction',
               'rds-data:RollbackTransaction',
             ],
-            Resource: cf('ClusterArn'),
+            Resource: ssm('db/cluster-arn'),
           },
           {
             Effect: 'Allow',
             Action: ['secretsmanager:GetSecretValue'],
             Resource: [
-              cf('SecretArn'),
-              // JWT secret (CDK); ARN pattern works before JwtSecretArn output exists.
+              ssm('db/secret-arn'),
               `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/jwt-*`,
             ],
           },
           {
             Effect: 'Allow',
             Action: ['s3:PutObject', 's3:PutObjectAcl'],
-            Resource: [`${cf('MediaBucketArn')}/*`],
+            Resource: [`${ssm('media/bucket-arn')}/*`],
           },
           {
             Effect: 'Allow',
@@ -108,12 +138,7 @@ const config: AWS = {
   },
   package: {
     individually: false,
-    patterns: [
-      '!**',
-      'dist/**',
-      'package.json',
-      'node_modules/**',
-    ],
+    patterns: ['!**', 'dist/**', 'package.json', 'node_modules/**'],
   },
 };
 

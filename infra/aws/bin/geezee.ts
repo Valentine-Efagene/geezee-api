@@ -44,6 +44,7 @@ const emailApexDomain =
 if (deployEmailStack) {
   new GeezeeEmailStack(app, 'GeezeeEmail-dev', {
     env,
+    stage,
     apexDomain: emailApexDomain,
     mailSubdomain:
       (app.node.tryGetContext('emailMailSubdomain') as string | undefined) ??

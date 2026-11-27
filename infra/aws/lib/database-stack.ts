@@ -4,6 +4,7 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { MediaConstruct } from './media-construct';
+import { publishGezeeSsmString } from './ssm-publish';
 
 /** Aurora + Secrets Manager for Geezee (Data API enabled; no RDS Proxy). */
 export interface GeezeeDatabaseStackProps extends cdk.StackProps {
@@ -142,6 +143,49 @@ export class GeezeeDatabaseStack extends cdk.Stack {
           'Set -c migrateAllowCidr=<your-ip>/32 on dev, redeploy Db stack, then npm run db:migrate:aws',
       });
     }
+
+    publishGezeeSsmString(
+      this,
+      'SsmClusterArn',
+      stage,
+      'db/cluster-arn',
+      this.cluster.clusterArn,
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmDbSecretArn',
+      stage,
+      'db/secret-arn',
+      this.cluster.secret?.secretArn ?? 'no-secret',
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmDbName',
+      stage,
+      'db/name',
+      this.databaseName,
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmMediaBucketName',
+      stage,
+      'media/bucket-name',
+      this.media.bucket.bucketName,
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmMediaBucketArn',
+      stage,
+      'media/bucket-arn',
+      this.media.bucket.bucketArn,
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmMediaCdnBaseUrl',
+      stage,
+      'media/cdn-base-url',
+      this.media.cdnBaseUrl,
+    );
   }
 
   get clusterArn(): string {

@@ -2,8 +2,10 @@ import * as cdk from 'aws-cdk-lib';
 import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as ses from 'aws-cdk-lib/aws-ses';
 import { Construct } from 'constructs';
+import { publishGezeeSsmString } from './ssm-publish';
 
 export interface GeezeeEmailStackProps extends cdk.StackProps {
+  stage: string;
   /** Apex domain in Route53 (e.g. valentyne.net). */
   apexDomain: string;
   /** Subdomain for SES (default mail → mail.valentyne.net). */
@@ -80,10 +82,27 @@ export class GeezeeEmailStack extends cdk.Stack {
       exportName: `geezee-email-sending-domain`,
     });
 
+    const fromHeader = `Geezee <${this.fromAddress}>`;
+
     new cdk.CfnOutput(this, 'SuggestedFromAddress', {
-      value: `Geezee <${this.fromAddress}>`,
-      description: 'Set EMAIL_FROM on Serverless Lambda',
+      value: fromHeader,
+      description: 'Also in SSM /geezee/{stage}/email/from-address',
       exportName: `geezee-email-from`,
     });
+
+    publishGezeeSsmString(
+      this,
+      'SsmEmailFrom',
+      props.stage,
+      'email/from-address',
+      fromHeader,
+    );
+    publishGezeeSsmString(
+      this,
+      'SsmEmailSendingDomain',
+      props.stage,
+      'email/sending-domain',
+      this.sendingDomain,
+    );
   }
 }

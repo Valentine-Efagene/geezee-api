@@ -1,0 +1,66 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { StandardSchemaValidationPipe } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule } from '@nestjs/authentication';
+import {
+  minutes,
+  normalizeIp,
+  ThrottlerGuard,
+  ThrottlerModule,
+} from '@nestjs/throttler';
+import { accountEmail } from './auth/account-email.js';
+import { AuthModule } from './auth/auth.module.js';
+import './auth/session-user.js';
+import { CatalogModule } from './catalog/catalog.module.js';
+import { validateEnv, type Env } from './config/env.schema.js';
+import { DbModule } from './db/db.module.js';
+import { HealthModule } from './health/health.module.js';
+
+type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
+      validate: validateEnv,
+    }),
+    DbModule,
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: minutes(1), limit: 100 },
+      {
+        name: 'account',
+        ttl: minutes(15),
+        limit: 5,
+        skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
+        getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip)}`,
+      },
+    ]),
+    AuthenticationModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        accessToken: {
+          key: config.get('JWT_SECRET', { infer: true }),
+          issuer: 'geezee-api',
+          audience: 'geezee-api',
+          ttl: config.get('JWT_ACCESS_TTL', { infer: true }) as DurationTtl,
+        },
+        refreshToken: { ttl: '30d', absoluteTtl: '90d' },
+        ...(config.get('NODE_ENV', { infer: true }) === 'test'
+          ? { password: { logN: 10 as const } }
+          : {}),
+      }),
+    }),
+    HealthModule,
+    AuthModule,
+    CatalogModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+  ],
+})
+export class AppModule {}

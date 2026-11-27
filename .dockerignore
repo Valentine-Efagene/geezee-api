@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+.git
+.cursor
+**/*.tsbuildinfo
+dist
+.env
+.env.local
+**/.env.local
+infra/aws/node_modules
+infra/k8s/overlays/local/.generated

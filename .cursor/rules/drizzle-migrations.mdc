@@ -1,0 +1,39 @@
+---
+description: Database migrations must be generated from Drizzle schema, never handwritten
+globs: src/db/**/*
+alwaysApply: true
+---
+
+# Drizzle migrations (no handwritten SQL)
+
+Do **not** create or edit migration files by hand (no custom `.sql`, no manual edits to `drizzle/meta/_journal.json` or snapshots).
+
+## Source of truth
+
+- `src/db/schema.ts` (Drizzle table/column definitions)
+
+## Required workflow
+
+1. Change **`src/db/schema.ts`**.
+2. Generate migrations from the API repo root:
+
+   ```bash
+   npm run db:generate
+   ```
+
+3. Review the generated files under `drizzle/`, then commit **schema + generated migration + meta** together.
+4. Apply with:
+
+   ```bash
+   npm run db:migrate
+   ```
+
+## Forbidden
+
+- Hand-writing `drizzle/*.sql`
+- Manually appending entries to `drizzle/meta/_journal.json` or editing snapshots without `drizzle-kit generate`
+- Changing applied migration SQL in place — fix the schema and generate a **new** migration instead
+
+## Agent behavior
+
+On schema changes: update `schema.ts`, run `db:generate`, use the tool output. Never substitute a hand-written migration.

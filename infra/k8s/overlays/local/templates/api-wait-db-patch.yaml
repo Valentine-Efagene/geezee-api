@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: geezee-api
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-postgres
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - until nc -z host.docker.internal ${GEEZEE_PG_HOST_PORT}; do echo waiting for host postgres; sleep 2; done

@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: geezee
+      POSTGRES_PASSWORD: geezee
+      POSTGRES_DB: geezee
+    ports:
+      # Host port avoids clashing with a system Postgres on 5432 (K8s uses host.docker.internal:${GEEZEE_PG_HOST_PORT:-5435})
+      - "${GEEZEE_PG_HOST_PORT:-5435}:5432"
+    volumes:
+      - geezee-pg:/var/lib/postgresql/data
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/02-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geezee -d geezee"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: "3001"
+      STAGE: dev
+      CORS_ORIGINS: http://localhost:3000
+      DB_DRIVER: postgres
+      DATABASE_URL: postgresql://geezee:geezee@postgres:5432/geezee
+      JWT_SECRET: docker-dev-jwt-secret
+      AUTH_LOG_EMAIL_CODES: "true"
+    volumes:
+      - ./src:/app/src
+      - ./drizzle:/app/drizzle
+      - ./test:/app/test
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    environment:
+      STAGE: dev
+      DB_DRIVER: postgres
+      DATABASE_URL: postgresql://geezee:geezee@postgres:5432/geezee_test
+      JWT_SECRET: docker-test-jwt-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  geezee-pg:

@@ -50,7 +50,7 @@ Swagger (non-prod): `{ApiUrl}/docs` and `{ApiUrl}/docs/openapi.json`.
 
 1. Copy `infra/aws/.env.secrets.example` → `infra/aws/.env.secrets` (gitignored).
 2. Set `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY`.
-3. Redeploy CDK (`npm run aws:deploy:infra` or full `aws:deploy`) — updates `/geezee/{stage}/paystack/*` (SecureString).
+3. Redeploy CDK (`npm run aws:deploy:infra` or full `aws:deploy`) — updates `/geezee/{stage}/paystack/*` (SSM String).
 4. Redeploy API (`npm run aws:deploy:api`) — Serverless resolves SSM into Lambda env.
 
 Register in Paystack:

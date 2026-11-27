@@ -4,10 +4,7 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { MediaConstruct } from './media-construct';
-import {
-  publishGezeeSsmSecureString,
-  publishGezeeSsmString,
-} from './ssm-publish';
+import { publishGezeeSsmString } from './ssm-publish';
 
 /** Shared dev/prod infrastructure: Aurora, media CDN, JWT ref, SSM params for the API. */
 export interface GeezeeStackProps extends cdk.StackProps {
@@ -202,7 +199,7 @@ export class GeezeeStack extends cdk.Stack {
     );
 
     if (paystackSecretKey?.trim()) {
-      publishGezeeSsmSecureString(
+      publishGezeeSsmString(
         this,
         'SsmPaystackSecretKey',
         stage,
@@ -212,7 +209,7 @@ export class GeezeeStack extends cdk.Stack {
       );
     }
     if (paystackPublicKey?.trim()) {
-      publishGezeeSsmSecureString(
+      publishGezeeSsmString(
         this,
         'SsmPaystackPublicKey',
         stage,

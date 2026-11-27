@@ -1,6 +1,6 @@
 # Geezee API
 
-NestJS API on **AWS Lambda** (CDK), **local API on Kubernetes**, **Postgres** (Docker Compose locally / **Aurora Serverless v2** in AWS via RDS Data API), **JWT auth**. Storefront is a separate **Next.js** repo; integration is HTTP/OpenAPI only.
+NestJS API on **AWS Lambda** ([**Serverless Framework**](https://www.serverless.com/)), **local API on Kubernetes**, **Postgres** (Docker Compose locally / **Aurora Serverless v2** in AWS via RDS Data API), **JWT auth**. Storefront is a separate **Next.js** repo; integration is HTTP/OpenAPI only.
 
 Docs: [docs/PRD.md](./docs/PRD.md) · [docs/IMPLEMENTATION-GAP.md](./docs/IMPLEMENTATION-GAP.md)
 
@@ -9,7 +9,8 @@ Docs: [docs/PRD.md](./docs/PRD.md) · [docs/IMPLEMENTATION-GAP.md](./docs/IMPLEM
 ```
 src/              NestJS + Drizzle (+ Lambda handler)
 infra/k8s/        Local dev (API in-cluster; Postgres via compose)
-infra/aws/        CDK — Aurora + Lambda + HTTP API (us-east-1)
+serverless.ts     AWS Lambda + HTTP API (Serverless)
+infra/aws/        CDK — Aurora + secrets only (us-east-1)
 docker-compose.yml
 scripts/          k8s dev up/down, db-migrate-aws, local overlay render
 ```
@@ -27,7 +28,20 @@ OpenAPI: **`/docs`** (JSON at `/docs/openapi.json`). Disabled in prod unless `EN
 | Environment | Driver | Connection |
 |-------------|--------|------------|
 | Local / k8s / Docker | `postgres` | `DATABASE_URL` → Compose Postgres |
-| AWS Lambda (`dev` / `prod`) | `aws-data-api` | CDK sets `DB_CLUSTER_ARN`, `DB_SECRET_ARN`, `DB_NAME` |
+| AWS Lambda (`dev` / `prod`) | `aws-data-api` | Serverless reads CDK outputs: `DB_CLUSTER_ARN`, `DB_SECRET_ARN`, `DB_NAME` |
+
+## Email & document templates
+
+Admin APIs (Bearer + `admin` role): `GET/PATCH /admin/email-templates/:code`, `POST .../preview`; same for `/admin/document-templates`. Copy uses `{{placeholders}}` (zoa-style), stored in Postgres.
+
+Seed defaults after migrate:
+
+```bash
+npm run db:seed:templates          # skip existing rows
+npm run db:seed:templates -- --force # reset from code defaults
+```
+
+Web: `/admin/email-templates`, `/admin/document-templates`.
 
 Local migrations:
 
@@ -40,13 +54,13 @@ AWS (after CDK database stack):
 ```bash
 # Dev: allow your IP for migrate (one-time or when your IP changes)
 cd infra/aws
-npx cdk deploy GeezeeDb-dev -c stage=dev -c migrateAllowCidr=<your-ip>/32
+npx cdk deploy Geezee-dev -c stage=dev -c migrateAllowCidr=<your-ip>/32
 
 export DB_SECRET_ARN=<SecretArn output>
 npm run db:migrate:aws
 ```
 
-Then deploy the API stack: `npx cdk deploy --all -c stage=dev`
+Then deploy the API: `npm run aws:deploy:api` (or full `npm run aws:deploy`).
 
 Aurora: Serverless v2, **0–2 ACU**, **5 min auto-pause**, **Data API** (no RDS Proxy, **no Lambda in VPC**). Region: **`us-east-1`**.
 

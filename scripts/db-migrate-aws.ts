@@ -14,7 +14,7 @@ async function main() {
   const secretArn = process.env.DB_SECRET_ARN;
   if (!secretArn) {
     throw new Error(
-      `DB_SECRET_ARN is not set. Deploy GeezeeDb-${stage} and pass the SecretArn output, e.g.\n` +
+      `DB_SECRET_ARN is not set. Deploy Geezee-${stage} and pass the SecretArn output, e.g.\n` +
         `  DB_SECRET_ARN=... STAGE=${stage} npm run db:migrate:aws`,
     );
   }

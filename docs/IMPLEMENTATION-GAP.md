@@ -9,10 +9,10 @@ Tracks repo progress against [PRD](./PRD.md). Last reviewed: 2026-11-20.
 | NestJS API + health | Done |
 | Aurora (CDK) + Drizzle + migrations | Done (users only); local Compose + AWS Data API |
 | JWT auth (API + Postgres users) | Done |
-| CDK (Aurora + Lambda) | Defined (`infra/aws`); deploy not verified |
+| CDK (Aurora + secrets) | Defined (`infra/aws`); `GeezeeDb-dev` in AWS |
 | Local API (Kubernetes) | Done (`npm run dev:k8s`, `infra/k8s`) |
 | API tests (Docker Compose) | Done (`npm run test:api`) |
-| Lambda + HTTP API (CDK) | Defined (`infra/aws/lib/api-lambda-stack.ts`); deploy not verified |
+| Lambda + HTTP API (Serverless) | `serverless.ts`; deploy via `npm run aws:deploy:api` |
 | S3 + CloudFront for media | Not started |
 | SES + SQS order jobs | Not started |
 | Paystack + webhook | Not started |
@@ -49,7 +49,7 @@ Tracks repo progress against [PRD](./PRD.md). Last reviewed: 2026-11-20.
 
 | Item | Status |
 |------|--------|
-| Product CRUD (mobile-friendly) | Not started |
+| Product CRUD (mobile-friendly) | Partial (API + web `/admin`; S3 upload needs CDK media deploy) |
 | Order list + status + customer emails | Not started |
 | New-order notify Ofure | Not started |
 | Delivery settings | Not started |

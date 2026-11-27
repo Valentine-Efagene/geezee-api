@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { GeezeeApiLambdaStack } from '../lib/api-lambda-stack';
 import { GeezeeDatabaseStack } from '../lib/database-stack';
+import { GeezeeEmailStack } from '../lib/email-stack';
 
 /** Geezee production region (locked). */
 const GEEZEE_AWS_REGION = 'us-east-1';
@@ -13,27 +13,48 @@ const env = {
   region: GEEZEE_AWS_REGION,
 };
 
-const stage = app.node.tryGetContext('stage') ?? 'dev';
-const corsOrigin =
-  app.node.tryGetContext('corsOrigin') ?? 'http://localhost:3000';
+const stage = String(app.node.tryGetContext('stage') ?? 'dev');
+if (stage !== 'dev' && stage !== 'prod') {
+  throw new Error(`Invalid CDK stage "${stage}" — use dev or prod (-c stage=dev)`);
+}
 const maxAcu = Number(app.node.tryGetContext('maxAcu') ?? 2);
 const migrateAllowCidr = app.node.tryGetContext('migrateAllowCidr') as
   | string
   | undefined;
 
-const database = new GeezeeDatabaseStack(app, `GeezeeDb-${stage}`, {
+/** CloudFormation name; `GeezeeDb-{stage}` is legacy in AWS until stack is recreated as `Geezee-{stage}`. */
+const infraStackId =
+  (app.node.tryGetContext('infraStackId') as string | undefined) ??
+  `GeezeeDb-${stage}`;
+
+new GeezeeDatabaseStack(app, infraStackId, {
   env,
   stage,
   maxAcu,
   migrateAllowCidr,
 });
 
-const api = new GeezeeApiLambdaStack(app, `GeezeeApi-${stage}`, {
-  env,
-  stage,
-  corsOrigin,
-  database,
-});
-api.addDependency(database);
+/** SES + DNS — one stack per account (dev); shared by Geezee API stages. */
+const deployEmailStack =
+  app.node.tryGetContext('deployEmailStack') !== 'false';
+const emailApexDomain =
+  (app.node.tryGetContext('emailApexDomain') as string | undefined) ??
+  'valentyne.net';
+
+if (deployEmailStack) {
+  new GeezeeEmailStack(app, 'GeezeeEmail-dev', {
+    env,
+    apexDomain: emailApexDomain,
+    mailSubdomain:
+      (app.node.tryGetContext('emailMailSubdomain') as string | undefined) ??
+      'mail',
+    fromLocalPart:
+      (app.node.tryGetContext('emailFromLocal') as string | undefined) ??
+      'noreply',
+    dmarcReportEmail: app.node.tryGetContext('emailDmarcReport') as
+      | string
+      | undefined,
+  });
+}
 
 app.synth();

@@ -1,7 +1,9 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
+import { MediaConstruct } from './media-construct';
 
 /** Aurora + Secrets Manager for Geezee (Data API enabled; no RDS Proxy). */
 export interface GeezeeDatabaseStackProps extends cdk.StackProps {
@@ -13,22 +15,26 @@ export interface GeezeeDatabaseStackProps extends cdk.StackProps {
    * a publicly accessible writer. Omit for private-only clusters.
    */
   migrateAllowCidr?: string;
+  /** CORS origins for S3 presigned uploads + CloudFront image GET. */
+  mediaCorsOrigins?: string[];
 }
 
 export class GeezeeDatabaseStack extends cdk.Stack {
   public readonly cluster: rds.DatabaseCluster;
+  public readonly jwtSecret: secretsmanager.ISecret;
+  public readonly media: MediaConstruct;
   public readonly databaseName = 'geezee';
 
   constructor(scope: Construct, id: string, props: GeezeeDatabaseStackProps) {
     super(scope, id, props);
 
-    const { stage, maxAcu = 2, migrateAllowCidr } = props;
+    const { stage, maxAcu = 2, migrateAllowCidr, mediaCorsOrigins } = props;
     const allowPublicMigrate = stage !== 'prod' && Boolean(migrateAllowCidr);
 
     const vpc = ec2.Vpc.fromLookup(this, 'Vpc', { isDefault: true });
 
     const engine = rds.DatabaseClusterEngine.auroraPostgres({
-      version: rds.AuroraPostgresEngineVersion.VER_16_6,
+      version: rds.AuroraPostgresEngineVersion.VER_16_8,
     });
 
     const securityGroup = new ec2.SecurityGroup(this, 'DbSecurityGroup', {
@@ -44,6 +50,13 @@ export class GeezeeDatabaseStack extends cdk.Stack {
         'Operator IP for drizzle-kit migrate',
       );
     }
+
+    // Referenced by name — secret may pre-date this stack (manual bootstrap).
+    this.jwtSecret = secretsmanager.Secret.fromSecretNameV2(
+      this,
+      'JwtSecret',
+      `geezee/${stage}/jwt`,
+    );
 
     this.cluster = new rds.DatabaseCluster(this, 'Cluster', {
       engine,
@@ -82,6 +95,45 @@ export class GeezeeDatabaseStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'DatabaseName', {
       value: this.databaseName,
+      exportName: `geezee-${stage}-db-name`,
+    });
+
+    new cdk.CfnOutput(this, 'JwtSecretArn', {
+      value: this.jwtSecret.secretArn,
+      exportName: `geezee-${stage}-jwt-secret-arn`,
+    });
+
+    const mediaUploadOrigins =
+      mediaCorsOrigins ??
+      (stage === 'prod'
+        ? ['https://geezee.example']
+        : [
+            'http://localhost:3000',
+            'https://dev.d25g2ul96gjuuh.amplifyapp.com',
+          ]);
+
+    this.media = new MediaConstruct(this, 'Media', {
+      stage,
+      uploadCorsOrigins: mediaUploadOrigins,
+    });
+
+    new cdk.CfnOutput(this, 'MediaBucketName', {
+      value: this.media.bucket.bucketName,
+      exportName: `geezee-${stage}-media-bucket`,
+    });
+
+    new cdk.CfnOutput(this, 'MediaBucketArn', {
+      value: this.media.bucket.bucketArn,
+    });
+
+    new cdk.CfnOutput(this, 'MediaCdnDomainName', {
+      value: this.media.distribution.distributionDomainName,
+      exportName: `geezee-${stage}-media-cdn-domain`,
+    });
+
+    new cdk.CfnOutput(this, 'MediaCdnBaseUrl', {
+      value: this.media.cdnBaseUrl,
+      exportName: `geezee-${stage}-media-cdn-base-url`,
     });
 
     if (!allowPublicMigrate) {

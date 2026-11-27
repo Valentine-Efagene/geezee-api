@@ -1,0 +1,89 @@
+import * as cdk from 'aws-cdk-lib';
+import * as route53 from 'aws-cdk-lib/aws-route53';
+import * as ses from 'aws-cdk-lib/aws-ses';
+import { Construct } from 'constructs';
+
+export interface GeezeeEmailStackProps extends cdk.StackProps {
+  /** Apex domain in Route53 (e.g. valentyne.net). */
+  apexDomain: string;
+  /** Subdomain for SES (default mail → mail.valentyne.net). */
+  mailSubdomain?: string;
+  /** Local part for suggested From (default noreply). */
+  fromLocalPart?: string;
+  dmarcReportEmail?: string;
+}
+
+/**
+ * SES domain identity + Route53 DKIM, SPF on mail subdomain, DMARC on apex.
+ * Deploy in us-east-1 (Lambda SES sends).
+ */
+export class GeezeeEmailStack extends cdk.Stack {
+  public readonly sendingDomain: string;
+  public readonly fromAddress: string;
+
+  constructor(scope: Construct, id: string, props: GeezeeEmailStackProps) {
+    super(scope, id, props);
+
+    const mailSub = props.mailSubdomain ?? 'mail';
+    const local = props.fromLocalPart ?? 'noreply';
+    this.sendingDomain = `${mailSub}.${props.apexDomain}`;
+    this.fromAddress = `${local}@${this.sendingDomain}`;
+
+    const zone = route53.HostedZone.fromLookup(this, 'ApexZone', {
+      domainName: props.apexDomain,
+    });
+
+    const identity = new ses.EmailIdentity(this, 'MailIdentity', {
+      identity: ses.Identity.domain(this.sendingDomain),
+      dkimSigning: true,
+    });
+
+    const dkimNames = [
+      identity.dkimDnsTokenName1,
+      identity.dkimDnsTokenName2,
+      identity.dkimDnsTokenName3,
+    ];
+    const dkimValues = [
+      identity.dkimDnsTokenValue1,
+      identity.dkimDnsTokenValue2,
+      identity.dkimDnsTokenValue3,
+    ];
+
+    dkimNames.forEach((tokenName, index) => {
+      new route53.CfnRecordSet(this, `DkimRecord${index}`, {
+        hostedZoneId: zone.hostedZoneId,
+        name: cdk.Fn.join('', [tokenName, '.']),
+        type: 'CNAME',
+        ttl: '1800',
+        resourceRecords: [cdk.Fn.join('', [dkimValues[index], '.'])],
+      });
+    });
+
+    new route53.TxtRecord(this, 'MailSpf', {
+      zone,
+      recordName: mailSub,
+      ttl: cdk.Duration.minutes(5),
+      values: ['v=spf1 include:amazonses.com ~all'],
+    });
+
+    const dmarcEmail =
+      props.dmarcReportEmail ?? 'efagenevalentine@gmail.com';
+    new route53.TxtRecord(this, 'Dmarc', {
+      zone,
+      recordName: '_dmarc',
+      ttl: cdk.Duration.minutes(5),
+      values: [`v=DMARC1; p=none; rua=mailto:${dmarcEmail}`],
+    });
+
+    new cdk.CfnOutput(this, 'SendingDomain', {
+      value: this.sendingDomain,
+      exportName: `geezee-email-sending-domain`,
+    });
+
+    new cdk.CfnOutput(this, 'SuggestedFromAddress', {
+      value: `Geezee <${this.fromAddress}>`,
+      description: 'Set EMAIL_FROM on Serverless Lambda',
+      exportName: `geezee-email-from`,
+    });
+  }
+}

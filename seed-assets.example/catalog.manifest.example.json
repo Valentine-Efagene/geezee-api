@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "collections": [
+    {
+      "slug": "all-wigs",
+      "name": "All wigs",
+      "description": "Every Geezee unit in one place.",
+      "sortOrder": 0
+    }
+  ],
+  "products": [
+    {
+      "slug": "glam-wave-lob",
+      "name": "Glam Wave — Lob Edit",
+      "description": "Soft glam waves on a shoulder-grazing lob.",
+      "careGuide": "Store on a wig stand. Wash with sulfate-free shampoo. Air dry; low heat only.",
+      "deliveryInfo": "Lagos 2–3 business days. Other states 3–7 business days after payment confirms.",
+      "texture": "wavy",
+      "colour": "1B natural black",
+      "laceType": "13x6",
+      "isNewSeason": true,
+      "isPublished": true,
+      "featuredSortOrder": 1,
+      "collectionSlugs": ["all-wigs"],
+      "photos": ["hero.jpg"],
+      "variants": [
+        {
+          "sku": "glam-wave-lob-1",
+          "label": "Lob",
+          "length": "14\"",
+          "density": "180%",
+          "priceKobo": 18500000,
+          "stock": 4,
+          "isDefault": true
+        }
+      ]
+    }
+  ]
+}

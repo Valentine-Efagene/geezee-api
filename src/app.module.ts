@@ -3,6 +3,7 @@ import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
 import {
   minutes,
   normalizeIp,
@@ -16,6 +17,8 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { validateEnv, type Env } from './config/env.schema.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AdminModule } from './admin/admin.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 
@@ -54,9 +57,12 @@ type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
           : {}),
       }),
     }),
+    AuthorizationModule.forRoot(),
     HealthModule,
     AuthModule,
     CatalogModule,
+    AdminModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

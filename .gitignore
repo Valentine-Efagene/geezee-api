@@ -8,4 +8,7 @@ dist/
 coverage/
 **/*.tsbuildinfo
 cdk.out/
+.serverless/
 infra/k8s/overlays/local/.generated/
+# Local product photos + catalog manifest for API-driven seeding
+seed-assets/

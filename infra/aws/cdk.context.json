@@ -1,0 +1,56 @@
+{
+  "vpc-provider:account=898751738669:filter.isDefault=true:region=us-east-1:returnAsymmetricSubnets=true": {
+    "vpcId": "vpc-09b5bb1163864896a",
+    "vpcCidrBlock": "172.31.0.0/16",
+    "ownerAccountId": "898751738669",
+    "availabilityZones": [],
+    "subnetGroups": [
+      {
+        "name": "Public",
+        "type": "Public",
+        "subnets": [
+          {
+            "subnetId": "subnet-0073b04b1a1173347",
+            "cidr": "172.31.32.0/20",
+            "availabilityZone": "us-east-1a",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          },
+          {
+            "subnetId": "subnet-0d04df428f296769d",
+            "cidr": "172.31.0.0/20",
+            "availabilityZone": "us-east-1b",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          },
+          {
+            "subnetId": "subnet-085361f65a795e7ac",
+            "cidr": "172.31.80.0/20",
+            "availabilityZone": "us-east-1c",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          },
+          {
+            "subnetId": "subnet-031a44130f54e9cd0",
+            "cidr": "172.31.16.0/20",
+            "availabilityZone": "us-east-1d",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          },
+          {
+            "subnetId": "subnet-027684356ef183545",
+            "cidr": "172.31.48.0/20",
+            "availabilityZone": "us-east-1e",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          },
+          {
+            "subnetId": "subnet-04724dd647f40a2a7",
+            "cidr": "172.31.64.0/20",
+            "availabilityZone": "us-east-1f",
+            "routeTableId": "rtb-04042d3c2d7e4aee0"
+          }
+        ]
+      }
+    ]
+  },
+  "hosted-zone:account=898751738669:domainName=valentyne.net:region=us-east-1": {
+    "Id": "/hostedzone/Z03672611MBS6951D0YB7",
+    "Name": "valentyne.net."
+  }
+}

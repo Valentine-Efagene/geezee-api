@@ -25,6 +25,7 @@ export function setupOpenApi(app: INestApplication): void {
     .addTag('health')
     .addTag('catalog')
     .addTag('auth')
+    .addTag('admin')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

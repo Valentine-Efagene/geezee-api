@@ -15,6 +15,13 @@
       "when": 1795769241998,
       "tag": "0001_yellow_penance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795785778832,
+      "tag": "0002_cheerful_hulk",
+      "breakpoints": true
     }
   ]
 }

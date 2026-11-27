@@ -24,6 +24,10 @@ export const laceTypeEnum = pgEnum('lace_type', [
   'none',
 ]);
 export const mediaKindEnum = pgEnum('media_kind', ['image', 'video']);
+export const emailTemplateKindEnum = pgEnum('email_template_kind', [
+  'layout',
+  'message',
+]);
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -150,8 +154,54 @@ export const productCollections = pgTable(
   (t) => [primaryKey({ columns: [t.productId, t.collectionId] })],
 );
 
+/** Transactional email bodies + shared layout (Handlebars-style {{vars}}). */
+export const emailTemplates = pgTable('email_templates', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  kind: emailTemplateKindEnum('kind').notNull(),
+  /** Message templates wrap this layout code. */
+  layoutCode: text('layout_code'),
+  subject: text('subject').notNull().default(''),
+  textBody: text('text_body').notNull().default(''),
+  htmlBody: text('html_body').notNull().default(''),
+  sampleVariables: jsonb('sample_variables')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
+  isSystem: boolean('is_system').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** Printable HTML documents (receipts, etc.). */
+export const documentTemplates = pgTable('document_templates', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  htmlTemplate: text('html_template').notNull(),
+  cssStyles: text('css_styles'),
+  sampleVariables: jsonb('sample_variables')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
+  isSystem: boolean('is_system').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Product = typeof products.$inferSelect;
 export type ProductVariant = typeof productVariants.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
+export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type DocumentTemplate = typeof documentTemplates.$inferSelect;

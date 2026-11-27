@@ -7,9 +7,10 @@ import { EmailAuthService } from './email-auth.service.js';
 import { JwtAuth } from './jwt-auth.provider.js';
 import { MeController } from './me.controller.js';
 import { UsersModule } from '../users/users.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersModule, NotificationsModule],
   controllers: [AuthController, AccountController, MeController],
   providers: [
     JwtAuth,

@@ -13,8 +13,10 @@ import type { User } from '../db/schema.js';
 import { UsersService } from '../users/users.service.js';
 import { hashOtp, verifyOtp, verifyPassword } from './password.js';
 import type { AuthTokenResponse } from './auth.types.js';
+import { TransactionalEmailService } from '../notifications/transactional-email.service.js';
 
 const OTP_TTL_MS = 15 * 60 * 1000;
+const OTP_EXPIRY_MINUTES = '15';
 
 @Injectable()
 export class EmailAuthService {
@@ -22,6 +24,7 @@ export class EmailAuthService {
     private readonly users: UsersService,
     private readonly tokens: TokenService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly transactionalEmail: TransactionalEmailService,
   ) {}
 
   private get stage() {
@@ -68,6 +71,11 @@ export class EmailAuthService {
       new Date(Date.now() + OTP_TTL_MS),
     );
     this.logAuthCode('email verification', email, code);
+    this.transactionalEmail.sendTemplateSafe('email_verification', email, {
+      greeting: user.name ? `Hello ${user.name},` : 'Hello,',
+      code,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
+    });
   }
 
   async confirmEmail(email: string, code: string): Promise<AuthTokenResponse> {
@@ -108,6 +116,11 @@ export class EmailAuthService {
       new Date(Date.now() + OTP_TTL_MS),
     );
     this.logAuthCode('password reset', email, code);
+    this.transactionalEmail.sendTemplateSafe('password_reset', email, {
+      greeting: user.name ? `Hello ${user.name},` : 'Hello,',
+      code,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
+    });
   }
 
   async resetPassword(

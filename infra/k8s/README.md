@@ -1,6 +1,6 @@
 # Local Kubernetes (dev only)
 
-AWS **production** runs the API on **Lambda + HTTP API** (`infra/aws` CDK). This folder is **local dev** only: Nest API in-cluster, **Postgres on the host** via Docker Compose (persistent volume).
+AWS **production** runs the API on **Lambda + HTTP API** (**Serverless**, `api/serverless.ts`; infra is CDK-only in `infra/aws`). This folder is **local dev** only: Nest API in-cluster, **Postgres on the host** via Docker Compose (persistent volume).
 
 ## Prerequisites
 

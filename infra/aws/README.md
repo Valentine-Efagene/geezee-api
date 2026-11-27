@@ -1,34 +1,36 @@
-# Geezee API — AWS (CDK)
+# Geezee AWS — CDK (infra only)
 
-Region: **`us-east-1`**. Stacks per stage:
+Region: **`us-east-1`**. **CDK deploys shared infrastructure only.** The HTTP API runs on the **Serverless Framework** (`api/serverless.ts`).
 
 | Stack | Id | Contents |
 |-------|-----|----------|
-| Database | `GeezeeDb-{stage}` | Aurora Serverless v2 (0–2 ACU, auto-pause), Secrets Manager, Data API |
-| API | `GeezeeApi-{stage}` | Lambda (Nest), HTTP API, JWT secret |
+| Infra | `Geezee-{stage}` | Aurora Serverless v2, DB + JWT Secrets Manager, Data API |
+
+Legacy stack name `GeezeeDb-{stage}` may still exist in AWS until you replace it. Until then, set `CDK_INFRA_STACK=GeezeeDb-dev` when deploying Serverless (or in your shell for scripts).
 
 ## Prerequisites
 
 1. [AWS CLI](https://aws.amazon.com/cli/) configured (`aws sts get-caller-identity`)
-2. **Default VPC** in `us-east-1` (CDK looks it up at synth/deploy)
-3. Node 20+ at repo root for `npm run build`
+2. Default VPC in `us-east-1`
+3. [Serverless Framework](https://www.serverless.com/) via `npm ci` in `api/` (devDependency)
 
-## One-command deploy (recommended)
+## Deploy
 
-From **`api/`** repo root:
+From **`api/`**:
 
 ```bash
-# First dev deploy: open DB to your IP for migrations
+# Infra + API + optional migrate/seed
 export MIGRATE_ALLOW_CIDR="$(curl -s https://checkip.amazonaws.com)/32"
 export RUN_MIGRATE=true
-export CORS_ORIGINS=http://localhost:3000   # or Amplify URL later
+export CORS_ORIGINS=http://localhost:3000
 npm run aws:deploy
 ```
 
-Optional seed after migrate:
+Split:
 
 ```bash
-export RUN_SEED=true   # same run as above, or second deploy after DB exists
+npm run aws:deploy:infra   # CDK Geezee-dev only
+npm run aws:deploy:api     # serverless deploy (needs infra stack outputs)
 ```
 
 Prod:
@@ -37,65 +39,66 @@ Prod:
 STAGE=prod CORS_ORIGINS=https://your-storefront.example npm run aws:deploy
 ```
 
-Scripts: [`scripts/aws-deploy.sh`](../../scripts/aws-deploy.sh) · [`scripts/aws-destroy.sh`](../../scripts/aws-destroy.sh)
+## Serverless API
+
+- **Service:** `geezee-api`
+- **Function:** `geezee-api-{stage}`
+- **Handler:** `dist/lambda.handler` (Nest + `@vendia/serverless-express`)
+- **Env:** Pulled from CloudFormation outputs on `Geezee-{stage}` (`ClusterArn`, `SecretArn`, `JwtSecretArn`, `DatabaseName`)
+
+Swagger (non-prod): `{ApiUrl}/docs` and `{ApiUrl}/docs/openapi.json`.
 
 ## Teardown
 
 ```bash
-# dev — removes API + Aurora
 npm run aws:destroy
 ```
 
-```bash
-# prod — Lambda/API only unless you changed protection; Aurora may RETAIN
-STAGE=prod FORCE=true npm run aws:destroy
-```
-
-`GeezeeDb-prod` uses **deletion protection** and **RETAIN** on the cluster. Expect to finish cleanup in RDS if you truly delete prod data.
+Removes Serverless stack first, then legacy `GeezeeApi-*` CDK stack if present, then `Geezee-*`.
 
 ## Manual CDK
 
 ```bash
-cd api && npm run build
-cd infra/aws && npm ci
-npx cdk bootstrap aws://$(aws sts get-caller-identity --query Account --output text)/us-east-1
-npx cdk deploy --all -c stage=dev -c corsOrigin=http://localhost:3000 \
-  -c migrateAllowCidr=203.0.113.10/32
+cd api/infra/aws && npm ci
+npx cdk deploy Geezee-dev -c stage=dev -c migrateAllowCidr=203.0.113.10/32
 ```
 
-Context keys:
+Context: `stage`, `migrateAllowCidr`, `maxAcu`, optional `mediaCorsOrigins` (comma-separated).
 
-| Key | Purpose |
-|-----|---------|
-| `stage` | `dev` \| `prod` |
-| `corsOrigin` | Comma-separated CORS origins (same as `CORS_ORIGINS` env in script) |
-| `migrateAllowCidr` | Dev: `x.x.x.x/32` for drizzle migrate/seed over Postgres |
-| `maxAcu` | Aurora max ACU (default `2`) |
+## Transactional email (SES + Route53)
 
-## Migrations without full redeploy
+Hosted zone **`valentyne.net`** (`Z03672611MBS6951D0YB7`) in this account. Stack **`GeezeeEmail-dev`** verifies **`mail.valentyne.net`**, adds DKIM/SPF/DMARC (same pattern as Zoa’s `mail.zaynababdussalam.com`).
 
 ```bash
-export DB_SECRET_ARN=$(aws cloudformation describe-stacks --stack-name GeezeeDb-dev --region us-east-1 \
+cd api/infra/aws && npm ci
+npx cdk deploy GeezeeEmail-dev -c stage=dev
+```
+
+Output **`SuggestedFromAddress`** → Lambda `EMAIL_FROM`. Redeploy API (`npm run aws:deploy:api`) for SES IAM + `EMAIL_ENABLED=true`.
+
+**Temporary alternative:** you can send immediately from the existing verified domain `mail.zaynababdussalam.com` by setting `EMAIL_FROM=Geezee <noreply@mail.zaynababdussalam.com>` (no new DNS).
+
+Account already has **SES production access** (not sandbox-limited).
+
+## Product media (S3 + CloudFront)
+
+The infra stack includes a private **S3** bucket and **CloudFront** distribution (Price Class 100, suitable for AWS Free Tier allowances in dev).
+
+Outputs: `MediaBucketName`, `MediaCdnBaseUrl` — consumed by Serverless as `MEDIA_BUCKET` and `MEDIA_CDN_BASE_URL` for admin presigned uploads.
+
+After CDK deploy, redeploy the API (`npm run aws:deploy:api`). Admin routes: `POST /admin/media/upload-url` (Bearer + `admin` role).
+
+## Migrations
+
+```bash
+export DB_SECRET_ARN=$(aws cloudformation describe-stacks --stack-name Geezee-dev --region us-east-1 \
   --query "Stacks[0].Outputs[?OutputKey=='SecretArn'].OutputValue" --output text)
-npm run db:migrate:aws
+STAGE=dev npm run db:migrate:aws
 ```
 
-Requires `migrateAllowCidr` on the Db stack and cluster **publicly accessible** (dev only).
+Use `--stack-name GeezeeDb-dev` if the legacy stack name is still in the account.
 
-## Verify
+## Legacy
 
-```bash
-API=$(aws cloudformation describe-stacks --stack-name GeezeeApi-dev --region us-east-1 \
-  --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
-curl -sS "${API}/health"
-curl -sS "${API}/health/db"
-```
-
-## Troubleshooting
-
-| Issue | Fix |
-|-------|-----|
-| VPC lookup fails | Enable default VPC in `us-east-1` or create one |
-| Migrate timeout | Redeploy with `-c migrateAllowCidr=$(curl -s https://checkip.amazonaws.com)/32` |
-| CORS from storefront | Redeploy API with `CORS_ORIGINS` = exact origin (scheme + host) |
-| `cdk deploy` order | Api stack depends on Db; use `deploy --all` |
+- **`GeezeeApi-{stage}`** — old CDK Lambda + HTTP API; destroy when Serverless is live.
+- **`GeezeeDb-{stage}`** — old infra stack id; use `CDK_INFRA_STACK=GeezeeDb-dev` with Serverless until you recreate infra as `Geezee-dev`.

@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import {
   changePasswordSchema,
   type ChangePasswordDto,
@@ -14,6 +15,7 @@ export class AccountController {
   constructor(private readonly emailAuth: EmailAuthService) {}
 
   @Post('change-password')
+  @Can.Anyone()
   @HttpCode(200)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Change password (requires Bearer token)' })

@@ -10,7 +10,10 @@ export class TransactionalEmailService {
   ) {}
 
   async sendTemplate(
-    templateCode: 'email_verification' | 'password_reset',
+    templateCode:
+      | 'email_verification'
+      | 'password_reset'
+      | 'order_confirmation',
     to: string,
     variables: Record<string, string>,
   ): Promise<void> {
@@ -37,8 +40,18 @@ export class TransactionalEmailService {
     }
   }
 
+  async sendOrderConfirmation(
+    to: string,
+    variables: Record<string, string>,
+  ): Promise<void> {
+    await this.sendTemplate('order_confirmation', to, variables);
+  }
+
   sendTemplateSafe(
-    templateCode: 'email_verification' | 'password_reset',
+    templateCode:
+      | 'email_verification'
+      | 'password_reset'
+      | 'order_confirmation',
     to: string,
     variables: Record<string, string>,
   ): void {

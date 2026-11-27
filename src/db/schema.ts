@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -8,6 +9,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', ['admin', 'user']);
@@ -27,6 +29,11 @@ export const mediaKindEnum = pgEnum('media_kind', ['image', 'video']);
 export const emailTemplateKindEnum = pgEnum('email_template_kind', [
   'layout',
   'message',
+]);
+export const orderStatusEnum = pgEnum('order_status', [
+  'placed',
+  'paid',
+  'cancelled',
 ]);
 
 export const users = pgTable('users', {
@@ -179,6 +186,133 @@ export const emailTemplates = pgTable('email_templates', {
 });
 
 /** Printable HTML documents (receipts, etc.). */
+/** Normalized address row (qshelter-style); owned by orders or future user profiles. */
+export const locations = pgTable(
+  'locations',
+  {
+    id: text('id').primaryKey(),
+    countryCode: text('country_code'),
+    countryName: text('country_name'),
+    city: text('city'),
+    state: text('state'),
+    address: text('address'),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('locations_country_state_city_idx').on(
+      table.countryCode,
+      table.state,
+      table.city,
+    ),
+  ],
+);
+
+export const geoCountries = pgTable('geo_countries', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+});
+
+export const geoSubdivisions = pgTable(
+  'geo_subdivisions',
+  {
+    id: text('id').primaryKey(),
+    countryCode: text('country_code')
+      .notNull()
+      .references(() => geoCountries.code),
+    code: text('code').notNull(),
+    geonamesAdminCode: text('geonames_admin_code'),
+    name: text('name').notNull(),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex('geo_subdivisions_country_code_uidx').on(
+      table.countryCode,
+      table.code,
+    ),
+    index('geo_subdivisions_country_active_idx').on(
+      table.countryCode,
+      table.isActive,
+    ),
+  ],
+);
+
+/** Singleton shop configuration (delivery fee, GeoNames username, etc.). */
+export const shopSettings = pgTable('shop_settings', {
+  id: text('id').primaryKey(),
+  defaultDeliveryFeeKobo: integer('default_delivery_fee_kobo')
+    .notNull()
+    .default(0),
+  geonamesUsername: text('geonames_username'),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    status: orderStatusEnum('status').notNull().default('placed'),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerEmail: text('customer_email').notNull(),
+    deliveryLocationId: text('delivery_location_id')
+      .notNull()
+      .references(() => locations.id),
+    subtotalKobo: integer('subtotal_kobo').notNull(),
+    deliveryFeeKobo: integer('delivery_fee_kobo').notNull(),
+    totalKobo: integer('total_kobo').notNull(),
+    /** Opaque token returned from checkout to start payment without JWT. */
+    paymentAccessToken: text('payment_access_token').notNull(),
+    paystackTransactionId: text('paystack_transaction_id'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('orders_status_idx').on(table.status),
+    index('orders_customer_phone_idx').on(table.customerPhone),
+  ],
+);
+
+export const orderItems = pgTable('order_items', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id')
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  variantId: text('variant_id')
+    .notNull()
+    .references(() => productVariants.id),
+  productName: text('product_name').notNull(),
+  variantLabel: text('variant_label').notNull(),
+  unitPriceKobo: integer('unit_price_kobo').notNull(),
+  quantity: integer('quantity').notNull(),
+});
+
+export const paymentWebhookInbox = pgTable(
+  'payment_webhook_inbox',
+  {
+    eventKey: text('event_key').primaryKey(),
+    processedAt: timestamp('processed_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+);
+
 export const documentTemplates = pgTable('document_templates', {
   code: text('code').primaryKey(),
   name: text('name').notNull(),
@@ -205,3 +339,7 @@ export type ProductVariant = typeof productVariants.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type DocumentTemplate = typeof documentTemplates.$inferSelect;
+export type Location = typeof locations.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type ShopSettings = typeof shopSettings.$inferSelect;

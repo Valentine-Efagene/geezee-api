@@ -37,6 +37,12 @@ const baseEnvSchema = z.object({
     .transform((v) => v === 'true'),
   ENABLE_SWAGGER: z.enum(['true', 'false', '']).optional(),
   ADMIN_EMAILS: z.string().optional(),
+  PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
+  PAYSTACK_API_URL: z
+    .string()
+    .url()
+    .default('https://api.paystack.co'),
+  CHECKOUT_CALLBACK_BASE_URL: z.string().url().optional(),
 });
 
 export const envSchema = baseEnvSchema.superRefine((data, ctx) => {

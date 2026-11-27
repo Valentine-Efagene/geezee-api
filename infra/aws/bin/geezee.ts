@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { GeezeeDatabaseStack } from '../lib/database-stack';
+import { GeezeeStack } from '../lib/geezee-stack';
 import { GeezeeEmailStack } from '../lib/email-stack';
+import { resolveOperatorCidr } from '../lib/resolve-operator-cidr';
 
 /** Geezee production region (locked). */
 const GEEZEE_AWS_REGION = 'us-east-1';
@@ -18,16 +19,16 @@ if (stage !== 'dev' && stage !== 'prod') {
   throw new Error(`Invalid CDK stage "${stage}" — use dev or prod (-c stage=dev)`);
 }
 const maxAcu = Number(app.node.tryGetContext('maxAcu') ?? 2);
-const migrateAllowCidr = app.node.tryGetContext('migrateAllowCidr') as
-  | string
-  | undefined;
+const migrateAllowCidr = resolveOperatorCidr(
+  stage,
+  app.node.tryGetContext('migrateAllowCidr'),
+);
 
-/** CloudFormation name; `GeezeeDb-{stage}` is legacy in AWS until stack is recreated as `Geezee-{stage}`. */
 const infraStackId =
   (app.node.tryGetContext('infraStackId') as string | undefined) ??
-  `GeezeeDb-${stage}`;
+  `Geezee-${stage}`;
 
-new GeezeeDatabaseStack(app, infraStackId, {
+new GeezeeStack(app, infraStackId, {
   env,
   stage,
   maxAcu,

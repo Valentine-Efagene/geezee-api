@@ -80,6 +80,9 @@ const config: AWS = {
       DB_NAME: ssm('db/name'),
       /** JWT signing key — value loaded at cold start from Secrets Manager. */
       JWT_SECRET_ARN: `geezee/${stage}/jwt`,
+      /** Paystack keys — loaded at cold start from Secrets Manager. */
+      PAYSTACK_SECRET_ARN: `geezee/${stage}/paystack`,
+      CHECKOUT_CALLBACK_BASE_URL: pub.corsOrigins[0] ?? 'http://localhost:3000',
       AUTH_REQUIRE_EMAIL_VERIFICATION: pub.authRequireEmailVerification
         ? 'true'
         : 'false',
@@ -113,6 +116,7 @@ const config: AWS = {
             Resource: [
               ssm('db/secret-arn'),
               `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/jwt-*`,
+              `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/paystack-*`,
             ],
           },
           {

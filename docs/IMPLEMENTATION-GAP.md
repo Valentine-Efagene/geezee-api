@@ -9,7 +9,7 @@ Tracks repo progress against [PRD](./PRD.md). Last reviewed: 2026-11-20.
 | NestJS API + health | Done |
 | Aurora (CDK) + Drizzle + migrations | Done (users only); local Compose + AWS Data API |
 | JWT auth (API + Postgres users) | Done |
-| CDK (Aurora + secrets) | Defined (`infra/aws`); `GeezeeDb-dev` in AWS |
+| CDK (Aurora + secrets + media) | Defined (`infra/aws` → `Geezee-{stage}`) |
 | Local API (Kubernetes) | Done (`npm run dev:k8s`, `infra/k8s`) |
 | API tests (Docker Compose) | Done (`npm run test:api`) |
 | Lambda + HTTP API (Serverless) | `serverless.ts`; deploy via `npm run aws:deploy:api` |

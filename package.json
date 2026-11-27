@@ -53,6 +53,7 @@
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
+    "@nestjs/http-client": "^0.0.3",
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/swagger": "^12.1.3",
     "@nestjs/terminus": "^12.2.0",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tear down Geezee API (Serverless) then CDK Db stack.
+# Tear down Geezee API (Serverless) then CDK infra stacks (Geezee-*, legacy GeezeeDb-*, GeezeeEmail-dev).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,7 +23,8 @@ Environment:
 Order:
   1. serverless remove (Lambda + HTTP API from Serverless)
   2. Legacy GeezeeApi-* CDK stack destroy if it still exists
-  3. Geezee-* CDK destroy (shared infra)
+  3. GeezeeEmail-dev (if present)
+  4. Geezee-{stage} and legacy GeezeeDb-{stage} (shared infra)
 
 Examples:
   npm run aws:destroy
@@ -60,16 +61,48 @@ npx cdk destroy "GeezeeApi-${STAGE}" \
   --force \
   --require-approval "${CDK_APPROVAL}" 2>/dev/null || true
 
-CDK_STACK="${CDK_INFRA_STACK:-GeezeeDb-${STAGE}}"
-echo "Destroying CDK infra ${CDK_STACK}…"
-npx cdk destroy "${CDK_STACK}" \
-  -c "stage=${STAGE}" \
-  --force \
-  --require-approval "${CDK_APPROVAL}"
+stack_exists() {
+  aws cloudformation describe-stacks \
+    --region "${REGION}" \
+    --stack-name "$1" \
+    --query 'Stacks[0].StackStatus' \
+    --output text 2>/dev/null || echo ""
+}
+
+destroy_cdk_stack() {
+  local name=$1
+  local status
+  status="$(stack_exists "${name}")"
+  if [[ -z "${status}" || "${status}" == "DELETE_COMPLETE" ]]; then
+    echo "Skip ${name} (not present)."
+    return 0
+  fi
+  echo "Destroying CDK stack ${name} (status=${status})…"
+  if npx cdk destroy "${name}" \
+    -c "stage=${STAGE}" \
+    --force \
+    --require-approval "${CDK_APPROVAL}" 2>/dev/null; then
+    return 0
+  fi
+  echo "cdk destroy failed for ${name}; using CloudFormation delete-stack…"
+  aws cloudformation delete-stack --region "${REGION}" --stack-name "${name}"
+  aws cloudformation wait stack-delete-complete --region "${REGION}" --stack-name "${name}"
+}
+
+if [[ "${STAGE}" == "dev" ]]; then
+  destroy_cdk_stack "GeezeeEmail-dev" || true
+fi
+
+if [[ -n "${CDK_INFRA_STACK:-}" ]]; then
+  destroy_cdk_stack "${CDK_INFRA_STACK}"
+else
+  destroy_cdk_stack "Geezee-${STAGE}" || true
+  destroy_cdk_stack "GeezeeDb-${STAGE}" || true
+fi
 
 echo ""
 if [[ "${STAGE}" == "prod" ]]; then
   echo "If Geezee-prod remains: Aurora may be RETAIN/deletion-protected by design."
 else
-  echo "Stage ${STAGE}: Serverless API removed and ${CDK_STACK} destroyed (or was absent)."
+  echo "Stage ${STAGE}: Serverless API removed; CDK infra stacks destroyed (or were absent)."
 fi

@@ -4,9 +4,8 @@ Region: **`us-east-1`**. **CDK deploys shared infrastructure only.** The HTTP AP
 
 | Stack | Id | Contents |
 |-------|-----|----------|
-| Infra | `Geezee-{stage}` | Aurora Serverless v2, DB + JWT Secrets Manager, Data API |
-
-Legacy stack name `GeezeeDb-{stage}` may still exist in AWS until you replace it. Until then, set `CDK_INFRA_STACK=GeezeeDb-dev` when deploying Serverless (or in your shell for scripts).
+| Infra | `Geezee-{stage}` | Aurora Serverless v2, JWT ref, media S3 + CloudFront, SSM params (`/geezee/{stage}/…`) |
+| Email | `GeezeeEmail-dev` | SES + Route53 (`mail.valentyne.net`) |
 
 ## Prerequisites
 
@@ -19,8 +18,7 @@ Legacy stack name `GeezeeDb-{stage}` may still exist in AWS until you replace it
 From **`api/`**:
 
 ```bash
-# Infra + API + optional migrate/seed
-export MIGRATE_ALLOW_CIDR="$(curl -s https://checkip.amazonaws.com)/32"
+# Infra + API + optional migrate/seed (dev: CDK auto-allowlists your public IP for Postgres)
 export RUN_MIGRATE=true
 export CORS_ORIGINS=http://localhost:3000
 npm run aws:deploy
@@ -29,8 +27,8 @@ npm run aws:deploy
 Split:
 
 ```bash
-npm run aws:deploy:infra   # CDK Geezee-dev only
-npm run aws:deploy:api     # serverless deploy (needs infra stack outputs)
+npm run aws:deploy:infra   # CDK Geezee-{stage} (+ GeezeeEmail-dev on synth)
+npm run aws:deploy:api     # serverless deploy (reads SSM params)
 ```
 
 Prod:
@@ -44,9 +42,21 @@ STAGE=prod CORS_ORIGINS=https://your-storefront.example npm run aws:deploy
 - **Service:** `geezee-api`
 - **Function:** `geezee-api-{stage}`
 - **Handler:** `dist/lambda.handler` (Nest + `@vendia/serverless-express`)
-- **Env:** Pulled from CloudFormation outputs on `Geezee-{stage}` (`ClusterArn`, `SecretArn`, `JwtSecretArn`, `DatabaseName`)
+- **Env:** Pulled from **Parameter Store** at deploy (`/geezee/{stage}/db|media|email/…`); JWT via Secrets Manager at Lambda cold start
 
 Swagger (non-prod): `{ApiUrl}/docs` and `{ApiUrl}/docs/openapi.json`.
+
+## Paystack (manual secret)
+
+Create (or rotate) in **Secrets Manager**:
+
+- Name: `geezee/{stage}/paystack`
+- JSON: `{"secretKey":"sk_test_...","publicKey":"pk_test_..."}`
+
+Then redeploy the API (`npm run aws:deploy:api`). Register in Paystack:
+
+- **Webhook:** `{ApiUrl}/webhooks/paystack` (from `npm run sls:info -w api`)
+- **Callback:** storefront `/checkout/complete` (API sets this via `CHECKOUT_CALLBACK_BASE_URL` on each initialize)
 
 ## Teardown
 
@@ -60,39 +70,28 @@ Removes Serverless stack first, then legacy `GeezeeApi-*` CDK stack if present, 
 
 ```bash
 cd api/infra/aws && npm ci
-npx cdk deploy Geezee-dev -c stage=dev -c migrateAllowCidr=203.0.113.10/32
+npx cdk deploy Geezee-dev -c stage=dev
 ```
 
-Context: `stage`, `migrateAllowCidr`, `maxAcu`, optional `mediaCorsOrigins` (comma-separated).
+Dev **operator IP** for DBeaver/drizzle: resolved at **synth** from [checkip.amazonaws.com](https://checkip.amazonaws.com) on the machine running CDK (override: `MIGRATE_ALLOW_CIDR` or `-c migrateAllowCidr=…/32`; skip: `CDK_SKIP_OPERATOR_IP=true` or `-c migrateAllowCidr=false`).
+
+Context: `stage`, `infraStackId`, `migrateAllowCidr`, `maxAcu`, optional `mediaCorsOrigins` (comma-separated).
 
 ## Transactional email (SES + Route53)
 
 Hosted zone **`valentyne.net`** (`Z03672611MBS6951D0YB7`) in this account. Stack **`GeezeeEmail-dev`** verifies **`mail.valentyne.net`**, adds DKIM/SPF/DMARC (same pattern as Zoa’s `mail.zaynababdussalam.com`).
 
 ```bash
-cd api/infra/aws && npm ci
 npx cdk deploy GeezeeEmail-dev -c stage=dev
 ```
 
-Outputs are also in **Systems Manager Parameter Store** (`/geezee/dev/…`, type **String**). `serverless.ts` pulls them at deploy via `${ssm:…}` — redeploy **`GeezeeDb-dev`** and **`GeezeeEmail-dev`** before `npm run aws:deploy:api` when infra changes.
+Outputs are also in **Systems Manager Parameter Store** (`/geezee/dev/…`, type **String**). `serverless.ts` pulls them at deploy via `${ssm:…}` — redeploy **`Geezee-dev`** and **`GeezeeEmail-dev`** before `npm run aws:deploy:api` when infra changes.
 
-| Parameter Store path | Source |
-|----------|--------|
-| `/geezee/{stage}/db/cluster-arn` | Aurora |
-| `/geezee/{stage}/db/secret-arn` | RDS credentials secret (ARN only; password in SM) |
-| `/geezee/{stage}/db/name` | `geezee` |
-| `/geezee/{stage}/media/*` | S3 + CloudFront |
-| `/geezee/{stage}/email/from-address` | SES stack |
+## Media (admin uploads)
 
-**Temporary alternative:** you can send immediately from the existing verified domain `mail.zaynababdussalam.com` by setting `EMAIL_FROM=Geezee <noreply@mail.zaynababdussalam.com>` (no new DNS).
+S3 bucket + CloudFront distribution (see `lib/media-construct.ts`).
 
-Account already has **SES production access** (not sandbox-limited).
-
-## Product media (S3 + CloudFront)
-
-The infra stack includes a private **S3** bucket and **CloudFront** distribution (Price Class 100, suitable for AWS Free Tier allowances in dev).
-
-Outputs: `MediaBucketName`, `MediaCdnBaseUrl` — consumed by Serverless as `MEDIA_BUCKET` and `MEDIA_CDN_BASE_URL` for admin presigned uploads.
+Outputs: `MediaBucketName`, `MediaCdnBaseUrl` — mirrored to SSM for Serverless.
 
 After CDK deploy, redeploy the API (`npm run aws:deploy:api`). Admin routes: `POST /admin/media/upload-url` (Bearer + `admin` role).
 
@@ -104,9 +103,17 @@ export DB_SECRET_ARN=$(aws cloudformation describe-stacks --stack-name Geezee-de
 STAGE=dev npm run db:migrate:aws
 ```
 
-Use `--stack-name GeezeeDb-dev` if the legacy stack name is still in the account.
+## Legacy stack name `GeezeeDb-{stage}`
 
-## Legacy
+CloudFormation cannot rename stacks in place. If your account still has **`GeezeeDb-dev`**, keep deploying that name until you migrate:
+
+```bash
+export CDK_INFRA_STACK=GeezeeDb-dev   # or: -c infraStackId=GeezeeDb-dev
+npm run aws:deploy:infra
+```
+
+**Dev migration to `Geezee-dev`:** tear down the old stack (destroys dev data), then deploy without `CDK_INFRA_STACK` — or plan a manual resource import if you must keep Aurora.
+
+Other legacy:
 
 - **`GeezeeApi-{stage}`** — old CDK Lambda + HTTP API; destroy when Serverless is live.
-- **`GeezeeDb-{stage}`** — old infra stack id; use `CDK_INFRA_STACK=GeezeeDb-dev` with Serverless until you recreate infra as `Geezee-dev`.

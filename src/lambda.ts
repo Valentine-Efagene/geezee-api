@@ -5,7 +5,7 @@ import { ExpressAdapter } from '@nestjs/platform-express';
 import type { Handler } from 'aws-lambda';
 import express from 'express';
 import { configure } from '@vendia/serverless-express';
-import { configureNestApp } from './configure-app.js';
+import { configureNestApp, registerPaystackRawBody } from './configure-app.js';
 import { ensureLambdaSecrets } from './config/ensure-lambda-secrets.js';
 import type { Env } from './config/env.schema.js';
 
@@ -16,6 +16,7 @@ async function bootstrap(): Promise<Handler> {
   const { AppModule } = await import('./app.module.js');
   const isProd = process.env.NODE_ENV === 'production';
   const expressApp = express();
+  registerPaystackRawBody(expressApp);
   const nestApp = await NestFactory.create(
     AppModule,
     new ExpressAdapter(expressApp),

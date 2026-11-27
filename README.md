@@ -45,6 +45,18 @@ npm run db:seed:templates -- --force # reset from code defaults
 
 Web: `/admin/email-templates`, `/admin/document-templates`.
 
+## Checkout & Paystack
+
+Guest checkout: `POST /checkout` → `POST /orders/:id/payment` (body: `paymentAccessToken`) → Paystack hosted page. Paid status is set only from `POST /webhooks/paystack` (HMAC `x-paystack-signature` on the raw body).
+
+Public helpers: `GET /settings/checkout`, `GET /geo/NG/states`, `GET /geo/NG/{stateCode}/cities` (GeoNames; set `geonamesUsername` via `PATCH /admin/settings`), `GET /orders/by-reference/:reference?phone=`, `GET /orders/mine` (Bearer).
+
+**Env (local):** `PAYSTACK_SECRET_KEY`, `CHECKOUT_CALLBACK_BASE_URL` (e.g. `http://localhost:3000`). See `.env.example`.
+
+**Paystack dashboard (test mode):** Webhook URL = `{API_BASE_URL}/webhooks/paystack` (after `npm run sls:info`, e.g. `https://<api-id>.execute-api.us-east-1.amazonaws.com/webhooks/paystack`). Callback URL is per initialize call (`{CHECKOUT_CALLBACK_BASE_URL}/checkout/complete`), not a single dashboard field.
+
+**AWS:** Create Secrets Manager secret `geezee/{stage}/paystack` JSON `{"secretKey":"sk_...","publicKey":"pk_..."}`; Lambda loads via `PAYSTACK_SECRET_ARN` at cold start (`serverless.ts`).
+
 Local migrations:
 
 ```bash
@@ -54,9 +66,9 @@ npm run db:migrate
 AWS (after CDK database stack):
 
 ```bash
-# Dev: allow your IP for migrate (one-time or when your IP changes)
+# Dev: CDK allowlists your public IP on deploy (when you run from a new network, redeploy infra)
 cd infra/aws
-npx cdk deploy Geezee-dev -c stage=dev -c migrateAllowCidr=<your-ip>/32
+npx cdk deploy Geezee-dev -c stage=dev
 
 export DB_SECRET_ARN=<SecretArn output>
 npm run db:migrate:aws
@@ -113,8 +125,7 @@ npm run test:docker
 **Runbook:** [infra/aws/README.md](./infra/aws/README.md)
 
 ```bash
-# First dev deploy (migrations included)
-export MIGRATE_ALLOW_CIDR="$(curl -s https://checkip.amazonaws.com)/32"
+# Dev deploy (migrations optional)
 export RUN_MIGRATE=true
 export CORS_ORIGINS=http://localhost:3000
 npm run aws:deploy

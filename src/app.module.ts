@@ -19,6 +19,9 @@ import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { GeoModule } from './geo/geo.module.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 
 type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 
@@ -63,6 +66,9 @@ type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
     CatalogModule,
     AdminModule,
     NotificationsModule,
+    GeoModule,
+    SettingsModule,
+    OrdersModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

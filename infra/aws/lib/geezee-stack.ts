@@ -6,8 +6,8 @@ import { Construct } from 'constructs';
 import { MediaConstruct } from './media-construct';
 import { publishGezeeSsmString } from './ssm-publish';
 
-/** Aurora + Secrets Manager for Geezee (Data API enabled; no RDS Proxy). */
-export interface GeezeeDatabaseStackProps extends cdk.StackProps {
+/** Shared dev/prod infrastructure: Aurora, media CDN, JWT ref, SSM params for the API. */
+export interface GeezeeStackProps extends cdk.StackProps {
   stage: string;
   /** Serverless v2 max ACUs (default 2). */
   maxAcu?: number;
@@ -20,13 +20,13 @@ export interface GeezeeDatabaseStackProps extends cdk.StackProps {
   mediaCorsOrigins?: string[];
 }
 
-export class GeezeeDatabaseStack extends cdk.Stack {
+export class GeezeeStack extends cdk.Stack {
   public readonly cluster: rds.DatabaseCluster;
   public readonly jwtSecret: secretsmanager.ISecret;
   public readonly media: MediaConstruct;
   public readonly databaseName = 'geezee';
 
-  constructor(scope: Construct, id: string, props: GeezeeDatabaseStackProps) {
+  constructor(scope: Construct, id: string, props: GeezeeStackProps) {
     super(scope, id, props);
 
     const { stage, maxAcu = 2, migrateAllowCidr, mediaCorsOrigins } = props;
@@ -140,7 +140,7 @@ export class GeezeeDatabaseStack extends cdk.Stack {
     if (!allowPublicMigrate) {
       new cdk.CfnOutput(this, 'MigrateHint', {
         value:
-          'Set -c migrateAllowCidr=<your-ip>/32 on dev, redeploy Db stack, then npm run db:migrate:aws',
+          'Dev: cdk deploy auto-allowlists operator public IP (/32). Override: -c migrateAllowCidr=… or CDK_SKIP_OPERATOR_IP=true',
       });
     }
 

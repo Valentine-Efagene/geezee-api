@@ -11,6 +11,9 @@ export STAGE
 CORS_ORIGINS="${CORS_ORIGINS:-${CORS_ORIGIN:-http://localhost:3000}}"
 export CORS_ORIGINS
 MIGRATE_ALLOW_CIDR="${MIGRATE_ALLOW_CIDR:-}"
+export MIGRATE_ALLOW_CIDR
+CDK_SKIP_OPERATOR_IP="${CDK_SKIP_OPERATOR_IP:-}"
+export CDK_SKIP_OPERATOR_IP
 RUN_MIGRATE="${RUN_MIGRATE:-false}"
 RUN_SEED="${RUN_SEED:-false}"
 CDK_APPROVAL="${CDK_APPROVAL:-broadening}"
@@ -23,8 +26,9 @@ Usage: npm run aws:deploy -- [options]   (or: bash scripts/aws-deploy.sh)
 Environment:
   STAGE                 dev (default) | prod
   CORS_ORIGINS          Comma-separated origins (Serverless HTTP API CORS)
-  MIGRATE_ALLOW_CIDR    e.g. 203.0.113.10/32 — dev only; opens Postgres for drizzle-kit
-  RUN_MIGRATE           true — after deploy, run db:migrate:aws (needs MIGRATE_ALLOW_CIDR on first deploy)
+  MIGRATE_ALLOW_CIDR    Optional override — dev CDK auto-detects your IP via checkip.amazonaws.com
+  CDK_SKIP_OPERATOR_IP  true — dev deploy without opening Postgres to your IP
+  RUN_MIGRATE           true — after deploy, run db:migrate:aws
   RUN_SEED              true — after migrate, npm run db:seed
   DEPLOY_API            true (default) — run Serverless deploy after CDK
   CDK_APPROVAL          broadening | never (default: broadening)
@@ -34,7 +38,7 @@ Split deploys:
   npm run aws:deploy:api     # Serverless Lambda + HTTP API
 
 Examples:
-  MIGRATE_ALLOW_CIDR=$(curl -s https://checkip.amazonaws.com)/32 RUN_MIGRATE=true npm run aws:deploy
+  RUN_MIGRATE=true npm run aws:deploy
   STAGE=prod CORS_ORIGINS=https://shop.example npm run aws:deploy
 EOF
 }
@@ -64,13 +68,18 @@ echo "Bootstrapping CDK (idempotent)…"
 npx cdk bootstrap "aws://${ACCOUNT}/${REGION}"
 
 CDK_CONTEXT=(-c "stage=${STAGE}")
-if [[ -n "${MIGRATE_ALLOW_CIDR}" ]]; then
-  CDK_CONTEXT+=(-c "migrateAllowCidr=${MIGRATE_ALLOW_CIDR}")
-fi
 
-CDK_STACK="${CDK_INFRA_STACK:-GeezeeDb-${STAGE}}"
-echo "Deploying CDK infra ${CDK_STACK} (Aurora + JWT secret)…"
-npx cdk deploy "${CDK_STACK}" \
+CDK_STACK="${CDK_INFRA_STACK:-Geezee-${STAGE}}"
+if [[ "${CDK_STACK}" == "GeezeeDb-${STAGE}" ]]; then
+  echo "warn: CDK_INFRA_STACK=GeezeeDb-${STAGE} is legacy; using Geezee-${STAGE}" >&2
+  CDK_STACK="Geezee-${STAGE}"
+fi
+CDK_DEPLOY_TARGETS=("${CDK_STACK}")
+if [[ "${STAGE}" == "dev" ]]; then
+  CDK_DEPLOY_TARGETS+=("GeezeeEmail-dev")
+fi
+echo "Deploying CDK (${CDK_DEPLOY_TARGETS[*]})…"
+npx cdk deploy "${CDK_DEPLOY_TARGETS[@]}" \
   "${CDK_CONTEXT[@]}" \
   --require-approval "${CDK_APPROVAL}"
 

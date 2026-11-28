@@ -9,6 +9,7 @@ import {
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type DbTransaction, type DrizzleDb } from '../db/db.module.js';
+import { PgEnum, pgEnumCast } from '../db/pg-enum.js';
 import {
   locations,
   orderItems,
@@ -89,7 +90,7 @@ export class OrdersService {
       await tx.insert(orders).values({
         id: orderId,
         userId: user?.id ?? null,
-        status: 'placed',
+        status: pgEnumCast(PgEnum.orderStatus, 'placed'),
         customerName: dto.customerName.trim(),
         customerPhone: normalizePhone(dto.customerPhone),
         customerEmail: dto.customerEmail.trim().toLowerCase(),
@@ -198,7 +199,7 @@ export class OrdersService {
     const [order] = await tx
       .update(orders)
       .set({
-        status: 'paid',
+        status: pgEnumCast(PgEnum.orderStatus, 'paid'),
         paystackTransactionId,
         updatedAt: new Date(),
       })
@@ -237,7 +238,10 @@ export class OrdersService {
 
     const [order] = await tx
       .update(orders)
-      .set({ status: 'cancelled', updatedAt: new Date() })
+      .set({
+        status: pgEnumCast(PgEnum.orderStatus, 'cancelled'),
+        updatedAt: new Date(),
+      })
       .where(and(eq(orders.id, reference), eq(orders.status, 'placed')))
       .returning();
     if (!order) return;

@@ -46,6 +46,34 @@ STAGE=prod CORS_ORIGINS=https://your-storefront.example npm run aws:deploy
 
 Swagger (non-prod): `{ApiUrl}/docs` and `{ApiUrl}/docs/openapi.json`.
 
+**Current API URL (dev):** run from `api/`:
+
+```bash
+npx serverless info --stage dev
+# endpoint: ANY - https://….execute-api.us-east-1.amazonaws.com
+```
+
+## Storefront (Amplify) — `NEXT_PUBLIC_API_URL`
+
+The Next.js app on Amplify (`geezee-frontend`, app id `d25g2ul96gjuuh`) reads the API base URL from **Amplify environment variables** at build time (do not commit `.env.production`).
+
+After deploy, if the HTTP API URL changes, point Amplify at the new gateway:
+
+```bash
+# From api/ — resolve current dev endpoint
+API_URL="$(npx serverless info --stage dev 2>/dev/null | sed -n 's/^endpoint: ANY - //p')"
+
+# App-wide (all branches)
+aws amplify update-app --app-id d25g2ul96gjuuh --region us-east-1 \
+  --environment-variables "NEXT_PUBLIC_API_URL=${API_URL}"
+
+# Or per branch (e.g. dev only)
+aws amplify update-branch --app-id d25g2ul96gjuuh --branch-name dev --region us-east-1 \
+  --environment-variables "NEXT_PUBLIC_API_URL=${API_URL}"
+```
+
+Trigger a new Amplify build after updating env vars. Ensure API **CORS** includes the storefront origin (see `CORS_ORIGINS` in `serverless.ts`).
+
 ## Paystack (SSM via main stack)
 
 1. Copy `infra/aws/.env.secrets.example` → `infra/aws/.env.secrets` (gitignored).
@@ -79,7 +107,7 @@ Context: `stage`, `infraStackId`, `migrateAllowCidr`, `maxAcu`, optional `mediaC
 
 ## Transactional email (SES + Route53)
 
-Hosted zone **`valentyne.net`** (`Z03672611MBS6951D0YB7`) in this account. Stack **`GeezeeEmail-dev`** verifies **`mail.valentyne.net`**, adds DKIM/SPF/DMARC (same pattern as Zoa’s `mail.zaynababdussalam.com`).
+Hosted zone **`valentyne.net`** (`Z03672611MBS6951D0YB7`) in this account. Stack **`GeezeeEmail-dev`** verifies **`mail.valentyne.net`**, adds DKIM/SPF/DMARC (same pattern as Zoa's `mail.zaynababdussalam.com`).
 
 ```bash
 npx cdk deploy GeezeeEmail-dev -c stage=dev

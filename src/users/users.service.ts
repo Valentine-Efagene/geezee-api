@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { PgEnum, pgEnumCast } from '../db/pg-enum.js';
 import { users, type User } from '../db/schema.js';
 
 type UserRole = User['role'];
@@ -57,7 +56,7 @@ export class UsersService {
         email: normalized,
         passwordHash: input.passwordHash,
         name: input.name?.trim() || null,
-        role: pgEnumCast(PgEnum.userRole, role),
+        role,
         emailVerifiedAt: input.emailVerifiedAt ?? null,
         updatedAt: now,
         createdAt: now,

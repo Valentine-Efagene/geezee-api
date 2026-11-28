@@ -2,6 +2,7 @@ import {
   GetSecretValueCommand,
   SecretsManagerClient,
 } from '@aws-sdk/client-secrets-manager';
+import { databaseUrlFromSecret } from './database-url-from-secret.js';
 
 async function loadJsonSecret(
   arn: string,
@@ -29,4 +30,11 @@ export async function ensureLambdaSecrets(): Promise<void> {
     }
   }
 
+  const existingDb = process.env.DATABASE_URL?.trim() ?? '';
+  if (!existingDb) {
+    const arn = process.env.DATABASE_SECRET_ARN?.trim();
+    if (arn) {
+      process.env.DATABASE_URL = await databaseUrlFromSecret(arn);
+    }
+  }
 }

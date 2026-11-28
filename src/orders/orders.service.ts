@@ -9,7 +9,6 @@ import {
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type DbTransaction, type DrizzleDb } from '../db/db.module.js';
-import { PgEnum, pgEnumCast, pgEnumEq } from '../db/pg-enum.js';
 import {
   locations,
   orderItems,
@@ -90,7 +89,7 @@ export class OrdersService {
       await tx.insert(orders).values({
         id: orderId,
         userId: user?.id ?? null,
-        status: pgEnumCast(PgEnum.orderStatus, 'placed'),
+        status: 'placed',
         customerName: dto.customerName.trim(),
         customerPhone: normalizePhone(dto.customerPhone),
         customerEmail: dto.customerEmail.trim().toLowerCase(),
@@ -199,14 +198,14 @@ export class OrdersService {
     const [order] = await tx
       .update(orders)
       .set({
-        status: pgEnumCast(PgEnum.orderStatus, 'paid'),
+        status: 'paid',
         paystackTransactionId,
         updatedAt: new Date(),
       })
       .where(
         and(
           eq(orders.id, reference),
-          pgEnumEq(orders.status, PgEnum.orderStatus, 'placed'),
+          eq(orders.status, 'placed'),
           eq(orders.totalKobo, amountKobo),
         ),
       )
@@ -239,13 +238,13 @@ export class OrdersService {
     const [order] = await tx
       .update(orders)
       .set({
-        status: pgEnumCast(PgEnum.orderStatus, 'cancelled'),
+        status: 'cancelled',
         updatedAt: new Date(),
       })
       .where(
         and(
           eq(orders.id, reference),
-          pgEnumEq(orders.status, PgEnum.orderStatus, 'placed'),
+          eq(orders.status, 'placed'),
         ),
       )
       .returning();

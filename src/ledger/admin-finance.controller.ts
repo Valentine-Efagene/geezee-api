@@ -14,7 +14,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '../auth/session-user.js';
 import { CatalogAdminPolicy } from '../authorization/catalog-admin.policy.js';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { PgEnum, pgEnumEq } from '../db/pg-enum.js';
 import { and, desc, eq } from 'drizzle-orm';
 import { orders } from '../db/schema.js';
 import {
@@ -81,7 +80,7 @@ export class AdminFinanceController {
         createdAt: orders.createdAt,
       })
       .from(orders)
-      .where(pgEnumEq(orders.status, PgEnum.orderStatus, 'paid'))
+      .where(eq(orders.status, 'paid'))
       .orderBy(desc(orders.createdAt))
       .limit(100);
     return rows;

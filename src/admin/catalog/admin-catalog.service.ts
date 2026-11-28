@@ -7,7 +7,6 @@ import {
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../../db/db.module.js';
-import { PgEnum, castEnumFields, pgEnumCast } from '../../db/pg-enum.js';
 import {
   collections,
   productCollections,
@@ -120,9 +119,9 @@ export class AdminCatalogService {
       description: dto.description ?? null,
       careGuide: dto.careGuide ?? null,
       deliveryInfo: dto.deliveryInfo ?? null,
-      texture: pgEnumCast(PgEnum.hairTexture, dto.texture),
+      texture: dto.texture,
       colour: dto.colour,
-      laceType: pgEnumCast(PgEnum.laceType, dto.laceType),
+      laceType: dto.laceType,
       isNewSeason: dto.isNewSeason ?? false,
       isPublished: dto.isPublished ?? false,
       featuredSortOrder: dto.featuredSortOrder ?? null,
@@ -163,12 +162,7 @@ export class AdminCatalogService {
     if (Object.keys(fields).length > 0) {
       await this.db
         .update(products)
-        .set(
-          castEnumFields(fields, {
-            texture: PgEnum.hairTexture,
-            laceType: PgEnum.laceType,
-          }),
-        )
+        .set(fields)
         .where(eq(products.id, id));
     }
 
@@ -258,7 +252,7 @@ export class AdminCatalogService {
       productId,
       url: dto.url,
       alt: dto.alt ?? null,
-      kind: pgEnumCast(PgEnum.mediaKind, dto.kind),
+      kind: dto.kind,
       sortOrder: dto.sortOrder,
     });
     return this.getProduct(productId);

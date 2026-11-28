@@ -6,16 +6,9 @@ import { Construct } from 'constructs';
 import { MediaConstruct } from './media-construct';
 import { publishGezeeSsmString } from './ssm-publish';
 
-/** Shared dev/prod infrastructure: Aurora, media CDN, JWT ref, SSM params for the API. */
+/** Shared dev/prod infrastructure: RDS Postgres, media CDN, JWT ref, SSM params. */
 export interface GeezeeStackProps extends cdk.StackProps {
   stage: string;
-  /** Serverless v2 max ACUs (default 2). */
-  maxAcu?: number;
-  /**
-   * Dev-only: your public IP CIDR (e.g. `203.0.113.10/32`) so drizzle-kit can reach
-   * a publicly accessible writer. Omit for private-only clusters.
-   */
-  migrateAllowCidr?: string;
   /** CORS origins for S3 presigned uploads + CloudFront image GET. */
   mediaCorsOrigins?: string[];
   /** Paystack secret key (`sk_*`) — published to SSM when set (see `infra/aws/.env.secrets`). */
@@ -25,94 +18,97 @@ export interface GeezeeStackProps extends cdk.StackProps {
 }
 
 export class GeezeeStack extends cdk.Stack {
-  public readonly cluster: rds.DatabaseCluster;
   public readonly jwtSecret: secretsmanager.ISecret;
+  public readonly databaseSecret: secretsmanager.ISecret;
+  public readonly database: rds.DatabaseInstance;
   public readonly media: MediaConstruct;
   public readonly databaseName = 'geezee';
 
   constructor(scope: Construct, id: string, props: GeezeeStackProps) {
     super(scope, id, props);
 
-    const {
-      stage,
-      maxAcu = 2,
-      migrateAllowCidr,
-      mediaCorsOrigins,
-      paystackSecretKey,
-      paystackPublicKey,
-    } = props;
-    const allowPublicMigrate = stage !== 'prod' && Boolean(migrateAllowCidr);
+    const { stage, mediaCorsOrigins, paystackSecretKey, paystackPublicKey } =
+      props;
 
     const vpc = ec2.Vpc.fromLookup(this, 'Vpc', { isDefault: true });
 
-    const engine = rds.DatabaseClusterEngine.auroraPostgres({
-      version: rds.AuroraPostgresEngineVersion.VER_16_8,
-    });
-
-    const securityGroup = new ec2.SecurityGroup(this, 'DbSecurityGroup', {
+    const dbSecurityGroup = new ec2.SecurityGroup(this, 'DbSecurityGroup', {
       vpc,
-      description: `Geezee Aurora (${stage})`,
+      description: `Geezee RDS Postgres (${stage})`,
       allowAllOutbound: true,
     });
 
-    if (allowPublicMigrate && migrateAllowCidr) {
-      securityGroup.addIngressRule(
-        ec2.Peer.ipv4(migrateAllowCidr),
-        ec2.Port.tcp(5432),
-        'Operator IP for drizzle-kit migrate',
-      );
-    }
+    /**
+     * Lambda runs outside a VPC — connect via public RDS endpoint + TLS.
+     * Restrict at the application layer (strong password, SSL).
+     */
+    dbSecurityGroup.addIngressRule(
+      ec2.Peer.anyIpv4(),
+      ec2.Port.tcp(5432),
+      'TLS Postgres (Lambda + operators)',
+    );
 
-    // Referenced by name — secret may pre-date this stack (manual bootstrap).
     this.jwtSecret = secretsmanager.Secret.fromSecretNameV2(
       this,
       'JwtSecret',
       `geezee/${stage}/jwt`,
     );
 
-    this.cluster = new rds.DatabaseCluster(this, 'Cluster', {
-      engine,
-      clusterIdentifier: `geezee-${stage}`,
+    this.database = new rds.DatabaseInstance(this, 'Postgres', {
+      engine: rds.DatabaseInstanceEngine.postgres({
+        version: rds.PostgresEngineVersion.VER_16_10,
+      }),
+      storageEncrypted: true,
+      instanceType: ec2.InstanceType.of(
+        ec2.InstanceClass.T4G,
+        ec2.InstanceSize.MICRO,
+      ),
       vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PUBLIC },
-      securityGroups: [securityGroup],
-      defaultDatabaseName: this.databaseName,
-      serverlessV2MinCapacity: 0,
-      serverlessV2MaxCapacity: maxAcu,
-      serverlessV2AutoPauseDuration: cdk.Duration.minutes(5),
-      enableDataApi: true,
-      writer: rds.ClusterInstance.serverlessV2('Writer', {
-        publiclyAccessible: allowPublicMigrate,
+      securityGroups: [dbSecurityGroup],
+      publiclyAccessible: true,
+      credentials: rds.Credentials.fromGeneratedSecret('geezee', {
+        secretName: `geezee/${stage}/database`,
       }),
+      databaseName: this.databaseName,
+      allocatedStorage: 20,
+      storageType: rds.StorageType.GP3,
+      multiAz: false,
+      backupRetention:
+        stage === 'prod'
+          ? cdk.Duration.days(7)
+          : cdk.Duration.days(1),
       removalPolicy:
         stage === 'prod'
           ? cdk.RemovalPolicy.RETAIN
           : cdk.RemovalPolicy.DESTROY,
       deletionProtection: stage === 'prod',
+      instanceIdentifier: `geezee-${stage}`,
+      autoMinorVersionUpgrade: true,
     });
 
-    new cdk.CfnOutput(this, 'ClusterArn', {
-      value: this.cluster.clusterArn,
-      exportName: `geezee-${stage}-db-cluster-arn`,
+    if (!this.database.secret) {
+      throw new Error('RDS instance must have a Secrets Manager secret');
+    }
+    this.databaseSecret = this.database.secret;
+
+    new cdk.CfnOutput(this, 'JwtSecretArn', {
+      value: this.jwtSecret.secretArn,
+      exportName: `geezee-${stage}-jwt-secret-arn`,
     });
 
-    new cdk.CfnOutput(this, 'SecretArn', {
-      value: this.cluster.secret?.secretArn ?? 'no-secret',
-      exportName: `geezee-${stage}-db-secret-arn`,
+    new cdk.CfnOutput(this, 'DatabaseSecretArn', {
+      value: this.databaseSecret.secretArn,
+      exportName: `geezee-${stage}-database-secret-arn`,
     });
 
-    new cdk.CfnOutput(this, 'ClusterEndpoint', {
-      value: this.cluster.clusterEndpoint.hostname,
+    new cdk.CfnOutput(this, 'DatabaseEndpoint', {
+      value: this.database.dbInstanceEndpointAddress,
     });
 
     new cdk.CfnOutput(this, 'DatabaseName', {
       value: this.databaseName,
       exportName: `geezee-${stage}-db-name`,
-    });
-
-    new cdk.CfnOutput(this, 'JwtSecretArn', {
-      value: this.jwtSecret.secretArn,
-      exportName: `geezee-${stage}-jwt-secret-arn`,
     });
 
     const mediaUploadOrigins =
@@ -148,34 +144,14 @@ export class GeezeeStack extends cdk.Stack {
       exportName: `geezee-${stage}-media-cdn-base-url`,
     });
 
-    if (!allowPublicMigrate) {
-      new cdk.CfnOutput(this, 'MigrateHint', {
-        value:
-          'Dev: cdk deploy auto-allowlists operator public IP (/32). Override: -c migrateAllowCidr=… or CDK_SKIP_OPERATOR_IP=true',
-      });
-    }
-
     publishGezeeSsmString(
       this,
-      'SsmClusterArn',
-      stage,
-      'db/cluster-arn',
-      this.cluster.clusterArn,
-    );
-    publishGezeeSsmString(
-      this,
-      'SsmDbSecretArn',
+      'SsmDatabaseSecretArn',
       stage,
       'db/secret-arn',
-      this.cluster.secret?.secretArn ?? 'no-secret',
+      this.databaseSecret.secretArn,
     );
-    publishGezeeSsmString(
-      this,
-      'SsmDbName',
-      stage,
-      'db/name',
-      this.databaseName,
-    );
+
     publishGezeeSsmString(
       this,
       'SsmMediaBucketName',
@@ -218,16 +194,5 @@ export class GeezeeStack extends cdk.Stack {
         'Paystack public key (optional)',
       );
     }
-  }
-
-  get clusterArn(): string {
-    return this.cluster.clusterArn;
-  }
-
-  get secretArn(): string {
-    if (!this.cluster.secret) {
-      throw new Error('Database cluster has no Secrets Manager secret');
-    }
-    return this.cluster.secret.secretArn;
   }
 }

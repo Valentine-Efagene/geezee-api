@@ -74,10 +74,8 @@ const config: AWS = {
       STAGE: stage,
       NODE_ENV: isProd ? 'production' : 'development',
       CORS_ORIGINS: pub.corsOrigins.join(','),
-      DB_DRIVER: 'aws-data-api',
-      DB_CLUSTER_ARN: ssm('db/cluster-arn'),
-      DB_SECRET_ARN: ssm('db/secret-arn'),
-      DB_NAME: ssm('db/name'),
+      /** Postgres URL — loaded at cold start from Secrets Manager. */
+      DATABASE_SECRET_ARN: `geezee/${stage}/database`,
       /** JWT signing key — value loaded at cold start from Secrets Manager. */
       JWT_SECRET_ARN: `geezee/${stage}/jwt`,
       /** Paystack — CDK publishes to SSM; values resolved into Lambda env at deploy. */
@@ -101,20 +99,9 @@ const config: AWS = {
         statements: [
           {
             Effect: 'Allow',
-            Action: [
-              'rds-data:ExecuteStatement',
-              'rds-data:BatchExecuteStatement',
-              'rds-data:BeginTransaction',
-              'rds-data:CommitTransaction',
-              'rds-data:RollbackTransaction',
-            ],
-            Resource: ssm('db/cluster-arn'),
-          },
-          {
-            Effect: 'Allow',
             Action: ['secretsmanager:GetSecretValue'],
             Resource: [
-              ssm('db/secret-arn'),
+              `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/database-*`,
               `arn:aws:secretsmanager:${region}:\${aws:accountId}:secret:geezee/${stage}/jwt-*`,
             ],
           },

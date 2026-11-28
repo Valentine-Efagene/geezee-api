@@ -1,10 +1,8 @@
 import { databaseUrlFromSecret } from './lib/aws-database-url.js';
 
-const secretArn = process.env.DB_SECRET_ARN;
-if (!secretArn) {
-  console.error('DB_SECRET_ARN is required');
-  process.exit(1);
-}
+const stage = process.env.STAGE ?? 'dev';
+const secretArn =
+  process.env.DATABASE_SECRET_ARN ?? process.env.DB_SECRET_ARN ?? `geezee/${stage}/database`;
 
 const url = await databaseUrlFromSecret(secretArn);
 process.stdout.write(url);

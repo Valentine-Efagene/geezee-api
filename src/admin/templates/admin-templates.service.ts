@@ -8,7 +8,6 @@ import { eq } from 'drizzle-orm';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.schema.js';
 import { DRIZZLE, type DrizzleDb } from '../../db/db.module.js';
-import { PgEnum, pgEnumCast } from '../../db/pg-enum.js';
 import {
   documentTemplates,
   emailTemplates,
@@ -215,7 +214,7 @@ export class AdminTemplatesService {
           code: def.code,
           name: def.name,
           description: def.description,
-          kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
+          kind: def.kind,
           layoutCode: def.layoutCode,
           subject: def.subject,
           textBody: def.textBody,
@@ -232,7 +231,7 @@ export class AdminTemplatesService {
               ? {
                   name: def.name,
                   description: def.description,
-                  kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
+                  kind: def.kind,
                   layoutCode: def.layoutCode,
                   subject: def.subject,
                   textBody: def.textBody,

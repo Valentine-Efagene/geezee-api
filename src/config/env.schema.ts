@@ -10,11 +10,7 @@ const baseEnvSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3001),
   STAGE: z.enum(['dev', 'prod', 'test']).default('dev'),
-  DATABASE_URL: z.string().url().optional(),
-  DB_DRIVER: z.enum(['postgres', 'aws-data-api', '']).optional(),
-  DB_CLUSTER_ARN: z.string().min(1).optional(),
-  DB_SECRET_ARN: z.string().min(1).optional(),
-  DB_NAME: z.string().min(1).optional(),
+  DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32),
   JWT_ACCESS_TTL: duration.default('15m'),
   CORS_ORIGINS: z
@@ -45,43 +41,7 @@ const baseEnvSchema = z.object({
   CHECKOUT_CALLBACK_BASE_URL: z.string().url().optional(),
 });
 
-export const envSchema = baseEnvSchema.superRefine((data, ctx) => {
-  const driver =
-    data.DB_DRIVER === 'aws-data-api' ? 'aws-data-api' : 'postgres';
-
-  if (driver === 'aws-data-api') {
-    if (!data.DB_CLUSTER_ARN) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'DB_CLUSTER_ARN is required when DB_DRIVER=aws-data-api',
-        path: ['DB_CLUSTER_ARN'],
-      });
-    }
-    if (!data.DB_SECRET_ARN) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'DB_SECRET_ARN is required when DB_DRIVER=aws-data-api',
-        path: ['DB_SECRET_ARN'],
-      });
-    }
-    if (!data.DB_NAME) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'DB_NAME is required when DB_DRIVER=aws-data-api',
-        path: ['DB_NAME'],
-      });
-    }
-    return;
-  }
-
-  if (!data.DATABASE_URL) {
-    ctx.addIssue({
-      code: 'custom',
-      message: 'DATABASE_URL is required when DB_DRIVER=postgres',
-      path: ['DATABASE_URL'],
-    });
-  }
-});
+export const envSchema = baseEnvSchema;
 
 export type Env = z.infer<typeof baseEnvSchema>;
 

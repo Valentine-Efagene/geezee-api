@@ -102,7 +102,7 @@ fi
 
 echo ""
 if [[ "${STAGE}" == "prod" ]]; then
-  echo "If Geezee-prod remains: Aurora may be RETAIN/deletion-protected by design."
+  echo "Delete legacy RDS Aurora clusters manually if they remain from an older deploy."
 else
   echo "Stage ${STAGE}: Serverless API removed; CDK infra stacks destroyed (or were absent)."
 fi

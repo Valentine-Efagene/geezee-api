@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../../db/db.module.js';
-import { PgEnum, pgEnumEq } from '../../db/pg-enum.js';
 import {
   locations,
   orderItems,
@@ -39,7 +38,7 @@ export class AdminDashboardService {
       .from(orders)
       .where(
         and(
-          pgEnumEq(orders.status, PgEnum.orderStatus, 'paid'),
+          eq(orders.status, 'paid'),
           gte(orders.updatedAt, dayStart),
           lte(orders.updatedAt, dayEnd),
         ),
@@ -51,7 +50,7 @@ export class AdminDashboardService {
         total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)::int`,
       })
       .from(orders)
-      .where(pgEnumEq(orders.status, PgEnum.orderStatus, 'placed'));
+      .where(eq(orders.status, 'placed'));
 
     const lowStock = await this.db
       .select({
@@ -116,7 +115,7 @@ export class AdminDashboardService {
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .where(
         and(
-          pgEnumEq(orders.status, PgEnum.orderStatus, 'paid'),
+          eq(orders.status, 'paid'),
           gte(orders.createdAt, monthStart),
         ),
       )

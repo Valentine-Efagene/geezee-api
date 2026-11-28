@@ -7,7 +7,6 @@ import {
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DbTransaction, type DrizzleDb } from '../db/db.module.js';
-import { PgEnum, pgEnumCast, pgEnumEq } from '../db/pg-enum.js';
 import {
   journalEntries,
   journalLines,
@@ -89,7 +88,7 @@ export class LedgerService {
     await tx.insert(journalEntries).values({
       id: entryId,
       reference: input.reference,
-      kind: pgEnumCast(PgEnum.journalEntryKind, input.kind),
+      kind: input.kind,
       description: input.description ?? null,
       metadata: input.metadata ?? null,
     });
@@ -204,7 +203,7 @@ export class LedgerService {
       .where(
         and(
           eq(orders.id, input.orderId),
-          pgEnumEq(orders.status, PgEnum.orderStatus, 'paid'),
+          eq(orders.status, 'paid'),
         ),
       )
       .limit(1);
@@ -285,7 +284,7 @@ export class LedgerService {
       productRefundKobo: input.productRefundKobo,
       shippingRefundKobo: input.shippingRefundKobo,
       withheldProductKobo: input.withheldProductKobo,
-      deductionKind: pgEnumCast(PgEnum.refundDeductionKind, input.deductionKind),
+      deductionKind: input.deductionKind,
       deductionValue: input.deductionValue,
       journalEntryId: entryId,
       recordedByUserId: input.recordedByUserId,

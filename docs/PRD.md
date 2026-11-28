@@ -75,7 +75,7 @@ Don't copy their branding, images or text. Use Geezee's own branding and Ofure's
 
 ## Technical notes (keep as already planned)
 
-NestJS on AWS Lambda behind API Gateway HTTP API, Aurora PostgreSQL Serverless v2 (0 ACU auto-pause, RDS Data API from Lambda—no RDS Proxy, no Lambda-in-VPC/NAT), JWT auth with users stored in Postgres (optional shopper accounts; guest checkout by default), S3 and CloudFront for images, SES for email, SQS with Lambda (and a dead-letter queue) for background jobs such as order emails, and CloudWatch for logs. No Redis, ECS, Cognito, or NAT gateway. Infrastructure in CDK (us-east-1) on Valentine's AWS account. Add Paystack for payments, with webhook confirmation before an order is marked paid. Google sign-in can be added later if needed.
+NestJS on AWS Lambda behind API Gateway HTTP API, RDS PostgreSQL (`db.t4g.micro`) via `DATABASE_URL` from Secrets Manager—Lambda outside VPC, TLS to public RDS endpoint, JWT auth with users stored in Postgres (optional shopper accounts; guest checkout by default), S3 and CloudFront for images, SES for email, SQS with Lambda (and a dead-letter queue) for background jobs such as order emails, and CloudWatch for logs. No Redis, ECS, Cognito, or NAT gateway. Infrastructure in CDK (us-east-1) on Valentine's AWS account. Add Paystack for payments, with webhook confirmation before an order is marked paid. Google sign-in can be added later if needed.
 
 ## Open questions for Ofure
 

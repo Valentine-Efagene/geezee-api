@@ -28,7 +28,6 @@ services:
       PORT: "3001"
       STAGE: dev
       CORS_ORIGINS: http://localhost:3000
-      DB_DRIVER: postgres
       DATABASE_URL: postgresql://geezee:geezee@postgres:5432/geezee
       JWT_SECRET: docker-dev-jwt-secret
       AUTH_LOG_EMAIL_CODES: "true"
@@ -48,7 +47,6 @@ services:
       target: test
     environment:
       STAGE: dev
-      DB_DRIVER: postgres
       DATABASE_URL: postgresql://geezee:geezee@postgres:5432/geezee_test
       JWT_SECRET: docker-test-jwt-secret
     depends_on:

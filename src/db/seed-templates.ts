@@ -1,5 +1,4 @@
 import { createDrizzleDb } from './create-drizzle.js';
-import { PgEnum, pgEnumCast } from './pg-enum.js';
 import {
   DEFAULT_DOCUMENT_TEMPLATES,
   DEFAULT_EMAIL_TEMPLATES,
@@ -31,7 +30,7 @@ async function main() {
         code: def.code,
         name: def.name,
         description: def.description,
-        kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
+        kind: def.kind,
         layoutCode: def.layoutCode,
         subject: def.subject,
         textBody: def.textBody,
@@ -46,7 +45,7 @@ async function main() {
         set: {
           name: def.name,
           description: def.description,
-          kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
+          kind: def.kind,
           layoutCode: def.layoutCode,
           subject: def.subject,
           textBody: def.textBody,

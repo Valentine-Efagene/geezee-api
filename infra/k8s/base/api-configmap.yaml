@@ -6,6 +6,5 @@ data:
   PORT: "3001"
   STAGE: "dev"
   CORS_ORIGIN: "http://localhost:3000"
-  DB_DRIVER: "postgres"
   AUTH_LOG_EMAIL_CODES: "true"
   SEED_CATALOG: "true"

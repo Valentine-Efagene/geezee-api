@@ -2,7 +2,6 @@
 import * as cdk from 'aws-cdk-lib';
 import { GeezeeStack } from '../lib/geezee-stack';
 import { GeezeeEmailStack } from '../lib/email-stack';
-import { resolveOperatorCidr } from '../lib/resolve-operator-cidr';
 import { loadEnvSecretsFile, paystackKeysFromEnv } from '../lib/load-env-secrets';
 
 /** Geezee production region (locked). */
@@ -21,11 +20,6 @@ const stage = String(app.node.tryGetContext('stage') ?? 'dev');
 if (stage !== 'dev' && stage !== 'prod') {
   throw new Error(`Invalid CDK stage "${stage}" — use dev or prod (-c stage=dev)`);
 }
-const maxAcu = Number(app.node.tryGetContext('maxAcu') ?? 2);
-const migrateAllowCidr = resolveOperatorCidr(
-  stage,
-  app.node.tryGetContext('migrateAllowCidr'),
-);
 
 const infraStackId =
   (app.node.tryGetContext('infraStackId') as string | undefined) ??
@@ -36,8 +30,6 @@ const paystack = paystackKeysFromEnv();
 new GeezeeStack(app, infraStackId, {
   env,
   stage,
-  maxAcu,
-  migrateAllowCidr,
   paystackSecretKey:
     (app.node.tryGetContext('paystackSecretKey') as string | undefined) ??
     paystack.secretKey,

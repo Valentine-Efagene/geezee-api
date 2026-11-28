@@ -1,6 +1,6 @@
 # Geezee API
 
-NestJS API on **AWS Lambda** ([**Serverless Framework**](https://www.serverless.com/)), **local API on Kubernetes**, **Postgres** (Docker Compose locally / **Aurora Serverless v2** in AWS via RDS Data API), **JWT auth**. Storefront is a separate **Next.js** repo; integration is HTTP/OpenAPI only.
+NestJS API on **AWS Lambda** ([**Serverless Framework**](https://www.serverless.com/)), **local API on Kubernetes**, **Postgres** (Docker Compose locally / **RDS PostgreSQL** on AWS via `DATABASE_URL`), **JWT auth**. Storefront is a separate **Next.js** repo; integration is HTTP/OpenAPI only.
 
 Docs: [docs/PRD.md](./docs/PRD.md) · [docs/IMPLEMENTATION-GAP.md](./docs/IMPLEMENTATION-GAP.md)
 
@@ -10,7 +10,7 @@ Docs: [docs/PRD.md](./docs/PRD.md) · [docs/IMPLEMENTATION-GAP.md](./docs/IMPLEM
 src/              NestJS + Drizzle (+ Lambda handler)
 infra/k8s/        Local dev (API in-cluster; Postgres via compose)
 serverless.ts     AWS Lambda + HTTP API (Serverless)
-infra/aws/        CDK — Aurora + secrets only (us-east-1)
+infra/aws/        CDK — RDS Postgres (db.t4g.micro) + media CDN + SSM (us-east-1)
 docker-compose.yml
 scripts/          k8s dev up/down, db-migrate-aws, local overlay render
 ```
@@ -27,10 +27,12 @@ OpenAPI: **`/docs`** (JSON at `/docs/openapi.json`). Disabled in prod unless `EN
 
 ## Database
 
-| Environment | Driver | Connection |
-|-------------|--------|------------|
-| Local / k8s / Docker | `postgres` | `DATABASE_URL` → Compose Postgres |
-| AWS Lambda (`dev` / `prod`) | `aws-data-api` | Serverless reads CDK outputs: `DB_CLUSTER_ARN`, `DB_SECRET_ARN`, `DB_NAME` |
+| Environment | Connection |
+|-------------|------------|
+| Local / k8s / Docker | `DATABASE_URL` → Compose Postgres |
+| AWS Lambda (`dev` / `prod`) | Secrets Manager `geezee/{stage}/database` (RDS creds) → `postgresql://…` at cold start |
+
+**AWS:** `RUN_MIGRATE=true npm run aws:deploy:infra` provisions **`db.t4g.micro`** RDS and runs migrations. **`npm run aws:deploy:api`** only when Lambda code or Serverless config changes — not required for DB/infra-only updates.
 
 ## Email & document templates
 
@@ -65,20 +67,13 @@ Local migrations:
 npm run db:migrate
 ```
 
-AWS (after CDK database stack):
+AWS migrations:
 
 ```bash
-# Dev: CDK allowlists your public IP on deploy (when you run from a new network, redeploy infra)
-cd infra/aws
-npx cdk deploy Geezee-dev -c stage=dev
-
-export DB_SECRET_ARN=<SecretArn output>
-npm run db:migrate:aws
+STAGE=dev npm run db:migrate:aws
 ```
 
 Then deploy the API: `npm run aws:deploy:api` (or full `npm run aws:deploy`).
-
-Aurora: Serverless v2, **0–2 ACU**, **5 min auto-pause**, **Data API** (no RDS Proxy, **no Lambda in VPC**). Region: **`us-east-1`**.
 
 ## Local development
 

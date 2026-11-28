@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, APP_PIPE, HttpAdapterHost } from '@nestjs/core';
-import { AuroraResumeExceptionFilter } from './common/aurora-resume-exception.filter.js';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
@@ -74,12 +73,6 @@ type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
-    {
-      provide: APP_FILTER,
-      useFactory: (httpAdapterHost: HttpAdapterHost) =>
-        new AuroraResumeExceptionFilter(httpAdapterHost),
-      inject: [HttpAdapterHost],
-    },
   ],
 })
 export class AppModule {}

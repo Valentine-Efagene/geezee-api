@@ -8,18 +8,22 @@ import { AdminMediaService } from './media/admin-media.service.js';
 import { AdminTemplatesController } from './templates/admin-templates.controller.js';
 import { AdminTemplatesService } from './templates/admin-templates.service.js';
 import { TemplatesBootstrapService } from './templates/templates-bootstrap.service.js';
+import { AdminDashboardController } from './dashboard/admin-dashboard.controller.js';
+import { AdminDashboardService } from './dashboard/admin-dashboard.service.js';
 
 @Module({
   controllers: [
     AdminCatalogController,
     AdminMediaController,
     AdminTemplatesController,
+    AdminDashboardController,
   ],
   providers: [
     AdminCatalogService,
     AdminMediaService,
     AdminTemplatesService,
     TemplatesBootstrapService,
+    AdminDashboardService,
     CatalogAdminPolicy,
     MediaAdminPolicy,
   ],

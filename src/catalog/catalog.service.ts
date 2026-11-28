@@ -7,6 +7,7 @@ import {
   inArray,
   sql,
 } from 'drizzle-orm';
+import { withAuroraResumeRetry } from '../db/aurora-retry.js';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
 import {
   collections,
@@ -87,7 +88,11 @@ export class CatalogService {
     });
   }
 
-  async listProducts(query: ProductListQuery): Promise<ProductListItem[]> {
+  listProducts(query: ProductListQuery): Promise<ProductListItem[]> {
+    return withAuroraResumeRetry(() => this.loadProducts(query));
+  }
+
+  private async loadProducts(query: ProductListQuery): Promise<ProductListItem[]> {
     const conditions = [eq(products.isPublished, true)];
 
     if (query.texture) {
@@ -149,7 +154,11 @@ export class CatalogService {
     return items;
   }
 
-  async getProductBySlug(slug: string): Promise<ProductDetailDto> {
+  getProductBySlug(slug: string): Promise<ProductDetailDto> {
+    return withAuroraResumeRetry(() => this.loadProductBySlug(slug));
+  }
+
+  private async loadProductBySlug(slug: string): Promise<ProductDetailDto> {
     const [product] = await this.db
       .select()
       .from(products)
@@ -212,7 +221,11 @@ export class CatalogService {
     };
   }
 
-  async getHome(): Promise<HomePayload> {
+  getHome(): Promise<HomePayload> {
+    return withAuroraResumeRetry(() => this.loadHome());
+  }
+
+  private async loadHome(): Promise<HomePayload> {
     const [featuredRows, newRows] = await Promise.all([
       this.db
         .select()

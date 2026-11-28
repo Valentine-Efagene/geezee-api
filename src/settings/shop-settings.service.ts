@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
 import { shopSettings } from '../db/schema.js';
@@ -11,12 +11,8 @@ export type CheckoutSettingsView = {
 };
 
 @Injectable()
-export class ShopSettingsService implements OnModuleInit {
+export class ShopSettingsService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
-
-  async onModuleInit(): Promise<void> {
-    await ensureShopSettings(this.db);
-  }
 
   private async getRow() {
     await ensureShopSettings(this.db);

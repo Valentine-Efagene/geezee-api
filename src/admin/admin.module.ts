@@ -7,6 +7,7 @@ import { AdminMediaController } from './media/admin-media.controller.js';
 import { AdminMediaService } from './media/admin-media.service.js';
 import { AdminTemplatesController } from './templates/admin-templates.controller.js';
 import { AdminTemplatesService } from './templates/admin-templates.service.js';
+import { TemplatesBootstrapService } from './templates/templates-bootstrap.service.js';
 
 @Module({
   controllers: [
@@ -18,6 +19,7 @@ import { AdminTemplatesService } from './templates/admin-templates.service.js';
     AdminCatalogService,
     AdminMediaService,
     AdminTemplatesService,
+    TemplatesBootstrapService,
     CatalogAdminPolicy,
     MediaAdminPolicy,
   ],

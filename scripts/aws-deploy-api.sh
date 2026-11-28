@@ -9,6 +9,8 @@ export SLS_STAGE="${STAGE}"
 
 cd "${ROOT}"
 echo "Building API (stage=${STAGE})…"
+# Incremental tsbuildinfo can leave a truncated dist/db/schema.js after large schema edits.
+rm -f tsconfig.build.tsbuildinfo
 npm run build
 
 if [[ "${SKIP_NPM_PRUNE:-false}" != "true" ]]; then
@@ -22,7 +24,11 @@ if [[ "${SKIP_NPM_PRUNE:-false}" != "true" ]]; then
 fi
 
 echo "Serverless deploy (stage=${STAGE})…"
-npx serverless deploy --stage "${STAGE}"
+SLS_DEPLOY_ARGS=(--stage "${STAGE}")
+if [[ "${SLS_FORCE_DEPLOY:-false}" == "true" ]]; then
+  SLS_DEPLOY_ARGS+=(--force)
+fi
+npx serverless deploy "${SLS_DEPLOY_ARGS[@]}"
 
 if [[ "${SKIP_NPM_PRUNE:-false}" != "true" ]]; then
   trap - EXIT

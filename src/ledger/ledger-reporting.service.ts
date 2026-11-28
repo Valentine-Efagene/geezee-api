@@ -135,12 +135,18 @@ export class LedgerReportingService {
     const limit = Math.min(input.limit ?? 50, 100);
     const period = this.periodFilter(input.from, input.to);
 
-    const entries = await this.db
-      .select()
-      .from(journalEntries)
-      .where(period)
-      .orderBy(desc(journalEntries.postedAt))
-      .limit(limit);
+    const entries = period
+      ? await this.db
+          .select()
+          .from(journalEntries)
+          .where(period)
+          .orderBy(desc(journalEntries.postedAt))
+          .limit(limit)
+      : await this.db
+          .select()
+          .from(journalEntries)
+          .orderBy(desc(journalEntries.postedAt))
+          .limit(limit);
 
     const result = [];
     for (const entry of entries) {

@@ -7,7 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DbTransaction, type DrizzleDb } from '../db/db.module.js';
-import { PgEnum, pgEnumCast } from '../db/pg-enum.js';
+import { PgEnum, pgEnumCast, pgEnumEq } from '../db/pg-enum.js';
 import {
   journalEntries,
   journalLines,
@@ -201,7 +201,12 @@ export class LedgerService {
     const [order] = await tx
       .select()
       .from(orders)
-      .where(and(eq(orders.id, input.orderId), eq(orders.status, 'paid')))
+      .where(
+        and(
+          eq(orders.id, input.orderId),
+          pgEnumEq(orders.status, PgEnum.orderStatus, 'paid'),
+        ),
+      )
       .limit(1);
     if (!order) {
       throw new BadRequestException('Order not found or not paid');

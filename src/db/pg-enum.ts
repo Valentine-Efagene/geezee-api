@@ -1,4 +1,5 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
+import type { AnyColumn } from 'drizzle-orm';
 import { resolveDbDriver } from './create-drizzle.js';
 
 /** Postgres enum type names (must match `schema.ts` / migrations). */
@@ -22,6 +23,18 @@ export function pgEnumCast<T extends string>(pgType: string, value: T): T | SQL 
     return value;
   }
   return sql`${value}::${sql.raw(pgType)}`;
+}
+
+/** `eq()` on enum columns when RDS Data API binds RHS as `text`. */
+export function pgEnumEq<C extends AnyColumn>(
+  column: C,
+  pgType: string,
+  value: string,
+) {
+  if (resolveDbDriver() !== 'aws-data-api') {
+    return eq(column, value);
+  }
+  return eq(column, pgEnumCast(pgType, value));
 }
 
 /** Cast selected object fields when using dynamic `.set({ ... })` updates. */

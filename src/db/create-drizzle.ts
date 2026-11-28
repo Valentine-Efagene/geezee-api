@@ -1,5 +1,5 @@
-import { RDSDataClient } from '@aws-sdk/client-rds-data';
 import { drizzle as drizzleDataApi } from 'drizzle-orm/aws-data-api/pg';
+import { createResilientRdsDataClient } from './resilient-rds-data-client.js';
 import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema.js';
@@ -26,7 +26,7 @@ export function createDrizzleDb() {
         'DB_NAME, DB_CLUSTER_ARN, and DB_SECRET_ARN are required when DB_DRIVER=aws-data-api',
       );
     }
-    const client = new RDSDataClient({});
+    const client = createResilientRdsDataClient();
     return drizzleDataApi(client, { database, resourceArn, secretArn, schema });
   }
 

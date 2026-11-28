@@ -123,6 +123,14 @@ Outputs: `MediaBucketName`, `MediaCdnBaseUrl` — mirrored to SSM for Serverless
 
 After CDK deploy, redeploy the API (`npm run aws:deploy:api`). Admin routes: `POST /admin/media/upload-url` (Bearer + `admin` role).
 
+## Aurora pause + RDS Data API
+
+Dev clusters use **Serverless v2 min 0 ACU** and **auto-pause** (~5 minutes idle). Lambda uses the **RDS Data API** (not TCP `pg`), which returns `DatabaseResumingException` while the cluster wakes (often **10–20s**).
+
+The API wraps **every Data API call** with resume retries (`createResilientRdsDataClient`) and maps exhausted retries to **503** + `Retry-After`. The web app retries **503** on catalog and authenticated fetches.
+
+Odd symptoms when the DB was asleep: shop works but **login/admin/checkout fail**, first request after idle **500s**, or **cold Lambda** failing during `OnModuleInit` bootstrap — usually missing retries on those paths before the transport-level fix.
+
 ## Migrations
 
 ```bash

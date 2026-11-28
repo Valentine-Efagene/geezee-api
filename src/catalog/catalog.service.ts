@@ -7,7 +7,6 @@ import {
   inArray,
   sql,
 } from 'drizzle-orm';
-import { withAuroraResumeRetry } from '../db/aurora-retry.js';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
 import {
   collections,
@@ -89,7 +88,7 @@ export class CatalogService {
   }
 
   listProducts(query: ProductListQuery): Promise<ProductListItem[]> {
-    return withAuroraResumeRetry(() => this.loadProducts(query));
+    return this.loadProducts(query);
   }
 
   private async loadProducts(query: ProductListQuery): Promise<ProductListItem[]> {
@@ -155,7 +154,7 @@ export class CatalogService {
   }
 
   getProductBySlug(slug: string): Promise<ProductDetailDto> {
-    return withAuroraResumeRetry(() => this.loadProductBySlug(slug));
+    return this.loadProductBySlug(slug);
   }
 
   private async loadProductBySlug(slug: string): Promise<ProductDetailDto> {
@@ -222,7 +221,7 @@ export class CatalogService {
   }
 
   getHome(): Promise<HomePayload> {
-    return withAuroraResumeRetry(() => this.loadHome());
+    return this.loadHome();
   }
 
   private async loadHome(): Promise<HomePayload> {

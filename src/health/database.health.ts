@@ -16,6 +16,6 @@ export class DatabaseHealthIndicator {
       .attempt(async () => {
         await this.db.execute(sql`select 1`);
       })
-      .withTimeout('1s');
+      .withTimeout('20s');
   }
 }

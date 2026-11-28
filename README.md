@@ -47,6 +47,8 @@ Web: `/admin/email-templates`, `/admin/document-templates`.
 
 ## Checkout & Paystack
 
+**Ledger:** On Paystack `charge.success`, the API posts a double-entry journal (product vs shipping revenue). Admins record off-Paystack refunds at `POST /admin/finance/refunds` (see `/admin/finance` in the storefront).
+
 Guest checkout: `POST /checkout` → `POST /orders/:id/payment` (body: `paymentAccessToken`) → Paystack hosted page. Paid status is set only from `POST /webhooks/paystack` (HMAC `x-paystack-signature` on the raw body).
 
 Public helpers: `GET /settings/checkout`, `GET /geo/NG/states`, `GET /geo/NG/{stateCode}/cities` (GeoNames; set `geonamesUsername` via `PATCH /admin/settings`), `GET /orders/by-reference/:reference?phone=`, `GET /orders/mine` (Bearer).

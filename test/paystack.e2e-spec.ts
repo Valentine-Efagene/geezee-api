@@ -8,7 +8,13 @@ import { AppModule } from '../src/app.module.js';
 import { configureNestApp } from '../src/configure-app.js';
 import type { Env } from '../src/config/env.schema.js';
 import { DRIZZLE, type DrizzleDb } from '../src/db/db.module.js';
-import { productVariants, products } from '../src/db/schema.js';
+import {
+  journalEntries,
+  journalLines,
+  ledgerAccounts,
+  productVariants,
+  products,
+} from '../src/db/schema.js';
 import { createPgliteDb } from './pglite-db.js';
 
 describe('Paystack checkout (e2e)', () => {
@@ -113,6 +119,36 @@ describe('Paystack checkout (e2e)', () => {
       .expect(200);
 
     expect(lookup.body.status).toBe('paid');
+
+    const [entry] = await db
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.reference, `order-payment:${orderId}`))
+      .limit(1);
+    expect(entry).toBeDefined();
+
+    const lines = await db
+      .select({
+        code: ledgerAccounts.code,
+        debitKobo: journalLines.debitKobo,
+        creditKobo: journalLines.creditKobo,
+      })
+      .from(journalLines)
+      .innerJoin(
+        ledgerAccounts,
+        eq(journalLines.accountId, ledgerAccounts.id),
+      )
+      .where(eq(journalLines.entryId, entry!.id));
+
+    const byCode = Object.fromEntries(lines.map((l) => [l.code, l]));
+    expect(byCode['1100']?.debitKobo).toBe(totalKobo);
+    expect(byCode['4000']?.creditKobo).toBe(checkoutRes.body.subtotalKobo);
+    const deliveryFee = checkoutRes.body.deliveryFeeKobo ?? 0;
+    if (deliveryFee > 0) {
+      expect(byCode['4100']?.creditKobo).toBe(deliveryFee);
+    } else {
+      expect(byCode['4100']).toBeUndefined();
+    }
 
     const [variant] = await db
       .select()

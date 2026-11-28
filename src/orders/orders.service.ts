@@ -22,6 +22,7 @@ import { formatLocationDisplayLine } from '../location/location.util.js';
 import { LocationService } from '../location/location.service.js';
 import { GeoPlacesService } from '../geo/geo-places.service.js';
 import { ShopSettingsService } from '../settings/shop-settings.service.js';
+import { LedgerService } from '../ledger/ledger.service.js';
 import { TransactionalEmailService } from '../notifications/transactional-email.service.js';
 import { formatNgnFromKobo } from './format-order.js';
 import type { CheckoutDto } from './orders.schemas.js';
@@ -38,6 +39,7 @@ export class OrdersService {
     private readonly locations: LocationService,
     private readonly shopSettings: ShopSettingsService,
     private readonly emails: TransactionalEmailService,
+    private readonly ledger: LedgerService,
   ) {}
 
   async checkout(dto: CheckoutDto, user: SessionUser | null) {
@@ -215,6 +217,8 @@ export class OrdersService {
       );
       return 'noop';
     }
+
+    await this.ledger.postOrderPayment(tx, order, paystackTransactionId);
 
     return 'paid';
   }

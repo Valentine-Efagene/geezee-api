@@ -313,6 +313,98 @@ export const paymentWebhookInbox = pgTable(
   },
 );
 
+export const ledgerAccountTypeEnum = pgEnum('ledger_account_type', [
+  'asset',
+  'revenue',
+  'contra_revenue',
+]);
+
+export const journalEntryKindEnum = pgEnum('journal_entry_kind', [
+  'order_payment',
+  'order_refund',
+]);
+
+export const refundDeductionKindEnum = pgEnum('refund_deduction_kind', [
+  'none',
+  'percent',
+  'fixed',
+]);
+
+export const ledgerAccounts = pgTable(
+  'ledger_accounts',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull().unique(),
+    name: text('name').notNull(),
+    type: ledgerAccountTypeEnum('type').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [index('ledger_accounts_type_idx').on(table.type)],
+);
+
+export const journalEntries = pgTable(
+  'journal_entries',
+  {
+    id: text('id').primaryKey(),
+    reference: text('reference').notNull().unique(),
+    kind: journalEntryKindEnum('kind').notNull(),
+    postedAt: timestamp('posted_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    description: text('description'),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>(),
+  },
+  (table) => [index('journal_entries_posted_at_idx').on(table.postedAt)],
+);
+
+export const journalLines = pgTable(
+  'journal_lines',
+  {
+    id: text('id').primaryKey(),
+    entryId: text('entry_id')
+      .notNull()
+      .references(() => journalEntries.id, { onDelete: 'cascade' }),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => ledgerAccounts.id),
+    debitKobo: integer('debit_kobo').notNull().default(0),
+    creditKobo: integer('credit_kobo').notNull().default(0),
+  },
+  (table) => [
+    index('journal_lines_entry_id_idx').on(table.entryId),
+    index('journal_lines_account_id_idx').on(table.accountId),
+  ],
+);
+
+export const orderRefunds = pgTable(
+  'order_refunds',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id),
+    productRefundKobo: integer('product_refund_kobo').notNull(),
+    shippingRefundKobo: integer('shipping_refund_kobo').notNull(),
+    withheldProductKobo: integer('withheld_product_kobo').notNull().default(0),
+    deductionKind: refundDeductionKindEnum('deduction_kind')
+      .notNull()
+      .default('none'),
+    deductionValue: integer('deduction_value'),
+    journalEntryId: text('journal_entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    recordedByUserId: text('recorded_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('order_refunds_order_id_idx').on(table.orderId)],
+);
+
 export const documentTemplates = pgTable('document_templates', {
   code: text('code').primaryKey(),
   name: text('name').notNull(),
@@ -343,3 +435,7 @@ export type Location = typeof locations.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type ShopSettings = typeof shopSettings.$inferSelect;
+export type LedgerAccount = typeof ledgerAccounts.$inferSelect;
+export type JournalEntry = typeof journalEntries.$inferSelect;
+export type JournalLine = typeof journalLines.$inferSelect;
+export type OrderRefund = typeof orderRefunds.$inferSelect;

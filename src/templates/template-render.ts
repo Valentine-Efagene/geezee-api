@@ -45,7 +45,7 @@ export type EmailTemplateBodies = {
 export function buildBrandVariables(appBaseUrl: string): Record<string, string> {
   const base = appBaseUrl.replace(/\/$/, '');
   const storeUrl = process.env.STORE_FRONT_URL ?? base;
-  const logoUrl = process.env.EMAIL_LOGO_URL ?? `${storeUrl}/brand/mark.png`;
+  const logoUrl = process.env.EMAIL_LOGO_URL ?? `${storeUrl}/logo.png`;
 
   return {
     brandName: 'Geezee',

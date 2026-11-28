@@ -206,7 +206,8 @@ export class AdminTemplatesService {
         .from(emailTemplates)
         .where(eq(emailTemplates.code, def.code))
         .limit(1);
-      if (existing && !overwrite) continue;
+      const syncLayout = def.kind === 'layout';
+      if (existing && !overwrite && !syncLayout) continue;
 
       await this.db
         .insert(emailTemplates)
@@ -226,19 +227,20 @@ export class AdminTemplatesService {
         })
         .onConflictDoUpdate({
           target: emailTemplates.code,
-          set: overwrite
-            ? {
-                name: def.name,
-                description: def.description,
-                kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
-                layoutCode: def.layoutCode,
-                subject: def.subject,
-                textBody: def.textBody,
-                htmlBody: def.htmlBody,
-                sampleVariables: def.sampleVariables,
-                updatedAt: now,
-              }
-            : { updatedAt: now },
+          set:
+            overwrite || syncLayout
+              ? {
+                  name: def.name,
+                  description: def.description,
+                  kind: pgEnumCast(PgEnum.emailTemplateKind, def.kind),
+                  layoutCode: def.layoutCode,
+                  subject: def.subject,
+                  textBody: def.textBody,
+                  htmlBody: def.htmlBody,
+                  sampleVariables: def.sampleVariables,
+                  updatedAt: now,
+                }
+              : { updatedAt: now },
         });
     }
 

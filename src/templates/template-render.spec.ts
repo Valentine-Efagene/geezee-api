@@ -28,5 +28,7 @@ describe('template-render', () => {
     );
     expect(rendered.subject).toContain('Geezee');
     expect(rendered.html).toContain('123456');
+    expect(rendered.html).toContain('http://localhost:3000/logo.png');
+    expect(rendered.html).toContain('Premium hair, made simple');
   });
 });

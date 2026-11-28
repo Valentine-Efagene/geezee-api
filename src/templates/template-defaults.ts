@@ -42,11 +42,13 @@ export const DEFAULT_EMAIL_TEMPLATES: DefaultEmailTemplate[] = [
     description: 'Shared wrapper with logo, message slot, and footer.',
     subject: '',
     textBody: [
+      '{{brandName}} — {{brandTagline}}',
+      '{{storeUrl}}',
+      '',
       '{{contentText}}',
       '',
       '—',
       '{{brandName}} · {{supportEmail}}',
-      '{{storeUrl}}',
     ].join('\n'),
     htmlBody: `<!DOCTYPE html>
 <html lang="en">
@@ -58,10 +60,10 @@ export const DEFAULT_EMAIL_TEMPLATES: DefaultEmailTemplate[] = [
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f5;padding:28px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;border:1px solid #e7e5e4;">
-<tr><td style="padding:28px 32px 16px;text-align:center;border-bottom:1px solid #f5f5f4;">
+<tr><td style="padding:28px 32px 20px;text-align:center;border-bottom:1px solid #f5f5f4;">
 <a href="{{storeUrl}}" style="text-decoration:none;color:#1c1917;">
-<span style="display:block;font-family:Georgia,serif;font-size:22px;font-weight:600;">{{brandName}}</span>
-<span style="display:block;margin-top:4px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#78716c;">{{brandTagline}}</span>
+<img src="{{logoUrl}}" alt="{{brandName}}" width="132" style="display:block;margin:0 auto;height:auto;max-width:200px;border:0;outline:none;" />
+<span style="display:block;margin-top:10px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#78716c;">{{brandTagline}}</span>
 </a>
 </td></tr>
 <tr><td style="padding:28px 32px;color:#1c1917;font-size:15px;line-height:1.65;">

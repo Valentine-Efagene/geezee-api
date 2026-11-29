@@ -29,6 +29,7 @@ import type {
   PatchDocumentTemplateDto,
   PatchEmailTemplateDto,
 } from './admin-templates.schemas.js';
+import { resolveStoreFrontUrl } from '../../config/store-front-url.js';
 
 function toEmailDto(row: EmailTemplate) {
   return {
@@ -68,7 +69,7 @@ export class AdminTemplatesService {
 
   private appBaseUrl(): string {
     const origins = this.config.get('CORS_ORIGINS', { infer: true });
-    return origins[0] ?? 'http://localhost:3000';
+    return resolveStoreFrontUrl(origins);
   }
 
   async listEmailTemplates() {

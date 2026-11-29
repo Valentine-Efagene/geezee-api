@@ -21,6 +21,8 @@ const stagePublic: Record<
     authRequireEmailVerification: boolean;
     /** Paystack redirect after payment (must not be localhost when API runs on Lambda). */
     checkoutCallbackBaseUrl: string;
+    /** Storefront for emails (logo, footer links). */
+    storeFrontUrl: string;
   }
 > = {
   dev: {
@@ -29,6 +31,7 @@ const stagePublic: Record<
       'https://dev.d25g2ul96gjuuh.amplifyapp.com',
     ],
     checkoutCallbackBaseUrl: 'https://dev.d25g2ul96gjuuh.amplifyapp.com',
+    storeFrontUrl: 'https://dev.d25g2ul96gjuuh.amplifyapp.com',
     adminEmails: 'efagenevalentine@gmail.com',
     emailReplyTo: 'efagenevalentine@gmail.com',
     emailEnabled: true,
@@ -40,6 +43,7 @@ const stagePublic: Record<
   prod: {
     corsOrigins: ['https://dev.d25g2ul96gjuuh.amplifyapp.com'],
     checkoutCallbackBaseUrl: 'https://dev.d25g2ul96gjuuh.amplifyapp.com',
+    storeFrontUrl: 'https://dev.d25g2ul96gjuuh.amplifyapp.com',
     adminEmails: 'efagenevalentine@gmail.com',
     emailReplyTo: 'efagenevalentine@gmail.com',
     emailEnabled: true,
@@ -85,6 +89,8 @@ const config: AWS = {
       /** Paystack — CDK publishes to SSM; values resolved into Lambda env at deploy. */
       PAYSTACK_SECRET_KEY: ssm('paystack/secret-key'),
       CHECKOUT_CALLBACK_BASE_URL: pub.checkoutCallbackBaseUrl,
+      STORE_FRONT_URL: pub.storeFrontUrl,
+      EMAIL_LOGO_URL: `${pub.storeFrontUrl}/logo.png`,
       AUTH_REQUIRE_EMAIL_VERIFICATION: pub.authRequireEmailVerification
         ? 'true'
         : 'false',

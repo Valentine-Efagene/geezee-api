@@ -42,10 +42,16 @@ export type EmailTemplateBodies = {
   htmlBody: string;
 };
 
+import {
+  resolveEmailLogoUrl,
+  resolveStoreFrontUrl,
+} from '../config/store-front-url.js';
+
 export function buildBrandVariables(appBaseUrl: string): Record<string, string> {
-  const base = appBaseUrl.replace(/\/$/, '');
-  const storeUrl = process.env.STORE_FRONT_URL ?? base;
-  const logoUrl = process.env.EMAIL_LOGO_URL ?? `${storeUrl}/logo.png`;
+  const storeUrl = resolveStoreFrontUrl([
+    process.env.STORE_FRONT_URL?.trim() || appBaseUrl,
+  ]);
+  const logoUrl = resolveEmailLogoUrl(storeUrl);
 
   return {
     brandName: 'Geezee',

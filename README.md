@@ -73,6 +73,12 @@ AWS migrations:
 STAGE=dev npm run db:migrate:aws
 ```
 
+Geo (Nigeria + states) seeds on first API boot when `geo_countries` is empty; for an existing empty RDS without redeploying, run:
+
+```bash
+STAGE=dev npm run db:seed:geo:aws
+```
+
 Then deploy the API: `npm run aws:deploy:api` (or full `npm run aws:deploy`).
 
 ## Local development

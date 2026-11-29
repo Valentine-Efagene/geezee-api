@@ -289,7 +289,7 @@ export class CatalogService {
         },
         {
           title: 'Easy returns',
-          body: 'Unopened units within 7 days. Full policy on every product page.',
+          body: 'Unopened units within 7 days. See our returns policy for details.',
         },
       ],
     };

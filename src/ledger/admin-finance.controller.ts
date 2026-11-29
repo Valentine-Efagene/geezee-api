@@ -21,6 +21,8 @@ import {
   financeQuerySchema,
   type CreateRefundDto,
 } from './admin-finance.schemas.js';
+import { PaystackClient } from '../payments/paystack.client.js';
+import { settlementAmountsKobo } from '../payments/paystack-signature.js';
 import { LedgerReportingService } from './ledger-reporting.service.js';
 import { LedgerService } from './ledger.service.js';
 import type { ProductDeductionInput } from './refund-math.js';
@@ -33,6 +35,7 @@ export class AdminFinanceController {
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly ledger: LedgerService,
     private readonly reporting: LedgerReportingService,
+    private readonly paystack: PaystackClient,
   ) {}
 
   @Get('finance/summary')
@@ -63,6 +66,39 @@ export class AdminFinanceController {
   @ApiOperation({ summary: 'Chart of accounts' })
   accounts() {
     return this.reporting.listAccounts();
+  }
+
+  @Post('finance/sync-settlements')
+  @HttpCode(200)
+  @Can(CatalogAdminPolicy, 'manage')
+  @ApiOperation({ summary: 'Book Paystack settlements from the Settlements API' })
+  async syncSettlements() {
+    await this.ledger.warmAccountCache();
+    const rows = await this.paystack.listSuccessfulSettlements();
+    let posted = 0;
+    let duplicate = 0;
+    let skipped = 0;
+    for (const row of rows) {
+      const amounts = settlementAmountsKobo(row);
+      const settlementId = row.id != null ? String(row.id) : '';
+      if (!settlementId || !amounts) {
+        skipped += 1;
+        continue;
+      }
+      try {
+        const outcome = await this.db.transaction((tx) =>
+          this.ledger.postPaystackSettlement(tx, {
+            settlementId,
+            ...amounts,
+          }),
+        );
+        if (outcome === 'posted') posted += 1;
+        else duplicate += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+    return { scanned: rows.length, posted, duplicate, skipped };
   }
 
   @Get('orders')

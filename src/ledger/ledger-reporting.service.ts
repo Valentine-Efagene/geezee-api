@@ -85,13 +85,9 @@ export class LedgerReportingService {
 
     const paystackClearing = await this.accountBalanceKobo(
       LEDGER_ACCOUNT_CODES.paystackClearing,
-      from,
-      to,
     );
     const bankAndCash = await this.accountBalanceKobo(
       LEDGER_ACCOUNT_CODES.bankAndCash,
-      from,
-      to,
     );
 
     return {

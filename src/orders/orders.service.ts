@@ -220,11 +220,24 @@ export class OrdersService {
   }
 
   async findMine(userId: string) {
-    const rows = await this.db
+    let rows = await this.db
       .select()
       .from(orders)
       .where(eq(orders.userId, userId))
       .orderBy(desc(orders.createdAt));
+
+    const placed = rows.filter((o) => o.status === 'placed');
+    if (placed.length) {
+      await Promise.all(
+        placed.map((o) => this.reconcilePaymentWithPaystack(o.id)),
+      );
+      rows = await this.db
+        .select()
+        .from(orders)
+        .where(eq(orders.userId, userId))
+        .orderBy(desc(orders.createdAt));
+    }
+
     return Promise.all(rows.map((o) => this.toPublicOrder(o)));
   }
 

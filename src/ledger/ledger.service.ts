@@ -254,6 +254,7 @@ export class LedgerService {
           eq(orders.status, 'paid'),
         ),
       )
+      .for('update')
       .limit(1);
     if (!order) {
       throw new BadRequestException('Order not found or not paid');

@@ -38,7 +38,9 @@ export type PaystackWebhookEvent = {
   };
 };
 
-export function settlementAmountsKobo(data: PaystackWebhookEvent['data']): {
+export function settlementAmountsKobo(
+  data: PaystackWebhookEvent['data'] | Record<string, unknown>,
+): {
   effectiveAmountKobo: number;
   feesKobo: number;
   processedKobo: number;

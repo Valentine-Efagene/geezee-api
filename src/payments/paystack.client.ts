@@ -28,6 +28,28 @@ type VerifyResponse = {
   };
 };
 
+type SettlementRow = {
+  id: number;
+  status: string;
+  total_amount?: number;
+  effective_amount?: number;
+  total_fees?: number;
+  total_processed?: number;
+};
+
+type SettlementListResponse = {
+  status: boolean;
+  message: string;
+  data: SettlementRow[];
+  meta: {
+    page: number;
+    pageCount: number;
+    perPage: number;
+  };
+};
+
+export type PaystackSettlementRow = SettlementRow;
+
 @Injectable()
 export class PaystackClient {
   constructor(
@@ -86,6 +108,40 @@ export class PaystackClient {
       };
     } catch {
       return null;
+    }
+  }
+
+  async listSuccessfulSettlements(input?: {
+    perPage?: number;
+    maxPages?: number;
+  }): Promise<SettlementRow[]> {
+    const perPage = Math.min(input?.perPage ?? 50, 100);
+    const maxPages = input?.maxPages ?? 40;
+    const rows: SettlementRow[] = [];
+    let page = 1;
+    let pageCount = 1;
+    try {
+      while (page <= pageCount && page <= maxPages) {
+        const { data } = await this.http.get<SettlementListResponse>(
+          '/settlement',
+          {
+            query: {
+              status: 'success',
+              perPage,
+              page,
+            },
+          },
+        );
+        if (!data.status || !Array.isArray(data.data)) {
+          break;
+        }
+        rows.push(...data.data.filter((row) => row.status === 'success'));
+        pageCount = Math.max(1, Number(data.meta?.pageCount ?? 1));
+        page += 1;
+      }
+      return rows;
+    } catch (error) {
+      throw toHttpException(error);
     }
   }
 

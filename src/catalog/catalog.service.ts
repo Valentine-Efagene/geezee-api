@@ -7,6 +7,7 @@ import {
   inArray,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
 import {
@@ -28,6 +29,8 @@ export type ProductListQuery = {
   laceType?: string;
   collection?: string;
   sort?: 'newest' | 'price_asc' | 'price_desc';
+  /** `coming_soon` | `published` — omit for both on storefront. */
+  availability?: string;
 };
 
 @Injectable()
@@ -86,10 +89,19 @@ export class CatalogService {
 
     return rows.map((p) => {
       const variants = variantsByProduct.get(p.id) ?? [];
+      const comingSoon = p.status === 'coming_soon';
       const prices = variants.map((v) => v.priceKobo);
-      const priceKobo = prices.length > 0 ? Math.min(...prices) : 0;
-      const maxPriceKobo = prices.length > 0 ? Math.max(...prices) : 0;
-      const inStock = variants.some((v) => v.stock > 0);
+      const priceKobo = comingSoon
+        ? 0
+        : prices.length > 0
+          ? Math.min(...prices)
+          : 0;
+      const maxPriceKobo = comingSoon
+        ? 0
+        : prices.length > 0
+          ? Math.max(...prices)
+          : 0;
+      const inStock = comingSoon ? false : variants.some((v) => v.stock > 0);
 
       return {
         id: p.id,
@@ -99,6 +111,8 @@ export class CatalogService {
         colour: p.colour,
         laceType: p.laceType,
         isNewSeason: p.isNewSeason,
+        status: p.status,
+        comingSoon,
         imageUrl: mediaByProduct.get(p.id) ?? null,
         priceKobo,
         maxPriceKobo,
@@ -112,8 +126,22 @@ export class CatalogService {
     return this.loadProducts(query);
   }
 
+  private storefrontVisible(): SQL {
+    return or(
+      eq(products.status, 'published'),
+      eq(products.status, 'coming_soon'),
+    )!;
+  }
+
   private async loadProducts(query: ProductListQuery): Promise<ProductListItem[]> {
-    const conditions = [eq(products.isPublished, true)];
+    const conditions: SQL[] = [];
+    if (query.availability === 'coming_soon') {
+      conditions.push(eq(products.status, 'coming_soon'));
+    } else if (query.availability === 'published') {
+      conditions.push(eq(products.status, 'published'));
+    } else {
+      conditions.push(this.storefrontVisible());
+    }
 
     if (query.texture) {
       conditions.push(
@@ -229,6 +257,8 @@ export class CatalogService {
       colour: product.colour,
       laceType: product.laceType,
       isNewSeason: product.isNewSeason,
+      status: product.status,
+      comingSoon: product.status === 'coming_soon',
       media: media.map((m) => ({
         id: m.id,
         url: m.url,

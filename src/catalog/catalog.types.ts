@@ -1,3 +1,5 @@
+export type ProductStatus = 'draft' | 'coming_soon' | 'published';
+
 export type ProductListItem = {
   id: string;
   slug: string;
@@ -6,6 +8,8 @@ export type ProductListItem = {
   colour: string;
   laceType: string;
   isNewSeason: boolean;
+  status: ProductStatus;
+  comingSoon: boolean;
   imageUrl: string | null;
   /** Lowest variant price (sort + display). */
   priceKobo: number;
@@ -36,6 +40,8 @@ export type ProductDetailDto = {
   colour: string;
   laceType: string;
   isNewSeason: boolean;
+  status: ProductStatus;
+  comingSoon: boolean;
   media: { id: string; url: string; alt: string | null; kind: string }[];
   variants: ProductVariantDto[];
   collectionSlugs: string[];

@@ -13,7 +13,8 @@ export class TransactionalEmailService {
     templateCode:
       | 'email_verification'
       | 'password_reset'
-      | 'order_confirmation',
+      | 'order_confirmation'
+      | 'product_drop',
     to: string,
     variables: Record<string, string>,
   ): Promise<void> {
@@ -51,7 +52,8 @@ export class TransactionalEmailService {
     templateCode:
       | 'email_verification'
       | 'password_reset'
-      | 'order_confirmation',
+      | 'order_confirmation'
+      | 'product_drop',
     to: string,
     variables: Record<string, string>,
   ): void {

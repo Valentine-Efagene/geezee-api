@@ -36,7 +36,7 @@ import {
   type UpdateProductDto,
 } from './admin-catalog.schemas.js';
 import { AdminCatalogService } from './admin-catalog.service.js';
-type CreateVariantDto = CreateProductDto['variants'][number];
+type CreateVariantDto = NonNullable<CreateProductDto['variants']>[number];
 
 @ApiTags('admin')
 @ApiBearerAuth('access-token')

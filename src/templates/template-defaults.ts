@@ -133,6 +133,29 @@ export const DEFAULT_EMAIL_TEMPLATES: DefaultEmailTemplate[] = [
     },
   },
   {
+    code: 'product_drop',
+    kind: 'message',
+    layoutCode: EMAIL_LAYOUT_CODE,
+    name: 'Product drop (waitlist)',
+    description: 'Manual notify when a coming-soon product goes on sale.',
+    subject: '{{product_name}} is here',
+    textBody: [
+      'Hi {{customer_name}},',
+      '',
+      '{{product_name}} is now available on {{brandName}}.',
+      '',
+      'Shop it here: {{product_url}}',
+    ].join('\n'),
+    htmlBody: `<p style="margin:0 0 16px;">Hi {{customer_name}},</p>
+<p style="margin:0 0 16px;"><strong>{{product_name}}</strong> is now available.</p>
+<p style="margin:0;"><a href="{{product_url}}" style="color:#1c1917;">Shop this piece</a></p>`,
+    sampleVariables: {
+      customer_name: SAMPLE.customerName,
+      product_name: 'Raw SEA wavy',
+      product_url: 'https://example.com/products/raw-sea-wavy',
+    },
+  },
+  {
     code: 'order_confirmation',
     kind: 'message',
     layoutCode: EMAIL_LAYOUT_CODE,

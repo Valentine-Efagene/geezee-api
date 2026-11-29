@@ -1,4 +1,4 @@
-import type { ProductDetailDto } from '../../catalog/catalog.types.js';
+import type { ProductDetailDto, ProductStatus } from '../../catalog/catalog.types.js';
 
 export type AdminProductListItem = {
   id: string;
@@ -9,12 +9,16 @@ export type AdminProductListItem = {
   laceType: string;
   isNewSeason: boolean;
   isPublished: boolean;
+  status: ProductStatus;
   imageUrl: string | null;
   priceKobo: number;
   stockTotal: number;
+  waitlistCount: number;
 };
 
 export type AdminProductDetailDto = ProductDetailDto & {
   isPublished: boolean;
   featuredSortOrder: number | null;
+  waitlistCount: number;
+  canNotifyWaitlist: boolean;
 };

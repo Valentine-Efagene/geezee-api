@@ -29,12 +29,14 @@ export class CatalogController {
   @ApiQuery({ name: 'lace', required: false })
   @ApiQuery({ name: 'collection', required: false })
   @ApiQuery({ name: 'sort', required: false, enum: ['newest', 'price_asc', 'price_desc'] })
+  @ApiQuery({ name: 'availability', required: false, enum: ['published', 'coming_soon'] })
   listProducts(
     @Query('texture') texture?: string,
     @Query('colour') colour?: string,
     @Query('lace') laceType?: string,
     @Query('collection') collection?: string,
     @Query('sort') sort?: 'newest' | 'price_asc' | 'price_desc',
+    @Query('availability') availability?: string,
   ) {
     return this.catalog.listProducts({
       texture,
@@ -42,6 +44,7 @@ export class CatalogController {
       laceType,
       collection,
       sort: sort ?? 'newest',
+      availability,
     });
   }
 

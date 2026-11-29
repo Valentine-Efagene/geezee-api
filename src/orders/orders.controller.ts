@@ -9,7 +9,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { SessionUser } from '../auth/session-user.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import {
@@ -45,6 +45,7 @@ export class OrdersController {
 
   @Public()
   @Post(':id/payment')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Start Paystack payment for a placed order' })
   async startPayment(
     @Param('id') id: string,

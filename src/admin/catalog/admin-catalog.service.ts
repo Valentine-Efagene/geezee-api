@@ -1,19 +1,26 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../../db/db.module.js';
 import {
   collections,
   productCollections,
   productMedia,
+  productWaitlist,
   products,
   productVariants,
 } from '../../db/schema.js';
+import {
+  assertVariantsForStatus,
+  isPublishedFlag,
+  resolveProductStatus,
+} from './product-status.util.js';
 import type {
   AddMediaDto,
   CreateProductDto,
@@ -80,7 +87,11 @@ export class AdminCatalogService {
       laceType: product.laceType,
       isNewSeason: product.isNewSeason,
       isPublished: product.isPublished,
+      status: product.status,
+      comingSoon: product.status === 'coming_soon',
       featuredSortOrder: product.featuredSortOrder,
+      waitlistCount: await this.waitlistCount(product.id),
+      canNotifyWaitlist: await this.canNotifyWaitlist(product.id),
       media: media.map((m) => ({
         id: m.id,
         url: m.url,
@@ -111,6 +122,15 @@ export class AdminCatalogService {
       throw new ConflictException('Slug already in use');
     }
 
+    const status = resolveProductStatus(dto);
+    assertVariantsForStatus(status, dto.variants);
+    if (status === 'coming_soon' && !dto.collectionSlugs?.length) {
+      throw new BadRequestException('Coming soon products need a collection');
+    }
+    if (status === 'coming_soon' && !dto.description?.trim()) {
+      throw new BadRequestException('Coming soon products need a description');
+    }
+
     const productId = randomUUID();
     await this.db.insert(products).values({
       id: productId,
@@ -123,11 +143,14 @@ export class AdminCatalogService {
       colour: dto.colour,
       laceType: dto.laceType,
       isNewSeason: dto.isNewSeason ?? false,
-      isPublished: dto.isPublished ?? false,
+      isPublished: isPublishedFlag(status),
+      status,
       featuredSortOrder: dto.featuredSortOrder ?? null,
     });
 
-    await this.insertVariants(productId, dto.variants);
+    if (dto.variants?.length) {
+      await this.insertVariants(productId, dto.variants);
+    }
     if (dto.collectionSlugs?.length) {
       await this.replaceCollections(productId, {
         collectionSlugs: dto.collectionSlugs,
@@ -157,13 +180,63 @@ export class AdminCatalogService {
       if (clash.length) throw new ConflictException('Slug already in use');
     }
 
-    const { variants, collectionSlugs, ...fields } = dto;
+    const { variants, collectionSlugs, status, isPublished, ...fields } = dto;
 
-    if (Object.keys(fields).length > 0) {
-      await this.db
-        .update(products)
-        .set(fields)
-        .where(eq(products.id, id));
+    const nextStatus =
+      status !== undefined || isPublished !== undefined
+        ? resolveProductStatus({ status, isPublished })
+        : product.status;
+
+    if (nextStatus === 'coming_soon') {
+      const description = (
+        dto.description !== undefined ? dto.description : product.description
+      )?.trim();
+      let slugs = collectionSlugs;
+      if (!slugs) {
+        const links = await this.db
+          .select({ slug: collections.slug })
+          .from(productCollections)
+          .innerJoin(
+            collections,
+            eq(collections.id, productCollections.collectionId),
+          )
+          .where(eq(productCollections.productId, id));
+        slugs = links.map((c) => c.slug);
+      }
+      if (!description) {
+        throw new BadRequestException('Coming soon products need a description');
+      }
+      if (!slugs?.length) {
+        throw new BadRequestException('Coming soon products need a collection');
+      }
+    }
+
+    if (variants !== undefined) {
+      assertVariantsForStatus(nextStatus, variants);
+    } else if (nextStatus === 'published') {
+      const existing = await this.db
+        .select()
+        .from(productVariants)
+        .where(eq(productVariants.productId, id));
+      assertVariantsForStatus('published', existing.map((v) => ({
+        sku: v.sku,
+        label: v.label,
+        length: v.length ?? undefined,
+        density: v.density ?? undefined,
+        priceKobo: v.priceKobo,
+        stock: v.stock,
+        isDefault: v.isDefault,
+      })));
+    }
+
+  const patch: Record<string, unknown> = { ...fields, updatedAt: new Date() };
+    if (status !== undefined || isPublished !== undefined) {
+      patch.status = nextStatus;
+      patch.isPublished = isPublishedFlag(nextStatus);
+    }
+
+    if (Object.keys(patch).length > 0) {
+      await this.db.update(products).set(patch).where(eq(products.id, id));
     }
 
     if (variants) {
@@ -190,7 +263,9 @@ export class AdminCatalogService {
 
   async addVariant(
     productId: string,
-    dto: import('./admin-catalog.schemas.js').CreateProductDto['variants'][0],
+    dto: NonNullable<
+      import('./admin-catalog.schemas.js').CreateProductDto['variants']
+    >[number],
   ) {
     await this.ensureProduct(productId);
     const parsed = createVariantSchema.parse(dto);
@@ -357,7 +432,7 @@ export class AdminCatalogService {
 
   private async insertVariants(
     productId: string,
-    variants: CreateProductDto['variants'],
+    variants: NonNullable<CreateProductDto['variants']>,
   ) {
     for (const [index, v] of variants.entries()) {
       await this.db.insert(productVariants).values({
@@ -405,6 +480,18 @@ export class AdminCatalogService {
       variantsByProduct.set(v.productId, list);
     }
 
+    const waitlistRows = await this.db
+      .select({
+        productId: productWaitlist.productId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(productWaitlist)
+      .where(inArray(productWaitlist.productId, ids))
+      .groupBy(productWaitlist.productId);
+    const waitlistByProduct = new Map(
+      waitlistRows.map((r) => [r.productId, Number(r.count)] as const),
+    );
+
     return rows.map((p) => {
       const vars = variantsByProduct.get(p.id) ?? [];
       const stockTotal = vars.reduce((s, v) => s + v.stock, 0);
@@ -419,10 +506,34 @@ export class AdminCatalogService {
         laceType: p.laceType,
         isNewSeason: p.isNewSeason,
         isPublished: p.isPublished,
+        status: p.status,
         imageUrl: mediaByProduct.get(p.id) ?? null,
         priceKobo,
         stockTotal,
+        waitlistCount: waitlistByProduct.get(p.id) ?? 0,
       };
     });
+  }
+
+  private async waitlistCount(productId: string) {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(productWaitlist)
+      .where(eq(productWaitlist.productId, productId));
+    return Number(row?.count ?? 0);
+  }
+
+  private async canNotifyWaitlist(productId: string) {
+    const [product] = await this.db
+      .select({ status: products.status })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    if (!product || product.status !== 'published') return false;
+    const variants = await this.db
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, productId));
+    return variants.some((v) => v.priceKobo > 0 && v.stock > 0);
   }
 }

@@ -7,7 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { productWaitlist, products } from '../db/schema.js';
+import { productVariants, productWaitlist, products } from '../db/schema.js';
 import type { JoinWaitlistDto } from './waitlist.schemas.js';
 import { TransactionalEmailService } from '../notifications/transactional-email.service.js';
 import { ConfigService } from '@nestjs/config';
@@ -98,6 +98,16 @@ export class WaitlistService {
     if (!product || product.status !== 'published') {
       throw new ConflictException('Product must be published before notifying waitlist');
     }
+    const variants = await this.db
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, productId));
+    const sellable = variants.some((v) => v.priceKobo > 0 && v.stock > 0);
+    if (!sellable) {
+      throw new ConflictException(
+        'Add prices and stock before notifying the waitlist',
+      );
+    }
 
     const storefront =
       this.config.get('STOREFRONT_URL', { infer: true }) ??
@@ -117,11 +127,10 @@ export class WaitlistService {
     let failed = 0;
     for (const row of rows) {
       try {
-        await this.emails.sendTemplate('order_confirmation', row.email, {
+        await this.emails.sendTemplate('product_drop', row.email, {
           customer_name: row.name,
-          order_number: product.name,
-          order_total: 'Available now',
-          order_link: productUrl,
+          product_name: product.name,
+          product_url: productUrl,
         });
         await this.db
           .update(productWaitlist)

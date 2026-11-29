@@ -129,9 +129,17 @@ npm run aws:deploy
 ```
 
 ```bash
-# Tear down dev
+# Pause RDS compute (keeps Serverless + CDK + data)
+npm run aws:pause
+npm run aws:resume
+```
+
+```bash
+# Tear down dev (Serverless + CDK — rare; new DB on next infra deploy)
 npm run aws:destroy
 ```
+
+**Operator vocabulary:** “pause AWS” → `aws:pause` (not `aws:destroy`). See [infra/aws/README.md](./infra/aws/README.md).
 
 JWT and DB credentials are **CDK-managed** (Secrets Manager). Region: **`us-east-1`**.
 

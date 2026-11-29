@@ -38,6 +38,8 @@
     "aws:deploy:api": "bash scripts/aws-deploy-api.sh",
     "aws:destroy:infra": "bash scripts/aws-destroy-infra.sh",
     "aws:destroy": "bash scripts/aws-destroy.sh",
+    "aws:pause": "bash scripts/aws-pause.sh",
+    "aws:resume": "bash scripts/aws-resume.sh",
     "aws:synth": "bash scripts/aws-synth.sh",
     "sls:deploy": "bash scripts/aws-deploy-api.sh",
     "sls:remove": "serverless remove",

@@ -33,6 +33,38 @@ Prerequisites: default VPC in `us-east-1`, Secrets Manager secret **`geezee/{sta
 
 **Note:** If you previously created a manual `geezee/{stage}/database` secret for an external host, delete it before CDK deploy so RDS can own that name.
 
+## Cost pause (default when “pausing AWS”)
+
+Stop **RDS compute** only. CDK (`Geezee-{stage}`), SSM (`/geezee/{stage}/…`), Secrets Manager, media S3/CloudFront, and **Serverless** stay deployed. Same API URL; data is kept.
+
+```bash
+npm run aws:pause
+npm run aws:resume
+```
+
+While RDS is stopped, `GET /health/db` fails and Paystack webhooks cannot persist orders until you resume. **SSM is not torn down** (negligible cost anyway).
+
+AWS auto-starts a stopped instance after at most **7 days** — re-pause within a week if you want to stay on minimal spend.
+
+Prod:
+
+```bash
+STAGE=prod FORCE=true npm run aws:pause
+STAGE=prod FORCE=true npm run aws:resume
+```
+
+Optional migrations after resume:
+
+```bash
+RUN_MIGRATE=true npm run aws:resume
+```
+
+| You mean | Command |
+|--------|---------|
+| Pause spend, keep data and URL | `aws:pause` / `aws:resume` |
+| Delete infra only (dev RDS destroyed) | `aws:destroy:infra` |
+| Remove API + infra | `aws:destroy` |
+
 ## Teardown
 
 ```bash

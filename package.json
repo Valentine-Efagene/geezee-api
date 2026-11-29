@@ -24,6 +24,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:aws": "tsx scripts/db-migrate-aws.ts",
     "db:seed:geo:aws": "tsx scripts/db-seed-geo-aws.ts",
+    "db:configure-shop:aws": "tsx scripts/db-configure-shop-aws.ts",
     "db:seed": "tsx src/db/seed-catalog.ts",
     "db:seed:templates": "tsx src/db/seed-templates.ts",
     "seed-assets:init": "bash scripts/seed-assets-init.sh",

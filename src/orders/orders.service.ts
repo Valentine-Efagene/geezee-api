@@ -57,6 +57,13 @@ export class OrdersService {
   }
 
   async checkout(dto: CheckoutDto, user: SessionUser | null) {
+    if (!dto.delivery.city?.trim()) {
+      throw new BadRequestException('Select a delivery city or area');
+    }
+    if (!dto.delivery.address?.trim()) {
+      throw new BadRequestException('Enter a street address');
+    }
+
     const variantIds = dto.lines.map((l) => l.variantId);
     const variants = await this.db
       .select({

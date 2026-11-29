@@ -8,7 +8,7 @@ type UserRole = User['role'];
 
 @Injectable()
 export class UsersService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
+  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) { }
 
   async findById(id: string): Promise<User | undefined> {
     const [row] = await this.db

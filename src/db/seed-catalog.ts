@@ -109,14 +109,24 @@ async function main() {
     return;
   }
 
-  const collectionId = randomUUID();
-  await db.insert(schema.collections).values({
-    id: collectionId,
-    slug: 'all-wigs',
-    name: 'All wigs',
-    description: 'Every Geezee unit in one place.',
-    sortOrder: 0,
-  });
+  const classicId = randomUUID();
+  const eliteId = randomUUID();
+  await db.insert(schema.collections).values([
+    {
+      id: classicId,
+      slug: 'classic',
+      name: 'Classic',
+      description: 'Everyday elevation — natural textures and ready lengths.',
+      sortOrder: 0,
+    },
+    {
+      id: eliteId,
+      slug: 'elite',
+      name: 'Elite',
+      description: 'Premium finishes and statement drops.',
+      sortOrder: 1,
+    },
+  ]);
 
   let imageIdx = 0;
   for (const item of CATALOG) {
@@ -138,6 +148,8 @@ async function main() {
       featuredSortOrder: item.featured,
     });
 
+    const minPrice = Math.min(...item.variants.map((v) => v.price));
+    const collectionId = minPrice < 220_000_00 ? classicId : eliteId;
     await db.insert(schema.productCollections).values({
       productId,
       collectionId,

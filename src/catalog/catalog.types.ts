@@ -7,7 +7,10 @@ export type ProductListItem = {
   laceType: string;
   isNewSeason: boolean;
   imageUrl: string | null;
+  /** Lowest variant price (sort + display). */
   priceKobo: number;
+  maxPriceKobo: number;
+  collectionSlugs: string[];
   inStock: boolean;
 };
 

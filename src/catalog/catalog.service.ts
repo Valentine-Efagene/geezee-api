@@ -64,12 +64,30 @@ export class CatalogService {
       variantsByProduct.set(v.productId, list);
     }
 
+    const collectionRows = await this.db
+      .select({
+        productId: productCollections.productId,
+        slug: collections.slug,
+      })
+      .from(productCollections)
+      .innerJoin(
+        collections,
+        eq(collections.id, productCollections.collectionId),
+      )
+      .where(inArray(productCollections.productId, ids));
+
+    const slugsByProduct = new Map<string, string[]>();
+    for (const row of collectionRows) {
+      const list = slugsByProduct.get(row.productId) ?? [];
+      list.push(row.slug);
+      slugsByProduct.set(row.productId, list);
+    }
+
     return rows.map((p) => {
       const variants = variantsByProduct.get(p.id) ?? [];
-      const defaultVariant =
-        variants.find((v) => v.isDefault) ??
-        [...variants].sort((a, b) => a.priceKobo - b.priceKobo)[0];
-      const priceKobo = defaultVariant?.priceKobo ?? 0;
+      const prices = variants.map((v) => v.priceKobo);
+      const priceKobo = prices.length > 0 ? Math.min(...prices) : 0;
+      const maxPriceKobo = prices.length > 0 ? Math.max(...prices) : 0;
       const inStock = variants.some((v) => v.stock > 0);
 
       return {
@@ -82,6 +100,8 @@ export class CatalogService {
         isNewSeason: p.isNewSeason,
         imageUrl: mediaByProduct.get(p.id) ?? null,
         priceKobo,
+        maxPriceKobo,
+        collectionSlugs: slugsByProduct.get(p.id) ?? [],
         inStock,
       };
     });

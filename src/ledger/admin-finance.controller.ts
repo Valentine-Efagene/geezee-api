@@ -19,8 +19,10 @@ import { orders } from '../db/schema.js';
 import {
   createRefundSchema,
   financeQuerySchema,
+  resolveFinanceRange,
   type CreateRefundDto,
 } from './admin-finance.schemas.js';
+import { AdminOrdersService } from './admin-orders.service.js';
 import { PaystackClient } from '../payments/paystack.client.js';
 import { settlementAmountsKobo } from '../payments/paystack-signature.js';
 import { LedgerReportingService } from './ledger-reporting.service.js';
@@ -36,6 +38,7 @@ export class AdminFinanceController {
     private readonly ledger: LedgerService,
     private readonly reporting: LedgerReportingService,
     private readonly paystack: PaystackClient,
+    private readonly adminOrders: AdminOrdersService,
   ) {}
 
   @Get('finance/summary')
@@ -43,10 +46,8 @@ export class AdminFinanceController {
   @ApiOperation({ summary: 'Finance summary (product vs shipping)' })
   async summary(@Query() query: Record<string, string>) {
     const parsed = financeQuerySchema.parse(query);
-    return this.reporting.summary(
-      parsed.from ? new Date(parsed.from) : undefined,
-      parsed.to ? new Date(parsed.to) : undefined,
-    );
+    const range = resolveFinanceRange(parsed);
+    return this.reporting.summary(range.from, range.to);
   }
 
   @Get('finance/journal')
@@ -54,11 +55,8 @@ export class AdminFinanceController {
   @ApiOperation({ summary: 'Journal entries' })
   async journal(@Query() query: Record<string, string>) {
     const parsed = financeQuerySchema.parse(query);
-    return this.reporting.listJournal({
-      from: parsed.from ? new Date(parsed.from) : undefined,
-      to: parsed.to ? new Date(parsed.to) : undefined,
-      limit: parsed.limit,
-    });
+    const range = resolveFinanceRange(parsed);
+    return this.reporting.listJournal(range);
   }
 
   @Get('finance/accounts')
@@ -120,6 +118,13 @@ export class AdminFinanceController {
       .orderBy(desc(orders.createdAt))
       .limit(100);
     return rows;
+  }
+
+  @Get('orders/:orderId')
+  @Can(CatalogAdminPolicy, 'manage')
+  @ApiOperation({ summary: 'Order detail (admin)' })
+  orderDetail(@Param('orderId') orderId: string) {
+    return this.adminOrders.getOrderDetail(orderId);
   }
 
   @Get('orders/:orderId/refund-context')

@@ -45,7 +45,28 @@ export const createRefundSchema = z
 export type CreateRefundDto = z.infer<typeof createRefundSchema>;
 
 export const financeQuerySchema = z.object({
+  all: z
+    .union([z.literal('1'), z.literal('true'), z.literal('')])
+    .optional()
+    .transform((v) => v === '1' || v === 'true'),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
 });
+
+export type FinanceQueryDto = z.infer<typeof financeQuerySchema>;
+
+export function resolveFinanceRange(parsed: FinanceQueryDto) {
+  if (parsed.all) {
+    return {
+      from: undefined as Date | undefined,
+      to: undefined as Date | undefined,
+      limit: parsed.limit,
+    };
+  }
+  return {
+    from: parsed.from ? new Date(parsed.from) : undefined,
+    to: parsed.to ? new Date(parsed.to) : undefined,
+    limit: parsed.limit,
+  };
+}

@@ -102,17 +102,19 @@ describe('Finance ledger (e2e)', () => {
         }
       });
 
-    const { orderId, totalKobo, subtotalKobo } = checkoutRes.body as {
-      orderId: string;
-      totalKobo: number;
-      subtotalKobo: number;
-    };
+    const { orderId, paystackReference, totalKobo, subtotalKobo } =
+      checkoutRes.body as {
+        orderId: string;
+        paystackReference: string;
+        totalKobo: number;
+        subtotalKobo: number;
+      };
 
     const event = {
       event: 'charge.success',
       data: {
         id: 999002,
-        reference: orderId,
+        reference: paystackReference,
         amount: totalKobo,
         status: 'success',
       },

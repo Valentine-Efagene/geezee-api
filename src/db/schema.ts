@@ -301,6 +301,7 @@ export const orders = pgTable(
     totalKobo: integer('total_kobo').notNull(),
     /** Opaque token returned from checkout to start payment without JWT. */
     paymentAccessToken: text('payment_access_token').notNull(),
+    paystackReference: text('paystack_reference'),
     paystackTransactionId: text('paystack_transaction_id'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
@@ -313,6 +314,7 @@ export const orders = pgTable(
     index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
     index('orders_status_idx').on(table.status),
     index('orders_customer_phone_idx').on(table.customerPhone),
+    uniqueIndex('orders_paystack_reference_uidx').on(table.paystackReference),
   ],
 );
 

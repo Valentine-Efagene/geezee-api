@@ -6,6 +6,7 @@ import {
   journalLines,
   ledgerAccounts,
   orderRefunds,
+  orders,
 } from '../db/schema.js';
 import { LEDGER_ACCOUNT_CODES } from './ledger-chart.data.js';
 
@@ -90,6 +91,8 @@ export class LedgerReportingService {
       LEDGER_ACCOUNT_CODES.bankAndCash,
     );
 
+    const paidOrderCount = await this.countPaidOrders(from, to);
+
     return {
       grossProductRevenueKobo: grossProduct,
       grossShippingRevenueKobo: grossShipping,
@@ -103,7 +106,21 @@ export class LedgerReportingService {
       cashOutRefundsKobo: productRefunds + shippingRefunds,
       paystackClearingBalanceKobo: paystackClearing,
       bankAndCashBalanceKobo: bankAndCash,
+      paidOrderCount,
     };
+  }
+
+  private async countPaidOrders(from?: Date, to?: Date) {
+    const clauses = [eq(orders.status, 'paid')];
+    if (from) clauses.push(gte(orders.updatedAt, from));
+    if (to) clauses.push(lte(orders.updatedAt, to));
+    const [row] = await this.db
+      .select({
+        count: sql<number>`count(*)::int`,
+      })
+      .from(orders)
+      .where(and(...clauses));
+    return Number(row?.count ?? 0);
   }
 
   private async withheldRestockingKobo(from?: Date, to?: Date) {
@@ -128,7 +145,7 @@ export class LedgerReportingService {
   }
 
   async listJournal(input: { from?: Date; to?: Date; limit?: number }) {
-    const limit = Math.min(input.limit ?? 50, 100);
+    const limit = Math.min(input.limit ?? 50, 200);
     const period = this.periodFilter(input.from, input.to);
 
     const entries = period

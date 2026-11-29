@@ -89,17 +89,21 @@ describe('Paystack checkout (e2e)', () => {
         }
       });
 
-    const { orderId, paymentAccessToken, totalKobo } = checkoutRes.body as {
-      orderId: string;
-      paymentAccessToken: string;
-      totalKobo: number;
-    };
+    const { orderId, paystackReference, paymentAccessToken, totalKobo } =
+      checkoutRes.body as {
+        orderId: string;
+        paystackReference: string;
+        paymentAccessToken: string;
+        totalKobo: number;
+      };
+
+    expect(paystackReference).toMatch(/^GZ-/);
 
     const event = {
       event: 'charge.success',
       data: {
         id: 999001,
-        reference: orderId,
+        reference: paystackReference,
         amount: totalKobo,
         status: 'success',
       },
@@ -115,11 +119,16 @@ describe('Paystack checkout (e2e)', () => {
       .expect(200);
 
     const lookup = await request(app.getHttpServer())
-      .get(`/orders/by-reference/${orderId}`)
+      .get(`/orders/by-reference/${encodeURIComponent(paystackReference)}`)
       .query({ phone: '08031234567' })
       .expect(200);
 
     expect(lookup.body.status).toBe('paid');
+
+    await request(app.getHttpServer())
+      .get(`/orders/by-reference/${orderId}`)
+      .query({ phone: '08031234567' })
+      .expect(200);
 
     const [entry] = await db
       .select()
@@ -187,8 +196,9 @@ describe('Paystack checkout (e2e)', () => {
         }
       });
 
-    const { orderId, totalKobo } = checkoutRes.body as {
+    const { orderId, paystackReference, totalKobo } = checkoutRes.body as {
       orderId: string;
+      paystackReference: string;
       totalKobo: number;
     };
 
@@ -196,7 +206,7 @@ describe('Paystack checkout (e2e)', () => {
       event: 'charge.success',
       data: {
         id: 999010,
-        reference: orderId,
+        reference: paystackReference,
         amount: totalKobo - 1,
         status: 'success',
       },
@@ -216,11 +226,11 @@ describe('Paystack checkout (e2e)', () => {
     const inboxAfterBad = await db.select().from(paymentWebhookInbox);
     expect(inboxAfterBad).toHaveLength(0);
 
-  const goodEvent = {
+    const goodEvent = {
       event: 'charge.success',
       data: {
         id: 999010,
-        reference: orderId,
+        reference: paystackReference,
         amount: totalKobo,
         status: 'success',
       },

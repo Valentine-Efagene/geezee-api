@@ -25,6 +25,7 @@ import { ShopSettingsService } from '../settings/shop-settings.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { TransactionalEmailService } from '../notifications/transactional-email.service.js';
 import { PaystackClient } from '../payments/paystack.client.js';
+import { generatePaystackReference } from '../payments/paystack-reference.js';
 import { formatNgnFromKobo } from './format-order.js';
 import type { CheckoutDto } from './orders.schemas.js';
 import { normalizePhone, phonesMatch } from './phone.util.js';
@@ -105,12 +106,14 @@ export class OrdersService {
 
     const orderId = randomUUID();
     const paymentAccessToken = randomBytes(32).toString('hex');
+    const paystackReference = generatePaystackReference();
 
     await this.db.transaction(async (tx) => {
       await tx.insert(orders).values({
         id: orderId,
         userId: user?.id ?? null,
         status: 'placed',
+        paystackReference,
         customerName: dto.customerName.trim(),
         customerPhone: normalizePhone(dto.customerPhone),
         customerEmail: dto.customerEmail.trim().toLowerCase(),
@@ -157,10 +160,39 @@ export class OrdersService {
     return {
       orderId,
       paymentAccessToken,
+      paystackReference,
       subtotalKobo,
       deliveryFeeKobo,
       totalKobo,
     };
+  }
+
+  private async findOrderByPaymentReference(
+    executor: DrizzleDb | DbTransaction,
+    reference: string,
+  ) {
+    const [byPaystackRef] = await executor
+      .select()
+      .from(orders)
+      .where(eq(orders.paystackReference, reference))
+      .limit(1);
+    if (byPaystackRef) return byPaystackRef;
+
+    const [byId] = await executor
+      .select()
+      .from(orders)
+      .where(eq(orders.id, reference))
+      .limit(1);
+    return byId ?? null;
+  }
+
+  paymentReferenceFor(order: typeof orders.$inferSelect): string {
+    return order.paystackReference?.trim() || order.id;
+  }
+
+  async orderIdForPaymentReference(reference: string): Promise<string | null> {
+    const order = await this.findOrderByPaymentReference(this.db, reference);
+    return order?.id ?? null;
   }
 
   async startPayment(orderId: string, paymentAccessToken: string) {
@@ -180,11 +212,7 @@ export class OrdersService {
   }
 
   async findByReference(reference: string, phone: string) {
-    const [order] = await this.db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, reference))
-      .limit(1);
+    const order = await this.findOrderByPaymentReference(this.db, reference);
     if (!order || !phonesMatch(order.customerPhone, phone)) {
       throw new NotFoundException('Order not found');
     }
@@ -194,7 +222,7 @@ export class OrdersService {
     const [fresh] = await this.db
       .select()
       .from(orders)
-      .where(eq(orders.id, reference))
+      .where(eq(orders.id, order.id))
       .limit(1);
     return this.toPublicOrder(fresh ?? order);
   }
@@ -202,7 +230,16 @@ export class OrdersService {
   async reconcilePaymentWithPaystack(
     orderId: string,
   ): Promise<'paid' | 'unchanged'> {
-    const verified = await this.paystack.verifyTransaction(orderId);
+    const [order] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    if (!order) return 'unchanged';
+
+    const verified = await this.paystack.verifyTransaction(
+      this.paymentReferenceFor(order),
+    );
     if (!verified || verified.status !== 'success') {
       return 'unchanged';
     }
@@ -255,11 +292,7 @@ export class OrdersService {
     amountKobo: number,
     paystackTransactionId: string,
   ): Promise<'paid' | 'duplicate' | 'noop'> {
-    const [existing] = await tx
-      .select()
-      .from(orders)
-      .where(eq(orders.id, reference))
-      .limit(1);
+    const existing = await this.findOrderByPaymentReference(tx, reference);
 
     if (!existing) {
       this.logger.warn(
@@ -301,7 +334,7 @@ export class OrdersService {
         updatedAt: new Date(),
       })
       .where(
-        and(eq(orders.id, reference), eq(orders.status, 'placed')),
+        and(eq(orders.id, existing.id), eq(orders.status, 'placed')),
       )
       .returning();
 
@@ -320,17 +353,20 @@ export class OrdersService {
     eventKey: string,
     reference: string,
   ) {
+    const resolved = await this.findOrderByPaymentReference(tx, reference);
+    const orderId = resolved?.id ?? reference;
+
     const [placed] = await tx
       .select({ id: orders.id })
       .from(orders)
-      .where(and(eq(orders.id, reference), eq(orders.status, 'placed')))
+      .where(and(eq(orders.id, orderId), eq(orders.status, 'placed')))
       .limit(1);
 
     if (!placed) {
       const [existing] = await tx
         .select({ status: orders.status })
         .from(orders)
-        .where(eq(orders.id, reference))
+        .where(eq(orders.id, orderId))
         .limit(1);
       if (existing?.status === 'cancelled') {
         await this.recordWebhookInbox(tx, eventKey);
@@ -346,7 +382,7 @@ export class OrdersService {
       })
       .where(
         and(
-          eq(orders.id, reference),
+          eq(orders.id, orderId),
           eq(orders.status, 'placed'),
         ),
       )

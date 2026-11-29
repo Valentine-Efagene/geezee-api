@@ -50,6 +50,13 @@
       "when": 1795938017575,
       "tag": "0006_geo_localities",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795939719537,
+      "tag": "0007_paystack_reference",
+      "breakpoints": true
     }
   ]
 }

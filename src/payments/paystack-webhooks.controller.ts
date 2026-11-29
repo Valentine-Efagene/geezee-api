@@ -93,7 +93,7 @@ export class PaystackWebhooksController {
           String(event.data.id),
         );
         if (outcome === 'paid') {
-          emailOrderId = reference;
+          emailOrderId = await this.orders.orderIdForPaymentReference(reference);
         }
       } else if (event.event === 'charge.failed') {
         await this.orders.cancelUnpaidFromWebhook(tx, eventKey, reference);

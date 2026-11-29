@@ -7,10 +7,11 @@ export class PaymentsService {
   constructor(private readonly paystack: PaystackClient) {}
 
   async startPayment(order: Order) {
+    const reference = order.paystackReference?.trim() || order.id;
     const { authorizationUrl } = await this.paystack.initializeTransaction({
       email: order.customerEmail,
       amountKobo: order.totalKobo,
-      reference: order.id,
+      reference,
       callbackUrl: this.paystack.callbackUrl(),
       metadata: {
         orderId: order.id,

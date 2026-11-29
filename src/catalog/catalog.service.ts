@@ -182,11 +182,6 @@ export class CatalogService {
     const [product] = await this.db
       .select()
       .from(products)
-      .where(and(eq(products.slug, slug), eq(products.isPublished, true)))
-      .limit(1);
-
-    if (!product) {
-      throw new NotFoundException('Product not found');
       .where(
         and(
           eq(products.slug, slug),
@@ -196,6 +191,11 @@ export class CatalogService {
           ),
         ),
       )
+      .limit(1);
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
 
     const [media, variants, collectionLinks] = await Promise.all([
       this.db
@@ -254,21 +254,18 @@ export class CatalogService {
   }
 
   private async loadHome(): Promise<HomePayload> {
+    const storefrontVisible = or(
+      eq(products.status, 'published'),
+      eq(products.status, 'coming_soon'),
+    );
+
     const [featuredRows, newRows] = await Promise.all([
       this.db
         .select()
         .from(products)
         .where(
           and(
-            eq(products.isPublished, true),
-            sql`${products.featuredSortOrder} is not null`,
-          ),
-        )
-        .orderBy(asc(products.featuredSortOrder))
-            or(
-              eq(products.status, 'published'),
-              eq(products.status, 'coming_soon'),
-            ),
+            storefrontVisible,
             sql`${products.featuredSortOrder} is not null`,
           ),
         )
@@ -277,15 +274,12 @@ export class CatalogService {
       this.db
         .select()
         .from(products)
-        .where(
-          and(
-            or(
-              eq(products.status, 'published'),
-              eq(products.status, 'coming_soon'),
-            ),
-            eq(products.isNewSeason, true),
-          ),
-        )
+        .where(and(storefrontVisible, eq(products.isNewSeason, true)))
+        .orderBy(desc(products.createdAt))
+        .limit(8),
+    ]);
+
+    const [featured, newThisSeason] = await Promise.all([
       this.attachListMeta(featuredRows),
       this.attachListMeta(newRows),
     ]);

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   doublePrecision,
@@ -34,6 +35,12 @@ export const orderStatusEnum = pgEnum('order_status', [
   'placed',
   'paid',
   'cancelled',
+]);
+
+export const productStatusEnum = pgEnum('product_status', [
+  'draft',
+  'coming_soon',
+  'published',
 ]);
 
 export const users = pgTable('users', {
@@ -108,6 +115,7 @@ export const products = pgTable('products', {
   laceType: laceTypeEnum('lace_type').notNull(),
   isNewSeason: boolean('is_new_season').notNull().default(false),
   isPublished: boolean('is_published').notNull().default(true),
+  status: productStatusEnum('status').notNull().default('published'),
   featuredSortOrder: integer('featured_sort_order'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
@@ -279,10 +287,45 @@ export const shopSettings = pgTable('shop_settings', {
     .notNull()
     .default(0),
   geonamesUsername: text('geonames_username'),
+  contactEmail: text('contact_email'),
+  contactPhone: text('contact_phone'),
+  whatsappNumber: text('whatsapp_number'),
+  instagramUrl: text('instagram_url'),
+  tiktokUrl: text('tiktok_url'),
+  facebookUrl: text('facebook_url'),
+  twitterUrl: text('twitter_url'),
+  businessAddress: text('business_address'),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
+
+export const productWaitlist = pgTable(
+  'product_waitlist',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    preferredLength: text('preferred_length'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    notifiedAt: timestamp('notified_at', { withTimezone: true }),
+    notifyStatus: text('notify_status'),
+    notifyError: text('notify_error'),
+  },
+  (table) => [
+    uniqueIndex('product_waitlist_product_email_uidx').on(
+      table.productId,
+      sql`lower(${table.email})`,
+    ),
+    index('product_waitlist_product_id_idx').on(table.productId),
+  ],
+);
 
 export const orders = pgTable(
   'orders',
@@ -303,6 +346,8 @@ export const orders = pgTable(
     paymentAccessToken: text('payment_access_token').notNull(),
     paystackReference: text('paystack_reference'),
     paystackTransactionId: text('paystack_transaction_id'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    checkoutIdempotencyKey: text('checkout_idempotency_key'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

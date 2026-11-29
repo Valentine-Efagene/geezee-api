@@ -125,8 +125,8 @@ export class LedgerReportingService {
 
   private async countPaidOrders(from?: Date, to?: Date) {
     const clauses = [eq(orders.status, 'paid')];
-    if (from) clauses.push(gte(orders.updatedAt, from));
-    if (to) clauses.push(lte(orders.updatedAt, to));
+    if (from) clauses.push(gte(orders.paidAt, from));
+    if (to) clauses.push(lte(orders.paidAt, to));
     const [row] = await this.db
       .select({
         count: sql<number>`count(*)::int`,

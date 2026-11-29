@@ -89,6 +89,7 @@ const config: AWS = {
       /** Paystack — CDK publishes to SSM; values resolved into Lambda env at deploy. */
       PAYSTACK_SECRET_KEY: ssm('paystack/secret-key'),
       CHECKOUT_CALLBACK_BASE_URL: pub.checkoutCallbackBaseUrl,
+      STOREFRONT_URL: pub.storeFrontUrl,
       STORE_FRONT_URL: pub.storeFrontUrl,
       EMAIL_LOGO_URL: `${pub.storeFrontUrl}/logo.png`,
       AUTH_REQUIRE_EMAIL_VERIFICATION: pub.authRequireEmailVerification

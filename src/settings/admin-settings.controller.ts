@@ -1,4 +1,4 @@
-import { Body, Controller, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
@@ -15,6 +15,13 @@ import { ShopSettingsService } from './shop-settings.service.js';
 @Controller('admin/settings')
 export class AdminSettingsController {
   constructor(private readonly shopSettings: ShopSettingsService) {}
+
+  @Get()
+  @Can(CatalogAdminPolicy, 'manage')
+  @ApiOperation({ summary: 'Read shop settings' })
+  read(@CurrentUser() _user: SessionUser) {
+    return this.shopSettings.getAdminSettings();
+  }
 
   @Patch()
   @Can(CatalogAdminPolicy, 'update')

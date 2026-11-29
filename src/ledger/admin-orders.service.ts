@@ -65,7 +65,7 @@ export class AdminOrdersService {
         subtotalKobo: order.subtotalKobo,
         deliveryFeeKobo: order.deliveryFeeKobo,
         totalKobo: order.totalKobo,
-        paidAt: order.updatedAt.toISOString(),
+        paidAt: (order.paidAt ?? order.updatedAt).toISOString(),
         createdAt: order.createdAt.toISOString(),
         itemsSummary,
         productRefundedKobo: refunded.productRefundedKobo,

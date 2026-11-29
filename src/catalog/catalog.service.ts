@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   inArray,
+  or,
   sql,
 } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
@@ -186,7 +187,15 @@ export class CatalogService {
 
     if (!product) {
       throw new NotFoundException('Product not found');
-    }
+      .where(
+        and(
+          eq(products.slug, slug),
+          or(
+            eq(products.status, 'published'),
+            eq(products.status, 'coming_soon'),
+          ),
+        ),
+      )
 
     const [media, variants, collectionLinks] = await Promise.all([
       this.db
@@ -256,16 +265,27 @@ export class CatalogService {
           ),
         )
         .orderBy(asc(products.featuredSortOrder))
+            or(
+              eq(products.status, 'published'),
+              eq(products.status, 'coming_soon'),
+            ),
+            sql`${products.featuredSortOrder} is not null`,
+          ),
+        )
+        .orderBy(asc(products.featuredSortOrder))
         .limit(6),
       this.db
         .select()
         .from(products)
-        .where(and(eq(products.isPublished, true), eq(products.isNewSeason, true)))
-        .orderBy(desc(products.createdAt))
-        .limit(8),
-    ]);
-
-    const [featured, newThisSeason] = await Promise.all([
+        .where(
+          and(
+            or(
+              eq(products.status, 'published'),
+              eq(products.status, 'coming_soon'),
+            ),
+            eq(products.isNewSeason, true),
+          ),
+        )
       this.attachListMeta(featuredRows),
       this.attachListMeta(newRows),
     ]);

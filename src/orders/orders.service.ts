@@ -66,10 +66,30 @@ export class OrdersService {
     }
 
     const variantIds = dto.lines.map((l) => l.variantId);
+    const idempotencyKey = dto.idempotencyKey?.trim() || null;
+    if (idempotencyKey) {
+      const [existing] = await this.db
+        .select()
+        .from(orders)
+        .where(eq(orders.checkoutIdempotencyKey, idempotencyKey))
+        .limit(1);
+      if (existing) {
+        return {
+          orderId: existing.id,
+          paymentAccessToken: existing.paymentAccessToken,
+          paystackReference: existing.paystackReference ?? '',
+          subtotalKobo: existing.subtotalKobo,
+          deliveryFeeKobo: existing.deliveryFeeKobo,
+          totalKobo: existing.totalKobo,
+        };
+      }
+    }
+
     const variants = await this.db
       .select({
         variant: productVariants,
         productName: products.name,
+        productStatus: products.status,
       })
       .from(productVariants)
       .innerJoin(products, eq(products.id, productVariants.productId))
@@ -85,6 +105,11 @@ export class OrdersService {
     let subtotalKobo = 0;
     for (const line of dto.lines) {
       const row = variantById.get(line.variantId)!;
+      if (row.productStatus !== 'published') {
+        throw new BadRequestException(
+          `${row.productName} is not available for purchase`,
+        );
+      }
       if (row.variant.stock < line.quantity) {
         throw new ConflictException(`Insufficient stock for ${row.variant.label}`);
       }
@@ -122,6 +147,7 @@ export class OrdersService {
         deliveryFeeKobo,
         totalKobo,
         paymentAccessToken,
+        checkoutIdempotencyKey: idempotencyKey,
       });
 
       for (const line of dto.lines) {
@@ -331,6 +357,7 @@ export class OrdersService {
       .set({
         status: 'paid',
         paystackTransactionId,
+        paidAt: new Date(),
         updatedAt: new Date(),
       })
       .where(

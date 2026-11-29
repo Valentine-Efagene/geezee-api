@@ -32,8 +32,8 @@ export class AdminDashboardService {
       .where(
         and(
           eq(orders.status, 'paid'),
-          gte(orders.updatedAt, dayStart),
-          lte(orders.updatedAt, dayEnd),
+          gte(orders.paidAt, dayStart),
+          lte(orders.paidAt, dayEnd),
         ),
       );
 
@@ -109,7 +109,7 @@ export class AdminDashboardService {
       .where(
         and(
           eq(orders.status, 'paid'),
-          gte(orders.createdAt, monthStart),
+          gte(orders.paidAt, monthStart),
         ),
       )
       .groupBy(orderItems.productName)

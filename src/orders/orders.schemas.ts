@@ -20,6 +20,7 @@ export const checkoutSchema = z.object({
   customerEmail: z.string().email(),
   delivery: deliverySchema,
   lines: z.array(lineSchema).min(1),
+  idempotencyKey: z.string().min(8).max(64).optional(),
 });
 
 export const startPaymentSchema = z.object({

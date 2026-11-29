@@ -39,6 +39,8 @@ const baseEnvSchema = z.object({
     .url()
     .default('https://api.paystack.co'),
   CHECKOUT_CALLBACK_BASE_URL: z.string().url().optional(),
+  STOREFRONT_URL: z.string().url().optional(),
+  SENTRY_DSN: z.string().url().optional(),
 });
 
 export const envSchema = baseEnvSchema;

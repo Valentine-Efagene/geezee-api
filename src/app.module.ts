@@ -22,6 +22,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { GeoModule } from './geo/geo.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { WaitlistModule } from './waitlist/waitlist.module.js';
 
 type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 
@@ -69,6 +70,7 @@ type DurationTtl = `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
     GeoModule,
     SettingsModule,
     OrdersModule,
+    WaitlistModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

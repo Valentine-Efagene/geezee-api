@@ -14,4 +14,10 @@ export class SettingsController {
   getCheckout() {
     return this.shopSettings.getCheckoutSettings();
   }
+
+  @Get('store')
+  @ApiOperation({ summary: 'Public store contact and social links' })
+  getStore() {
+    return this.shopSettings.getStoreContact();
+  }
 }

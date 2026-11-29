@@ -15,15 +15,11 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import type { Env } from '../config/env.schema.js';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { paymentWebhookInbox } from '../db/schema.js';
-import { LedgerService } from '../ledger/ledger.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import {
-  settlementAmountsKobo,
   verifyPaystackSignature,
   type PaystackWebhookEvent,
 } from './paystack-signature.js';
-import { eq } from 'drizzle-orm';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -52,7 +48,6 @@ export class PaystackWebhooksController {
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly config: ConfigService<Env, true>,
     private readonly orders: OrdersService,
-    private readonly ledger: LedgerService,
   ) {}
 
   @Post()
@@ -78,43 +73,6 @@ export class PaystackWebhooksController {
     }
 
     const eventKey = `${event.event}:${event.data?.id ?? 'unknown'}`;
-
-    if (event.event === 'settlement.success' && event.data?.status === 'success') {
-      const settlementId = String(event.data.id ?? '');
-      const amounts = settlementAmountsKobo(event.data);
-      if (!settlementId || !amounts) {
-        return { received: true };
-      }
-
-      const [seen] = await this.db
-        .select({ eventKey: paymentWebhookInbox.eventKey })
-        .from(paymentWebhookInbox)
-        .where(eq(paymentWebhookInbox.eventKey, eventKey))
-        .limit(1);
-      if (seen) {
-        return { received: true };
-      }
-
-      try {
-        await this.ledger.warmAccountCache();
-        await this.db.transaction(async (tx) => {
-          const posted = await this.ledger.postPaystackSettlement(tx, {
-            settlementId,
-            ...amounts,
-          });
-          if (posted === 'posted' || posted === 'duplicate') {
-            await tx
-              .insert(paymentWebhookInbox)
-              .values({ eventKey })
-              .onConflictDoNothing();
-          }
-        });
-      } catch (err) {
-        this.logger.warn('Paystack settlement booking failed', err);
-      }
-
-      return { received: true };
-    }
 
     const reference = event.data?.reference;
     if (!reference) {

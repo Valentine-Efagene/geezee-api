@@ -14,6 +14,7 @@ import {
   productVariants,
   products,
 } from '../src/db/schema.js';
+import { LedgerService } from '../src/ledger/ledger.service.js';
 import { createPgliteDb } from './pglite-db.js';
 
 describe('Finance ledger (e2e)', () => {
@@ -157,26 +158,18 @@ describe('Finance ledger (e2e)', () => {
       .expect(400);
   });
 
-  it('books Paystack settlement.success', async () => {
-    const event = {
-      event: 'settlement.success',
-      data: {
-        id: 7001,
-        status: 'success',
-        effective_amount: 95_000,
-        total_fees: 5_000,
-        total_processed: 100_000,
-      },
-    };
-    const body = JSON.stringify(event);
-    const hash = createHmac('sha512', secret).update(body).digest('hex');
-
-    await request(app.getHttpServer())
-      .post('/webhooks/paystack')
-      .set('Content-Type', 'application/json')
-      .set('x-paystack-signature', hash)
-      .send(event)
-      .expect(200);
+  it('books Paystack settlement from Settlements API amounts', async () => {
+    const ledger = app.get(LedgerService);
+    await ledger.warmAccountCache();
+    const outcome = await db.transaction((tx) =>
+      ledger.postPaystackSettlement(tx, {
+        settlementId: '7001',
+        effectiveAmountKobo: 95_000,
+        feesKobo: 5_000,
+        processedKobo: 100_000,
+      }),
+    );
+    expect(outcome).toBe('posted');
 
     const [entry] = await db
       .select()

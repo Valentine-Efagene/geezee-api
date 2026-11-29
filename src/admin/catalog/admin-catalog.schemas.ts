@@ -68,6 +68,23 @@ export const addMediaSchema = z.object({
 
 export type AddMediaDto = z.infer<typeof addMediaSchema>;
 
+export const patchMediaSchema = z
+  .object({
+    alt: z.string().max(200).optional(),
+    sortOrder: z.number().int().nonnegative().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, {
+    message: 'At least one field required',
+  });
+
+export type PatchMediaDto = z.infer<typeof patchMediaSchema>;
+
+export const reorderMediaSchema = z.object({
+  mediaIds: z.array(z.string().min(1)).min(1),
+});
+
+export type ReorderMediaDto = z.infer<typeof reorderMediaSchema>;
+
 export const setCollectionsSchema = z.object({
   collectionSlugs: z.array(z.string().min(1)),
 });

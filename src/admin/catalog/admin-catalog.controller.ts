@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
@@ -21,12 +22,16 @@ import {
   addMediaSchema,
   createProductSchema,
   createVariantSchema,
+  patchMediaSchema,
   patchVariantSchema,
+  reorderMediaSchema,
   setCollectionsSchema,
   updateProductSchema,
   type AddMediaDto,
   type CreateProductDto,
+  type PatchMediaDto,
   type PatchVariantDto,
+  type ReorderMediaDto,
   type SetCollectionsDto,
   type UpdateProductDto,
 } from './admin-catalog.schemas.js';
@@ -131,6 +136,27 @@ export class AdminCatalogController {
     @CurrentUser() _user: SessionUser,
   ) {
     return this.catalog.deleteMedia(id, mediaId);
+  }
+
+  @Patch('products/:id/media/:mediaId')
+  @Can(CatalogAdminPolicy, 'update')
+  patchMedia(
+    @Param('id') id: string,
+    @Param('mediaId') mediaId: string,
+    @Body({ schema: patchMediaSchema }) body: PatchMediaDto,
+    @CurrentUser() _user: SessionUser,
+  ) {
+    return this.catalog.patchMedia(id, mediaId, body);
+  }
+
+  @Put('products/:id/media/order')
+  @Can(CatalogAdminPolicy, 'update')
+  reorderMedia(
+    @Param('id') id: string,
+    @Body({ schema: reorderMediaSchema }) body: ReorderMediaDto,
+    @CurrentUser() _user: SessionUser,
+  ) {
+    return this.catalog.reorderMedia(id, body);
   }
 
   @Get('collections')

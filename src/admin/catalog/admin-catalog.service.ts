@@ -270,6 +270,49 @@ export class AdminCatalogService {
     return this.getProduct(productId);
   }
 
+  async patchMedia(
+    productId: string,
+    mediaId: string,
+    dto: import('./admin-catalog.schemas.js').PatchMediaDto,
+  ) {
+    await this.ensureProduct(productId);
+    const updated = await this.db
+      .update(productMedia)
+      .set(dto)
+      .where(
+        and(eq(productMedia.id, mediaId), eq(productMedia.productId, productId)),
+      )
+      .returning();
+    if (!updated.length) throw new NotFoundException('Media not found');
+    return this.getProduct(productId);
+  }
+
+  async reorderMedia(
+    productId: string,
+    dto: import('./admin-catalog.schemas.js').ReorderMediaDto,
+  ) {
+    await this.ensureProduct(productId);
+    const existing = await this.db
+      .select({ id: productMedia.id })
+      .from(productMedia)
+      .where(eq(productMedia.productId, productId));
+    const idSet = new Set(existing.map((r) => r.id));
+    if (dto.mediaIds.some((id) => !idSet.has(id))) {
+      throw new NotFoundException('Unknown media on this product');
+    }
+    await this.db.transaction(async (tx) => {
+      for (const [index, id] of dto.mediaIds.entries()) {
+        await tx
+          .update(productMedia)
+          .set({ sortOrder: index })
+          .where(
+            and(eq(productMedia.id, id), eq(productMedia.productId, productId)),
+          );
+      }
+    });
+    return this.getProduct(productId);
+  }
+
   async listCollections() {
     return this.db
       .select({
@@ -364,9 +407,9 @@ export class AdminCatalogService {
 
     return rows.map((p) => {
       const vars = variantsByProduct.get(p.id) ?? [];
-      const defaultVar =
-        vars.find((v) => v.isDefault) ?? vars.sort((a, b) => a.priceKobo - b.priceKobo)[0];
       const stockTotal = vars.reduce((s, v) => s + v.stock, 0);
+      const priceKobo =
+        vars.length > 0 ? Math.min(...vars.map((v) => v.priceKobo)) : 0;
       return {
         id: p.id,
         slug: p.slug,
@@ -377,7 +420,7 @@ export class AdminCatalogService {
         isNewSeason: p.isNewSeason,
         isPublished: p.isPublished,
         imageUrl: mediaByProduct.get(p.id) ?? null,
-        priceKobo: defaultVar?.priceKobo ?? 0,
+        priceKobo,
         stockTotal,
       };
     });

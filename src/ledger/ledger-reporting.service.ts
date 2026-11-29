@@ -150,11 +150,22 @@ export class LedgerReportingService {
   }
 
   async listAccounts() {
-    return this.db
-      .select()
+    const rows = await this.db
+      .select({
+        code: ledgerAccounts.code,
+        name: ledgerAccounts.name,
+        type: ledgerAccounts.type,
+      })
       .from(ledgerAccounts)
       .where(eq(ledgerAccounts.isActive, true))
       .orderBy(ledgerAccounts.sortOrder);
+
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...row,
+        balanceKobo: await this.accountBalanceKobo(row.code),
+      })),
+    );
   }
 
   async listJournal(input: {

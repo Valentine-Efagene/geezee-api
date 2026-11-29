@@ -24,6 +24,61 @@ export class AdminOrdersService {
     private readonly ledger: LedgerService,
   ) {}
 
+  async listPaidOrders() {
+    const rows = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.status, 'paid'))
+      .orderBy(desc(orders.updatedAt))
+      .limit(200);
+
+    const result = [];
+    for (const order of rows) {
+      const items = await this.db
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, order.id));
+      const refunded = await this.ledger.refundTotalsForOrder(this.db, order.id);
+      const productRemaining = order.subtotalKobo - refunded.productRefundedKobo;
+      const shippingRemaining =
+        order.deliveryFeeKobo - refunded.shippingRefundedKobo;
+      const totalRefunded =
+        refunded.productRefundedKobo + refunded.shippingRefundedKobo;
+      const totalRemaining = productRemaining + shippingRemaining;
+
+      let status: 'paid' | 'partial_refund' = 'paid';
+      if (totalRefunded > 0 && totalRemaining > 0) status = 'partial_refund';
+      else if (totalRefunded > 0 && totalRemaining <= 0) status = 'partial_refund';
+
+      const itemsSummary = items
+        .map(
+          (i) => `${i.productName} — ${i.variantLabel} × ${i.quantity}`,
+        )
+        .join('; ');
+
+      result.push({
+        id: order.id,
+        orderNumber: order.id.slice(0, 8).toUpperCase(),
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        subtotalKobo: order.subtotalKobo,
+        deliveryFeeKobo: order.deliveryFeeKobo,
+        totalKobo: order.totalKobo,
+        paidAt: order.updatedAt.toISOString(),
+        createdAt: order.createdAt.toISOString(),
+        itemsSummary,
+        productRefundedKobo: refunded.productRefundedKobo,
+        shippingRefundedKobo: refunded.shippingRefundedKobo,
+        productRemainingKobo: productRemaining,
+        shippingRemainingKobo: shippingRemaining,
+        totalRemainingKobo: totalRemaining,
+        refundStatus: status,
+      });
+    }
+    return result;
+  }
+
   async getOrderDetail(orderId: string) {
     const [order] = await this.db
       .select()

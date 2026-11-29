@@ -14,8 +14,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '../auth/session-user.js';
 import { CatalogAdminPolicy } from '../authorization/catalog-admin.policy.js';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { and, desc, eq } from 'drizzle-orm';
-import { orders } from '../db/schema.js';
 import {
   createRefundSchema,
   financeQuerySchema,
@@ -56,7 +54,27 @@ export class AdminFinanceController {
   async journal(@Query() query: Record<string, string>) {
     const parsed = financeQuerySchema.parse(query);
     const range = resolveFinanceRange(parsed);
-    return this.reporting.listJournal(range);
+    return this.reporting.listJournal({
+      ...range,
+      kind: parsed.kind,
+      accountCode: parsed.accountCode,
+    });
+  }
+
+  @Get('finance/refunds')
+  @Can(CatalogAdminPolicy, 'manage')
+  @ApiOperation({ summary: 'Recorded refunds' })
+  async listRefunds(@Query() query: Record<string, string>) {
+    const parsed = financeQuerySchema.parse(query);
+    const range = resolveFinanceRange(parsed);
+    return this.reporting.listRefunds(range.from, range.to);
+  }
+
+  @Get('finance/settlements')
+  @Can(CatalogAdminPolicy, 'manage')
+  @ApiOperation({ summary: 'Synced Paystack settlement journal entries' })
+  listSettlements() {
+    return this.reporting.listSettlements();
   }
 
   @Get('finance/accounts')
@@ -102,22 +120,8 @@ export class AdminFinanceController {
   @Get('orders')
   @Can(CatalogAdminPolicy, 'manage')
   @ApiOperation({ summary: 'Paid orders (finance picker)' })
-  async paidOrders() {
-    const rows = await this.db
-      .select({
-        id: orders.id,
-        customerName: orders.customerName,
-        customerPhone: orders.customerPhone,
-        subtotalKobo: orders.subtotalKobo,
-        deliveryFeeKobo: orders.deliveryFeeKobo,
-        totalKobo: orders.totalKobo,
-        createdAt: orders.createdAt,
-      })
-      .from(orders)
-      .where(eq(orders.status, 'paid'))
-      .orderBy(desc(orders.createdAt))
-      .limit(100);
-    return rows;
+  paidOrders() {
+    return this.adminOrders.listPaidOrders();
   }
 
   @Get('orders/:orderId')

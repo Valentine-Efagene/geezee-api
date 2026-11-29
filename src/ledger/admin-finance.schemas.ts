@@ -44,6 +44,12 @@ export const createRefundSchema = z
 
 export type CreateRefundDto = z.infer<typeof createRefundSchema>;
 
+const journalKindSchema = z.enum([
+  'order_payment',
+  'order_refund',
+  'paystack_settlement',
+]);
+
 export const financeQuerySchema = z.object({
   all: z
     .union([z.literal('1'), z.literal('true'), z.literal('')])
@@ -52,6 +58,8 @@ export const financeQuerySchema = z.object({
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
+  kind: journalKindSchema.optional(),
+  accountCode: z.string().max(16).optional(),
 });
 
 export type FinanceQueryDto = z.infer<typeof financeQuerySchema>;

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
 import {
   journalEntries,
@@ -92,6 +92,7 @@ export class LedgerReportingService {
     );
 
     const paidOrderCount = await this.countPaidOrders(from, to);
+    const refundCount = await this.countRefunds(from, to);
 
     return {
       grossProductRevenueKobo: grossProduct,
@@ -107,7 +108,19 @@ export class LedgerReportingService {
       paystackClearingBalanceKobo: paystackClearing,
       bankAndCashBalanceKobo: bankAndCash,
       paidOrderCount,
+      refundCount,
     };
+  }
+
+  private async countRefunds(from?: Date, to?: Date) {
+    const clauses = [];
+    if (from) clauses.push(gte(orderRefunds.createdAt, from));
+    if (to) clauses.push(lte(orderRefunds.createdAt, to));
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orderRefunds)
+      .where(clauses.length ? and(...clauses) : undefined);
+    return Number(row?.count ?? 0);
   }
 
   private async countPaidOrders(from?: Date, to?: Date) {
@@ -144,22 +157,47 @@ export class LedgerReportingService {
       .orderBy(ledgerAccounts.sortOrder);
   }
 
-  async listJournal(input: { from?: Date; to?: Date; limit?: number }) {
+  async listJournal(input: {
+    from?: Date;
+    to?: Date;
+    limit?: number;
+    kind?: 'order_payment' | 'order_refund' | 'paystack_settlement';
+    accountCode?: string;
+  }) {
     const limit = Math.min(input.limit ?? 50, 200);
     const period = this.periodFilter(input.from, input.to);
 
-    const entries = period
-      ? await this.db
-          .select()
-          .from(journalEntries)
-          .where(period)
-          .orderBy(desc(journalEntries.postedAt))
-          .limit(limit)
-      : await this.db
-          .select()
-          .from(journalEntries)
-          .orderBy(desc(journalEntries.postedAt))
-          .limit(limit);
+    const filters = [];
+    if (period) filters.push(period);
+    if (input.kind) filters.push(eq(journalEntries.kind, input.kind));
+
+    if (input.accountCode?.trim()) {
+      const matching = await this.db
+        .selectDistinct({ entryId: journalLines.entryId })
+        .from(journalLines)
+        .innerJoin(
+          ledgerAccounts,
+          eq(journalLines.accountId, ledgerAccounts.id),
+        )
+        .where(eq(ledgerAccounts.code, input.accountCode.trim()));
+      const ids = matching.map((m) => m.entryId);
+      if (ids.length === 0) return [];
+      filters.push(inArray(journalEntries.id, ids));
+    }
+
+    const entries =
+      filters.length === 0
+        ? await this.db
+            .select()
+            .from(journalEntries)
+            .orderBy(desc(journalEntries.postedAt))
+            .limit(limit)
+        : await this.db
+            .select()
+            .from(journalEntries)
+            .where(filters.length > 1 ? and(...filters) : filters[0])
+            .orderBy(desc(journalEntries.postedAt))
+            .limit(limit);
 
     const result = [];
     for (const entry of entries) {
@@ -180,5 +218,40 @@ export class LedgerReportingService {
       result.push({ ...entry, lines });
     }
     return result;
+  }
+
+  async listRefunds(from?: Date, to?: Date) {
+    const clauses = [];
+    if (from) clauses.push(gte(orderRefunds.createdAt, from));
+    if (to) clauses.push(lte(orderRefunds.createdAt, to));
+
+    const rows = await this.db
+      .select({
+        id: orderRefunds.id,
+        orderId: orderRefunds.orderId,
+        productRefundKobo: orderRefunds.productRefundKobo,
+        shippingRefundKobo: orderRefunds.shippingRefundKobo,
+        note: orderRefunds.note,
+        createdAt: orderRefunds.createdAt,
+        customerName: orders.customerName,
+      })
+      .from(orderRefunds)
+      .innerJoin(orders, eq(orderRefunds.orderId, orders.id))
+      .where(clauses.length ? and(...clauses) : undefined)
+      .orderBy(desc(orderRefunds.createdAt))
+      .limit(200);
+
+    return rows.map((r) => ({
+      ...r,
+      orderNumber: r.orderId.slice(0, 8).toUpperCase(),
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  async listSettlements() {
+    return this.listJournal({
+      kind: 'paystack_settlement',
+      limit: 100,
+    });
   }
 }

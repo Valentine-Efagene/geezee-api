@@ -90,16 +90,18 @@ export class CatalogService {
     return rows.map((p) => {
       const variants = variantsByProduct.get(p.id) ?? [];
       const comingSoon = p.status === 'coming_soon';
-      const prices = variants.map((v) => v.priceKobo);
+      const sellablePrices = variants
+        .map((v) => v.priceKobo)
+        .filter((p) => p > 0);
       const priceKobo = comingSoon
         ? 0
-        : prices.length > 0
-          ? Math.min(...prices)
+        : sellablePrices.length > 0
+          ? Math.min(...sellablePrices)
           : 0;
       const maxPriceKobo = comingSoon
         ? 0
-        : prices.length > 0
-          ? Math.max(...prices)
+        : sellablePrices.length > 0
+          ? Math.max(...sellablePrices)
           : 0;
       const inStock = comingSoon ? false : variants.some((v) => v.stock > 0);
 

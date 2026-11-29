@@ -29,7 +29,7 @@ export class AdminOrdersService {
       .select()
       .from(orders)
       .where(eq(orders.status, 'paid'))
-      .orderBy(desc(orders.updatedAt))
+      .orderBy(desc(orders.paidAt), desc(orders.updatedAt))
       .limit(200);
 
     const result = [];

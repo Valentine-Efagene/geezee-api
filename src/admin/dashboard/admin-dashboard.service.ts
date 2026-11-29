@@ -8,27 +8,20 @@ import {
   products,
   productVariants,
 } from '../../db/schema.js';
-
-function startOfUtcDay(date = new Date()): Date {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  );
-}
-
-function startOfUtcMonth(date = new Date()): Date {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1),
-  );
-}
+import {
+  endOfLagosDay,
+  startOfLagosDay,
+  startOfLagosMonth,
+} from '../../lib/lagos-time.js';
 
 @Injectable()
 export class AdminDashboardService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
 
   async snapshot() {
-    const dayStart = startOfUtcDay();
-    const dayEnd = new Date(dayStart.getTime() + 86_400_000 - 1);
-    const monthStart = startOfUtcMonth();
+    const dayStart = startOfLagosDay();
+    const dayEnd = endOfLagosDay();
+    const monthStart = startOfLagosMonth();
 
     const paidToday = await this.db
       .select({

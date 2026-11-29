@@ -12,6 +12,7 @@ import {
   journalEntries,
   journalLines,
   ledgerAccounts,
+  paymentWebhookInbox,
   productVariants,
   products,
 } from '../src/db/schema.js';
@@ -163,5 +164,84 @@ describe('Paystack checkout (e2e)', () => {
       .set('x-paystack-signature', hash)
       .send(event)
       .expect(200);
+  });
+
+  it('retries charge.success after a noop amount mismatch', async () => {
+    const checkoutRes = await request(app.getHttpServer())
+      .post('/checkout')
+      .send({
+        customerName: 'Mismatch Buyer',
+        customerPhone: '08031234568',
+        customerEmail: 'mismatch@example.com',
+        delivery: {
+          country: 'Nigeria',
+          state: 'Lagos',
+          city: 'Ikeja',
+          address: '2 Test St',
+        },
+        lines: [{ variantId, quantity: 1 }],
+      })
+      .expect((res) => {
+        if (res.status !== 200 && res.status !== 201) {
+          throw new Error(`checkout failed: ${res.status} ${res.text}`);
+        }
+      });
+
+    const { orderId, totalKobo } = checkoutRes.body as {
+      orderId: string;
+      totalKobo: number;
+    };
+
+    const badEvent = {
+      event: 'charge.success',
+      data: {
+        id: 999010,
+        reference: orderId,
+        amount: totalKobo - 1,
+        status: 'success',
+      },
+    };
+    const badBody = JSON.stringify(badEvent);
+    const badHash = createHmac('sha512', secret)
+      .update(badBody)
+      .digest('hex');
+
+    await request(app.getHttpServer())
+      .post('/webhooks/paystack')
+      .set('Content-Type', 'application/json')
+      .set('x-paystack-signature', badHash)
+      .send(badEvent)
+      .expect(200);
+
+    const inboxAfterBad = await db.select().from(paymentWebhookInbox);
+    expect(inboxAfterBad).toHaveLength(0);
+
+  const goodEvent = {
+      event: 'charge.success',
+      data: {
+        id: 999010,
+        reference: orderId,
+        amount: totalKobo,
+        status: 'success',
+      },
+    };
+    const goodBody = JSON.stringify(goodEvent);
+    const goodHash = createHmac('sha512', secret)
+      .update(goodBody)
+      .digest('hex');
+
+    await request(app.getHttpServer())
+      .post('/webhooks/paystack')
+      .set('Content-Type', 'application/json')
+      .set('x-paystack-signature', goodHash)
+      .send(goodEvent)
+      .expect(200);
+
+    const lookup = await request(app.getHttpServer())
+      .get(`/orders/by-reference/${orderId}`)
+      .query({ phone: '08031234568' })
+      .expect(200);
+
+    expect(lookup.body.status).toBe('paid');
   });
 });

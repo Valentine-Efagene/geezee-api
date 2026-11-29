@@ -24,6 +24,7 @@ import { GeoPlacesService } from '../geo/geo-places.service.js';
 import { ShopSettingsService } from '../settings/shop-settings.service.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { TransactionalEmailService } from '../notifications/transactional-email.service.js';
+import { PaystackClient } from '../payments/paystack.client.js';
 import { formatNgnFromKobo } from './format-order.js';
 import type { CheckoutDto } from './orders.schemas.js';
 import { normalizePhone, phonesMatch } from './phone.util.js';
@@ -40,7 +41,20 @@ export class OrdersService {
     private readonly shopSettings: ShopSettingsService,
     private readonly emails: TransactionalEmailService,
     private readonly ledger: LedgerService,
+    private readonly paystack: PaystackClient,
   ) {}
+
+  private async recordWebhookInbox(
+    tx: DbTransaction,
+    eventKey: string,
+  ): Promise<boolean> {
+    const [inbox] = await tx
+      .insert(paymentWebhookInbox)
+      .values({ eventKey })
+      .onConflictDoNothing()
+      .returning();
+    return Boolean(inbox);
+  }
 
   async checkout(dto: CheckoutDto, user: SessionUser | null) {
     const variantIds = dto.lines.map((l) => l.variantId);
@@ -167,7 +181,42 @@ export class OrdersService {
     if (!order || !phonesMatch(order.customerPhone, phone)) {
       throw new NotFoundException('Order not found');
     }
-    return this.toPublicOrder(order);
+    if (order.status === 'placed') {
+      await this.reconcilePaymentWithPaystack(order.id);
+    }
+    const [fresh] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, reference))
+      .limit(1);
+    return this.toPublicOrder(fresh ?? order);
+  }
+
+  async reconcilePaymentWithPaystack(
+    orderId: string,
+  ): Promise<'paid' | 'unchanged'> {
+    const verified = await this.paystack.verifyTransaction(orderId);
+    if (!verified || verified.status !== 'success') {
+      return 'unchanged';
+    }
+
+    const outcome = await this.db.transaction((tx) =>
+      this.markPaidFromWebhook(
+        tx,
+        `verify:${verified.id}`,
+        orderId,
+        verified.amountKobo,
+        String(verified.id),
+      ),
+    );
+
+    if (outcome === 'paid') {
+      await this.sendOrderConfirmation(orderId).catch((err) => {
+        this.logger.warn('Order confirmation email failed', err);
+      });
+      return 'paid';
+    }
+    return 'unchanged';
   }
 
   async findMine(userId: string) {
@@ -186,13 +235,42 @@ export class OrdersService {
     amountKobo: number,
     paystackTransactionId: string,
   ): Promise<'paid' | 'duplicate' | 'noop'> {
-    const [inbox] = await tx
-      .insert(paymentWebhookInbox)
-      .values({ eventKey })
-      .onConflictDoNothing()
-      .returning();
-    if (!inbox) {
-      return 'duplicate';
+    const [existing] = await tx
+      .select()
+      .from(orders)
+      .where(eq(orders.id, reference))
+      .limit(1);
+
+    if (!existing) {
+      this.logger.warn(
+        `Paystack payment ${paystackTransactionId} references unknown order ${reference}`,
+      );
+      return 'noop';
+    }
+
+    if (existing.status === 'paid') {
+      if (existing.paystackTransactionId === paystackTransactionId) {
+        await this.recordWebhookInbox(tx, eventKey);
+        return 'duplicate';
+      }
+      this.logger.warn(
+        `Paystack payment ${paystackTransactionId} for already-paid order ${reference}`,
+      );
+      return 'noop';
+    }
+
+    if (existing.status !== 'placed') {
+      this.logger.warn(
+        `Paystack payment ${paystackTransactionId} for order ${reference} in status ${existing.status}`,
+      );
+      return 'noop';
+    }
+
+    if (existing.totalKobo !== amountKobo) {
+      this.logger.warn(
+        `Paystack amount ${amountKobo} does not match order ${reference} total ${existing.totalKobo}`,
+      );
+      return 'noop';
     }
 
     const [order] = await tx
@@ -203,22 +281,16 @@ export class OrdersService {
         updatedAt: new Date(),
       })
       .where(
-        and(
-          eq(orders.id, reference),
-          eq(orders.status, 'placed'),
-          eq(orders.totalKobo, amountKobo),
-        ),
+        and(eq(orders.id, reference), eq(orders.status, 'placed')),
       )
       .returning();
 
     if (!order) {
-      this.logger.warn(
-        `Paystack payment ${paystackTransactionId} for order ${reference} changed nothing`,
-      );
       return 'noop';
     }
 
     await this.ledger.postOrderPayment(tx, order, paystackTransactionId);
+    await this.recordWebhookInbox(tx, eventKey);
 
     return 'paid';
   }
@@ -228,12 +300,23 @@ export class OrdersService {
     eventKey: string,
     reference: string,
   ) {
-    const [inbox] = await tx
-      .insert(paymentWebhookInbox)
-      .values({ eventKey })
-      .onConflictDoNothing()
-      .returning();
-    if (!inbox) return;
+    const [placed] = await tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(and(eq(orders.id, reference), eq(orders.status, 'placed')))
+      .limit(1);
+
+    if (!placed) {
+      const [existing] = await tx
+        .select({ status: orders.status })
+        .from(orders)
+        .where(eq(orders.id, reference))
+        .limit(1);
+      if (existing?.status === 'cancelled') {
+        await this.recordWebhookInbox(tx, eventKey);
+      }
+      return;
+    }
 
     const [order] = await tx
       .update(orders)
@@ -249,6 +332,8 @@ export class OrdersService {
       )
       .returning();
     if (!order) return;
+
+    await this.recordWebhookInbox(tx, eventKey);
 
     const items = await tx
       .select()

@@ -1,0 +1,1 @@
+ALTER TYPE "journal_entry_kind" ADD VALUE IF NOT EXISTS 'paystack_settlement';

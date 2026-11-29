@@ -36,6 +36,13 @@
       "when": 1795831020802,
       "tag": "0004_dry_changeling",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795869720000,
+      "tag": "0005_paystack_settlement_kind",
+      "breakpoints": true
     }
   ]
 }

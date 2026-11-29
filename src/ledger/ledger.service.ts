@@ -49,7 +49,7 @@ export class LedgerService {
     tx: Executor,
     input: {
       reference: string;
-      kind: 'order_payment' | 'order_refund';
+      kind: 'order_payment' | 'order_refund' | 'paystack_settlement';
       description?: string;
       metadata?: Record<string, unknown>;
       lines: PostLineInput[];
@@ -140,6 +140,54 @@ export class LedgerService {
               },
             ]
           : []),
+      ],
+    });
+    return result === 'duplicate' ? 'duplicate' : 'posted';
+  }
+
+  async postPaystackSettlement(
+    tx: Executor,
+    input: {
+      settlementId: string;
+      effectiveAmountKobo: number;
+      feesKobo: number;
+      processedKobo: number;
+    },
+  ): Promise<'posted' | 'duplicate'> {
+    if (
+      input.effectiveAmountKobo < 0 ||
+      input.feesKobo < 0 ||
+      input.processedKobo <= 0
+    ) {
+      throw new BadRequestException('Invalid settlement amounts');
+    }
+    if (input.effectiveAmountKobo + input.feesKobo !== input.processedKobo) {
+      throw new BadRequestException('Settlement amounts do not balance');
+    }
+
+    const reference = `paystack-settlement:${input.settlementId}`;
+    const result = await this.postEntry(tx, {
+      reference,
+      kind: 'paystack_settlement',
+      description: `Paystack settlement ${input.settlementId}`,
+      metadata: { paystackSettlementId: input.settlementId },
+      lines: [
+        {
+          accountCode: LEDGER_ACCOUNT_CODES.bankAndCash,
+          debitKobo: input.effectiveAmountKobo,
+        },
+        ...(input.feesKobo > 0
+          ? [
+              {
+                accountCode: LEDGER_ACCOUNT_CODES.paystackFees,
+                debitKobo: input.feesKobo,
+              },
+            ]
+          : []),
+        {
+          accountCode: LEDGER_ACCOUNT_CODES.paystackClearing,
+          creditKobo: input.processedKobo,
+        },
       ],
     });
     return result === 'duplicate' ? 'duplicate' : 'posted';

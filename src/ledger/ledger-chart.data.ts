@@ -12,6 +12,7 @@ export const LEDGER_CHART: ChartSeedRow[] = [
   { code: '4100', name: 'ShippingIncome', type: 'revenue', sortOrder: 110 },
   { code: '4900', name: 'ProductRefunds', type: 'contra_revenue', sortOrder: 200 },
   { code: '4910', name: 'ShippingRefunds', type: 'contra_revenue', sortOrder: 210 },
+  { code: '5100', name: 'PaystackFees', type: 'contra_revenue', sortOrder: 220 },
 ];
 
 export const LEDGER_ACCOUNT_CODES = {
@@ -21,6 +22,7 @@ export const LEDGER_ACCOUNT_CODES = {
   shippingIncome: '4100',
   productRefunds: '4900',
   shippingRefunds: '4910',
+  paystackFees: '5100',
 } as const;
 
 export type LedgerAccountCode =

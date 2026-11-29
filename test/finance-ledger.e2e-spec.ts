@@ -8,7 +8,12 @@ import { AppModule } from '../src/app.module.js';
 import { configureNestApp } from '../src/configure-app.js';
 import type { Env } from '../src/config/env.schema.js';
 import { DRIZZLE, type DrizzleDb } from '../src/db/db.module.js';
-import { orderRefunds, productVariants, products } from '../src/db/schema.js';
+import {
+  journalEntries,
+  orderRefunds,
+  productVariants,
+  products,
+} from '../src/db/schema.js';
 import { createPgliteDb } from './pglite-db.js';
 
 describe('Finance ledger (e2e)', () => {
@@ -150,5 +155,35 @@ describe('Finance ledger (e2e)', () => {
         shippingRefundKobo: 0,
       })
       .expect(400);
+  });
+
+  it('books Paystack settlement.success', async () => {
+    const event = {
+      event: 'settlement.success',
+      data: {
+        id: 7001,
+        status: 'success',
+        effective_amount: 95_000,
+        total_fees: 5_000,
+        total_processed: 100_000,
+      },
+    };
+    const body = JSON.stringify(event);
+    const hash = createHmac('sha512', secret).update(body).digest('hex');
+
+    await request(app.getHttpServer())
+      .post('/webhooks/paystack')
+      .set('Content-Type', 'application/json')
+      .set('x-paystack-signature', hash)
+      .send(event)
+      .expect(200);
+
+    const [entry] = await db
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.reference, 'paystack-settlement:7001'))
+      .limit(1);
+    expect(entry).toBeDefined();
+    expect(entry!.kind).toBe('paystack_settlement');
   });
 });

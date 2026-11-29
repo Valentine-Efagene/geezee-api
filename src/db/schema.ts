@@ -322,6 +322,7 @@ export const ledgerAccountTypeEnum = pgEnum('ledger_account_type', [
 export const journalEntryKindEnum = pgEnum('journal_entry_kind', [
   'order_payment',
   'order_refund',
+  'paystack_settlement',
 ]);
 
 export const refundDeductionKindEnum = pgEnum('refund_deduction_kind', [

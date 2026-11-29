@@ -17,6 +17,17 @@ type InitializeResponse = {
   };
 };
 
+type VerifyResponse = {
+  status: boolean;
+  message: string;
+  data: {
+    id: number;
+    status: string;
+    reference: string;
+    amount: number;
+  };
+};
+
 @Injectable()
 export class PaystackClient {
   constructor(
@@ -51,6 +62,30 @@ export class PaystackClient {
       return { authorizationUrl: data.data.authorization_url };
     } catch (error) {
       throw toHttpException(error);
+    }
+  }
+
+  async verifyTransaction(reference: string): Promise<{
+    id: number;
+    status: string;
+    amountKobo: number;
+    reference: string;
+  } | null> {
+    try {
+      const { data } = await this.http.get<VerifyResponse>(
+        `/transaction/verify/${encodeURIComponent(reference)}`,
+      );
+      if (!data.status || !data.data) {
+        return null;
+      }
+      return {
+        id: data.data.id,
+        status: data.data.status,
+        amountKobo: data.data.amount,
+        reference: data.data.reference,
+      };
+    } catch {
+      return null;
     }
   }
 

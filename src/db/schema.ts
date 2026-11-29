@@ -245,6 +245,33 @@ export const geoSubdivisions = pgTable(
   ],
 );
 
+/** Curated cities / LGAs per state; Nigeria is fully seeded; other countries use GeoNames fallback. */
+export const geoLocalities = pgTable(
+  'geo_localities',
+  {
+    id: text('id').primaryKey(),
+    subdivisionId: text('subdivision_id')
+      .notNull()
+      .references(() => geoSubdivisions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    geonameId: integer('geoname_id'),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex('geo_localities_subdivision_name_uidx').on(
+      table.subdivisionId,
+      table.name,
+    ),
+    index('geo_localities_subdivision_active_idx').on(
+      table.subdivisionId,
+      table.isActive,
+    ),
+  ],
+);
+
 /** Singleton shop configuration (delivery fee, GeoNames username, etc.). */
 export const shopSettings = pgTable('shop_settings', {
   id: text('id').primaryKey(),

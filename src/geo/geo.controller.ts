@@ -20,7 +20,10 @@ export class GeoController {
   }
 
   @Get(':countryCode/:stateCode/cities')
-  @ApiOperation({ summary: 'List cities/areas in a state via GeoNames (public)' })
+  @ApiOperation({
+    summary:
+      'List cities/areas in a state (curated DB for Nigeria, GeoNames fallback)',
+  })
   async listCities(
     @Param('countryCode') countryCode: string,
     @Param('stateCode') stateCode: string,

@@ -5,6 +5,7 @@ import { databaseUrlFromSecret } from './lib/aws-database-url.js';
 import { ensureRdsCaBundlePath } from './lib/rds-ca-bundle.js';
 import { createDrizzleDb } from '../src/db/create-drizzle.js';
 import { seedGeoIfEmpty } from '../src/db/seed-geo.js';
+import { seedNgLocalitiesIfEmpty } from '../src/db/seed-ng-localities.js';
 
 const region = process.env.AWS_REGION ?? 'us-east-1';
 const stage = process.env.STAGE ?? process.env.GEEZEE_STAGE ?? 'dev';
@@ -22,7 +23,10 @@ async function main() {
   const db = createDrizzleDb();
   console.info(`Seeding geo (stage=${stage})…`);
   await seedGeoIfEmpty(db);
-  console.info('Geo seed finished (no-op if countries already present).');
+  await seedNgLocalitiesIfEmpty(db);
+  console.info(
+    'Geo seed finished (countries/subdivisions/localities no-op when already present).',
+  );
   await db.$client.end();
 }
 

@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '../db/db.module.js';
-import { geoCountries, geoSubdivisions } from '../db/schema.js';
+import { geoCountries, geoLocalities, geoSubdivisions } from '../db/schema.js';
 import {
   GeoNamesClientService,
   subdivisionCodeToAdminCode1,
@@ -114,10 +114,40 @@ export class GeoPlacesService {
         `Invalid state or region "${stateCode}" for country ${countryCode.toUpperCase()}`,
       );
     }
+    const curated = await this.listCuratedLocalities(row.id);
+    if (curated.length > 0) return curated;
+
     const adminCode1 =
       row.geonamesAdminCode?.trim() ||
       subdivisionCodeToAdminCode1(row.code);
     return this.geoNames.listCities(countryCode, adminCode1);
+  }
+
+  private async listCuratedLocalities(
+    subdivisionId: string,
+  ): Promise<GeoNamesCityView[]> {
+    const rows = await this.db
+      .select({
+        name: geoLocalities.name,
+        geonameId: geoLocalities.geonameId,
+        latitude: geoLocalities.latitude,
+        longitude: geoLocalities.longitude,
+      })
+      .from(geoLocalities)
+      .where(
+        and(
+          eq(geoLocalities.subdivisionId, subdivisionId),
+          eq(geoLocalities.isActive, true),
+        ),
+      )
+      .orderBy(geoLocalities.sortOrder, geoLocalities.name);
+
+    return rows.map((r) => ({
+      name: r.name,
+      geonameId: r.geonameId ?? 0,
+      latitude: r.latitude ?? 0,
+      longitude: r.longitude ?? 0,
+    }));
   }
 
   async resolveCountryFields(country: string | null | undefined) {

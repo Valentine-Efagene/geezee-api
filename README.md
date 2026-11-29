@@ -53,7 +53,7 @@ Web: `/admin/email-templates`, `/admin/document-templates`.
 
 Guest checkout: `POST /checkout` → `POST /orders/:id/payment` (body: `paymentAccessToken`) → Paystack hosted page. Paid status is set only from `POST /webhooks/paystack` (HMAC `x-paystack-signature` on the raw body).
 
-Public helpers: `GET /settings/checkout`, `GET /geo/NG/states`, `GET /geo/NG/{stateCode}/cities` (GeoNames; set `geonamesUsername` via `PATCH /admin/settings`), `GET /orders/by-reference/:reference?phone=`, `GET /orders/mine` (Bearer).
+Public helpers: `GET /settings/checkout`, `GET /geo/NG/states`, `GET /geo/NG/{stateCode}/cities` (Nigeria LGAs from DB; other countries fall back to GeoNames when `geonamesUsername` is set in admin shop settings), `GET /orders/by-reference/:reference?phone=`, `GET /orders/mine` (Bearer).
 
 **Env (local):** `PAYSTACK_SECRET_KEY`, `CHECKOUT_CALLBACK_BASE_URL` (e.g. `http://localhost:3000`). See `.env.example`.
 
@@ -73,9 +73,10 @@ AWS migrations:
 STAGE=dev npm run db:migrate:aws
 ```
 
-Geo (Nigeria + states) seeds on first API boot when `geo_countries` is empty; for an existing empty RDS without redeploying, run:
+Geo seeds on API boot: countries + states when `geo_countries` is empty; **785 Nigerian LGAs** when `geo_localities` has no NG rows. Regenerate LGA JSON from GeoNames ADM2 with `GEONAMES_USERNAME=you npx tsx scripts/generate-ng-localities-seed.ts`. For existing RDS without redeploying:
 
 ```bash
+STAGE=dev npm run db:migrate:aws
 STAGE=dev npm run db:seed:geo:aws
 ```
 

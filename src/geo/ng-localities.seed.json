@@ -1,0 +1,5497 @@
+[
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Aba North",
+    "latitude": 5.09386,
+    "longitude": 7.39479,
+    "geonameId": 7701336
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Aba South",
+    "latitude": 5.1,
+    "longitude": 7.35,
+    "geonameId": 7701374
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Arochukwu",
+    "latitude": 5.48569,
+    "longitude": 7.7658,
+    "geonameId": 8638389
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Bende",
+    "latitude": 5.64971,
+    "longitude": 7.58999,
+    "geonameId": 8638388
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Ikwuano",
+    "latitude": 5.43333,
+    "longitude": 7.56667,
+    "geonameId": 7701376
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Isiala Ngwa North Local Government Area",
+    "latitude": 5.40305,
+    "longitude": 7.41986,
+    "geonameId": 9485480
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Isiala Ngwa South Local Government Area",
+    "latitude": 5.32707,
+    "longitude": 7.39233,
+    "geonameId": 9485481
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Isiala-Ngwa North",
+    "latitude": 5.26783,
+    "longitude": 7.39057,
+    "geonameId": 7932087
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Isiala-Ngwa South",
+    "latitude": 5.36241,
+    "longitude": 7.39998,
+    "geonameId": 7730382
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Isuikwuato",
+    "latitude": 5.76185,
+    "longitude": 7.46446,
+    "geonameId": 7873936
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Obi Nwga",
+    "latitude": 5.12713,
+    "longitude": 7.45578,
+    "geonameId": 7932088
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Ohafia",
+    "latitude": 5.65835,
+    "longitude": 7.76939,
+    "geonameId": 7729963
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Osisioma Ngwa",
+    "latitude": 5.19934,
+    "longitude": 7.33067,
+    "geonameId": 8638391
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Ugwunagbo",
+    "latitude": 5.00628,
+    "longitude": 7.33943,
+    "geonameId": 7730384
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Ukwa East",
+    "latitude": 4.9,
+    "longitude": 7.36667,
+    "geonameId": 7701380
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Ukwa West",
+    "latitude": 4.95401,
+    "longitude": 7.23927,
+    "geonameId": 7730386
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Umu-Nneochi",
+    "latitude": 5.93998,
+    "longitude": 7.41034,
+    "geonameId": 7932084
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Umuahia North",
+    "latitude": 5.558,
+    "longitude": 7.46869,
+    "geonameId": 7932085
+  },
+  {
+    "subdivisionCode": "NG-AB",
+    "name": "Umuahia South",
+    "latitude": 5.46234,
+    "longitude": 7.43997,
+    "geonameId": 7730388
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Demsa",
+    "latitude": 9.35639,
+    "longitude": 12.07802,
+    "geonameId": 8659809
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Fufore",
+    "latitude": 9.20243,
+    "longitude": 12.79358,
+    "geonameId": 7729966
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Ganye",
+    "latitude": 8.36758,
+    "longitude": 11.94566,
+    "geonameId": 8659815
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Girei",
+    "latitude": 9.42646,
+    "longitude": 12.48094,
+    "geonameId": 8659810
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Gombi",
+    "latitude": 10.18948,
+    "longitude": 12.52765,
+    "geonameId": 8659803
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Guyuk",
+    "latitude": 9.82348,
+    "longitude": 11.92048,
+    "geonameId": 8659806
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Hong",
+    "latitude": 10.31016,
+    "longitude": 12.92473,
+    "geonameId": 8659801
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Jada",
+    "latitude": 8.68875,
+    "longitude": 12.31743,
+    "geonameId": 8659814
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Larmurde",
+    "latitude": 9.5705,
+    "longitude": 11.71792,
+    "geonameId": 8659807
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Madagali",
+    "latitude": 10.85219,
+    "longitude": 13.54889,
+    "geonameId": 7729973
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Maiha",
+    "latitude": 9.86975,
+    "longitude": 13.2048,
+    "geonameId": 8659802
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Mayo-Belwa",
+    "latitude": 8.97099,
+    "longitude": 11.9768,
+    "geonameId": 8659813
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Michika",
+    "latitude": 10.58072,
+    "longitude": 13.39772,
+    "geonameId": 8659798
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Mubi North",
+    "latitude": 10.3498,
+    "longitude": 13.40646,
+    "geonameId": 8659799
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Mubi South",
+    "latitude": 10.1874,
+    "longitude": 13.39576,
+    "geonameId": 8659800
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Numan",
+    "latitude": 9.45371,
+    "longitude": 11.83665,
+    "geonameId": 8659808
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Shelleng",
+    "latitude": 9.94811,
+    "longitude": 12.12668,
+    "geonameId": 8659805
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Song",
+    "latitude": 9.85468,
+    "longitude": 12.62692,
+    "geonameId": 8659804
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Teungo",
+    "latitude": 7.9958,
+    "longitude": 11.84249,
+    "geonameId": 8659816
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Yola North",
+    "latitude": 9.26628,
+    "longitude": 12.25113,
+    "geonameId": 8659811
+  },
+  {
+    "subdivisionCode": "NG-AD",
+    "name": "Yola South",
+    "latitude": 9.25286,
+    "longitude": 12.43618,
+    "geonameId": 8659812
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Abak",
+    "latitude": 5.02095,
+    "longitude": 7.78738,
+    "geonameId": 8638458
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Eastern Obolo",
+    "latitude": 4.53389,
+    "longitude": 7.76694,
+    "geonameId": 7730390
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Eket",
+    "latitude": 4.63664,
+    "longitude": 7.95365,
+    "geonameId": 8638472
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Esit Eket",
+    "latitude": 4.63086,
+    "longitude": 8.07058,
+    "geonameId": 7701381
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Essien Udim",
+    "latitude": 5.10684,
+    "longitude": 7.64533,
+    "geonameId": 8638452
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Etim Ekpo",
+    "latitude": 4.978,
+    "longitude": 7.59247,
+    "geonameId": 8638454
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Etinan",
+    "latitude": 4.81943,
+    "longitude": 7.84464,
+    "geonameId": 8638463
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ibeno",
+    "latitude": 4.56506,
+    "longitude": 8.07258,
+    "geonameId": 8638468
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ibesikpo Asutan",
+    "latitude": 4.92735,
+    "longitude": 7.95806,
+    "geonameId": 8638457
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ibiono Ibom",
+    "latitude": 5.20704,
+    "longitude": 7.89309,
+    "geonameId": 8638450
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ika",
+    "latitude": 5.00553,
+    "longitude": 7.53411,
+    "geonameId": 8638453
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ikono",
+    "latitude": 5.21035,
+    "longitude": 7.79398,
+    "geonameId": 8638448
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ikot Abasi",
+    "latitude": 4.60581,
+    "longitude": 7.6244,
+    "geonameId": 8638465
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ikot Ekpene",
+    "latitude": 5.19383,
+    "longitude": 7.70369,
+    "geonameId": 8638449
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ini",
+    "latitude": 5.40415,
+    "longitude": 7.74884,
+    "geonameId": 8638394
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Itu",
+    "latitude": 5.14318,
+    "longitude": 7.97788,
+    "geonameId": 8638451
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Mbo",
+    "latitude": 4.64325,
+    "longitude": 8.25537,
+    "geonameId": 8638469
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Mkpat Enin",
+    "latitude": 4.73361,
+    "longitude": 7.74861,
+    "geonameId": 7701382
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Nsit Atai",
+    "latitude": 4.8177,
+    "longitude": 8.02593,
+    "geonameId": 7730394
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Nsit Ibom",
+    "latitude": 4.90092,
+    "longitude": 7.89309,
+    "geonameId": 8638460
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Nsit Ubium",
+    "latitude": 4.74274,
+    "longitude": 7.94876,
+    "geonameId": 7730396
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Obot Akara",
+    "latitude": 5.24669,
+    "longitude": 7.60458,
+    "geonameId": 8638447
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Okobo",
+    "latitude": 4.82714,
+    "longitude": 8.13204,
+    "geonameId": 8638478
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Onna",
+    "latitude": 4.61597,
+    "longitude": 7.84869,
+    "geonameId": 7730397
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Oron",
+    "latitude": 4.80291,
+    "longitude": 8.23005,
+    "geonameId": 8638479
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Oruk Anam",
+    "latitude": 4.9,
+    "longitude": 7.71667,
+    "geonameId": 7701383
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Udung Uko",
+    "latitude": 4.75226,
+    "longitude": 8.26529,
+    "geonameId": 8638474
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Ukanafun",
+    "latitude": 4.89651,
+    "longitude": 7.59687,
+    "geonameId": 8638459
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Uruan",
+    "latitude": 5.01104,
+    "longitude": 8.06597,
+    "geonameId": 8638456
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Urue Offong/Oruko",
+    "latitude": 4.71702,
+    "longitude": 8.16948,
+    "geonameId": 8638475
+  },
+  {
+    "subdivisionCode": "NG-AK",
+    "name": "Uyo",
+    "latitude": 5.01874,
+    "longitude": 7.903,
+    "geonameId": 8638455
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Aguata",
+    "latitude": 5.99081,
+    "longitude": 7.08124,
+    "geonameId": 8638035
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Anambra East",
+    "latitude": 6.26667,
+    "longitude": 6.81667,
+    "geonameId": 7701409
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Anambra West",
+    "latitude": 6.35931,
+    "longitude": 6.74968,
+    "geonameId": 7701530
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Anaocha",
+    "latitude": 6.06824,
+    "longitude": 6.9963,
+    "geonameId": 7701411
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Awka North",
+    "latitude": 6.33333,
+    "longitude": 7,
+    "geonameId": 7701412
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Awka South",
+    "latitude": 6.20694,
+    "longitude": 7.06778,
+    "geonameId": 7701413
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Ayamelum",
+    "latitude": 6.55355,
+    "longitude": 6.98694,
+    "geonameId": 8638032
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Dunukofia",
+    "latitude": 6.2738,
+    "longitude": 6.978,
+    "geonameId": 7932064
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Ekwusigo",
+    "latitude": 5.98067,
+    "longitude": 6.83992,
+    "geonameId": 8638042
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Idemili North",
+    "latitude": 6.1285,
+    "longitude": 6.93342,
+    "geonameId": 7701531
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Idemili South",
+    "latitude": 6.04769,
+    "longitude": 6.94992,
+    "geonameId": 7701532
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Ihiala",
+    "latitude": 5.84683,
+    "longitude": 6.85918,
+    "geonameId": 8638036
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Njikoka",
+    "latitude": 6.1842,
+    "longitude": 6.97655,
+    "geonameId": 7701533
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Nnewi North",
+    "latitude": 5.99994,
+    "longitude": 6.90177,
+    "geonameId": 8638038
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Nnewi South",
+    "latitude": 5.93321,
+    "longitude": 6.92306,
+    "geonameId": 7701534
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Ogbaru",
+    "latitude": 6.01577,
+    "longitude": 6.74459,
+    "geonameId": 7701535
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Onitsha North",
+    "latitude": 6.16081,
+    "longitude": 6.79968,
+    "geonameId": 7873887
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Onitsha South",
+    "latitude": 6.1267,
+    "longitude": 6.77736,
+    "geonameId": 8638046
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Orumba North",
+    "latitude": 6.06667,
+    "longitude": 7.08333,
+    "geonameId": 7701536
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Orumba South",
+    "latitude": 5.96667,
+    "longitude": 7.21667,
+    "geonameId": 7701537
+  },
+  {
+    "subdivisionCode": "NG-AN",
+    "name": "Oyi",
+    "latitude": 6.1767,
+    "longitude": 6.86187,
+    "geonameId": 7701538
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Alkaleri",
+    "latitude": 9.88979,
+    "longitude": 10.48004,
+    "geonameId": 8634313
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Bauchi",
+    "latitude": 10.31583,
+    "longitude": 9.84417,
+    "geonameId": 7729984
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Bogoro",
+    "latitude": 9.65,
+    "longitude": 9.61667,
+    "geonameId": 7729988
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Damban",
+    "latitude": 11.62592,
+    "longitude": 10.78622,
+    "geonameId": 8634291
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Darazo",
+    "latitude": 11.16762,
+    "longitude": 10.65399,
+    "geonameId": 7729992
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Dass",
+    "latitude": 10.01852,
+    "longitude": 9.47803,
+    "geonameId": 8634267
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Gamawa",
+    "latitude": 12.073,
+    "longitude": 10.58616,
+    "geonameId": 8634305
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Ganjuwa",
+    "latitude": 10.74916,
+    "longitude": 9.99991,
+    "geonameId": 8634288
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Giade",
+    "latitude": 11.40646,
+    "longitude": 10.28336,
+    "geonameId": 8634289
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Itas/Gadau",
+    "latitude": 11.89382,
+    "longitude": 10.04862,
+    "geonameId": 8634303
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Jama'Are",
+    "latitude": 11.7216,
+    "longitude": 9.91293,
+    "geonameId": 8634293
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Katagum",
+    "latitude": 11.7042,
+    "longitude": 10.32696,
+    "geonameId": 8634300
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Kirfi",
+    "latitude": 10.39427,
+    "longitude": 10.53223,
+    "geonameId": 8634310
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Misau",
+    "latitude": 11.3163,
+    "longitude": 10.4703,
+    "geonameId": 7729993
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Ningi",
+    "latitude": 11.06228,
+    "longitude": 9.20491,
+    "geonameId": 8634264
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Shira",
+    "latitude": 11.50415,
+    "longitude": 10.01731,
+    "geonameId": 8634290
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Tafawa-Balewa",
+    "latitude": 9.82542,
+    "longitude": 9.5824,
+    "geonameId": 8634314
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Toro",
+    "latitude": 10.44646,
+    "longitude": 9.22056,
+    "geonameId": 8634266
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Warji",
+    "latitude": 11.15796,
+    "longitude": 9.73897,
+    "geonameId": 8634265
+  },
+  {
+    "subdivisionCode": "NG-BA",
+    "name": "Zaki",
+    "latitude": 12.29919,
+    "longitude": 10.30889,
+    "geonameId": 8634304
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Ado",
+    "latitude": 6.79934,
+    "longitude": 8.00541,
+    "geonameId": 8659760
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Agatu",
+    "latitude": 7.9061,
+    "longitude": 7.85487,
+    "geonameId": 7730398
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Apa",
+    "latitude": 7.62962,
+    "longitude": 7.87107,
+    "geonameId": 8659758
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Bukuru",
+    "latitude": 7.46667,
+    "longitude": 9.2,
+    "geonameId": 7729994
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Buruku Local Government Area",
+    "latitude": 7.36534,
+    "longitude": 9.26074,
+    "geonameId": 9485483
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Gboko",
+    "latitude": 7.31616,
+    "longitude": 8.90167,
+    "geonameId": 7729995
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Guma",
+    "latitude": 7.96667,
+    "longitude": 8.76667,
+    "geonameId": 7729904
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Gwer East",
+    "latitude": 7.3,
+    "longitude": 8.48333,
+    "geonameId": 7729905
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Gwer West",
+    "latitude": 7.63211,
+    "longitude": 8.21656,
+    "geonameId": 7730399
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Katsina-Ala",
+    "latitude": 7.2896,
+    "longitude": 9.5533,
+    "geonameId": 7932511
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Konshisha",
+    "latitude": 7.02993,
+    "longitude": 8.66037,
+    "geonameId": 7730400
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Kwande",
+    "latitude": 6.80099,
+    "longitude": 9.47021,
+    "geonameId": 7730000
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Logo",
+    "latitude": 7.68922,
+    "longitude": 9.25049,
+    "geonameId": 7729906
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Makurdi Local Government Area",
+    "latitude": 7.73753,
+    "longitude": 8.52296,
+    "geonameId": 9485482
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Markurdi",
+    "latitude": 7.7042,
+    "longitude": 8.53588,
+    "geonameId": 7932059
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Obi",
+    "latitude": 7.02177,
+    "longitude": 8.29392,
+    "geonameId": 8659761
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Ogbadibo",
+    "latitude": 7.08921,
+    "longitude": 7.64989,
+    "geonameId": 7729907
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Ohimini",
+    "latitude": 7.20744,
+    "longitude": 7.94989,
+    "geonameId": 7932061
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Oju",
+    "latitude": 6.8588,
+    "longitude": 8.38201,
+    "geonameId": 8659762
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Okpokwu",
+    "latitude": 7.01094,
+    "longitude": 7.85102,
+    "geonameId": 7932062
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Oturkpo",
+    "latitude": 7.30736,
+    "longitude": 8.07494,
+    "geonameId": 7932060
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Tarka",
+    "latitude": 7.62081,
+    "longitude": 8.88194,
+    "geonameId": 8659759
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Ukum",
+    "latitude": 7.64393,
+    "longitude": 9.56356,
+    "geonameId": 8659763
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Ushongo",
+    "latitude": 7.04411,
+    "longitude": 9.08871,
+    "geonameId": 7730401
+  },
+  {
+    "subdivisionCode": "NG-BE",
+    "name": "Vandeikya",
+    "latitude": 6.82814,
+    "longitude": 9.05904,
+    "geonameId": 7729908
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Abadam",
+    "latitude": 13.43162,
+    "longitude": 13.31319,
+    "geonameId": 8659822
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Askira-Uba",
+    "latitude": 10.63582,
+    "longitude": 12.8782,
+    "geonameId": 8659842
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Bama",
+    "latitude": 11.52059,
+    "longitude": 14.09661,
+    "geonameId": 8659838
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Bayo",
+    "latitude": 10.42254,
+    "longitude": 11.70624,
+    "geonameId": 8659845
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Biu",
+    "latitude": 10.81742,
+    "longitude": 12.08845,
+    "geonameId": 8659843
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Chibok",
+    "latitude": 10.83642,
+    "longitude": 12.7705,
+    "geonameId": 8659841
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Damboa",
+    "latitude": 11.09826,
+    "longitude": 12.76417,
+    "geonameId": 8659840
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Dikwa",
+    "latitude": 11.90069,
+    "longitude": 14.02693,
+    "geonameId": 8659834
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Gubio",
+    "latitude": 12.67777,
+    "longitude": 12.75361,
+    "geonameId": 8659826
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Guzamala",
+    "latitude": 12.91849,
+    "longitude": 13.21395,
+    "geonameId": 8659825
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Gwoza",
+    "latitude": 11.17639,
+    "longitude": 13.57926,
+    "geonameId": 8659839
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Hawul",
+    "latitude": 10.4331,
+    "longitude": 12.24682,
+    "geonameId": 8659844
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Jere",
+    "latitude": 11.89912,
+    "longitude": 13.29155,
+    "geonameId": 8659835
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Kaga",
+    "latitude": 11.64518,
+    "longitude": 12.45165,
+    "geonameId": 8659837
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Kala-Balge",
+    "latitude": 12.04639,
+    "longitude": 14.48093,
+    "geonameId": 8659832
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Konduga",
+    "latitude": 11.58605,
+    "longitude": 13.00278,
+    "geonameId": 8659836
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Kukawa",
+    "latitude": 13.13073,
+    "longitude": 13.73811,
+    "geonameId": 8659824
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Kwaya Kusar",
+    "latitude": 10.44317,
+    "longitude": 11.99089,
+    "geonameId": 8659847
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Mafa",
+    "latitude": 12.00204,
+    "longitude": 13.53703,
+    "geonameId": 8659833
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Magumeri",
+    "latitude": 12.17309,
+    "longitude": 12.63114,
+    "geonameId": 8659829
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Maiduguri",
+    "latitude": 11.83537,
+    "longitude": 13.15166,
+    "geonameId": 8659860
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Marte",
+    "latitude": 12.40959,
+    "longitude": 13.87278,
+    "geonameId": 8659830
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Mobbar",
+    "latitude": 13.09165,
+    "longitude": 12.6966,
+    "geonameId": 8659823
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Monguno",
+    "latitude": 12.57852,
+    "longitude": 13.61727,
+    "geonameId": 8659828
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Ngala",
+    "latitude": 12.21532,
+    "longitude": 14.18319,
+    "geonameId": 8659831
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Nganzai",
+    "latitude": 12.50884,
+    "longitude": 13.10414,
+    "geonameId": 8659827
+  },
+  {
+    "subdivisionCode": "NG-BO",
+    "name": "Shani",
+    "latitude": 10.18393,
+    "longitude": 11.96386,
+    "geonameId": 8659846
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Brass",
+    "latitude": 4.36648,
+    "longitude": 6.45462,
+    "geonameId": 8638097
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Ekeremor",
+    "latitude": 4.92212,
+    "longitude": 5.71647,
+    "geonameId": 8638070
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Kolokuma/Opokuma",
+    "latitude": 5.09855,
+    "longitude": 6.264,
+    "geonameId": 8638091
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Nembe",
+    "latitude": 4.52466,
+    "longitude": 6.29442,
+    "geonameId": 8638095
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Ogbia",
+    "latitude": 4.77409,
+    "longitude": 6.32686,
+    "geonameId": 8638092
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Sagbama",
+    "latitude": 5.14722,
+    "longitude": 6.21127,
+    "geonameId": 8638073
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Southern Ijaw",
+    "latitude": 4.67675,
+    "longitude": 5.94156,
+    "geonameId": 8638072
+  },
+  {
+    "subdivisionCode": "NG-BY",
+    "name": "Yenegoa",
+    "latitude": 5.03163,
+    "longitude": 6.35931,
+    "geonameId": 8638087
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Abi",
+    "latitude": 5.90661,
+    "longitude": 8.03799,
+    "geonameId": 7932502
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Akamkpa",
+    "latitude": 5.42728,
+    "longitude": 8.51855,
+    "geonameId": 8638548
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Akpabuyo",
+    "latitude": 4.90092,
+    "longitude": 8.48111,
+    "geonameId": 8638552
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Bakassi",
+    "latitude": 4.81714,
+    "longitude": 8.60212,
+    "geonameId": 9172954
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Bekwarra",
+    "latitude": 6.69583,
+    "longitude": 8.91057,
+    "geonameId": 8638542
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Biase",
+    "latitude": 5.55942,
+    "longitude": 8.07809,
+    "geonameId": 8638547
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Boki",
+    "latitude": 6.25,
+    "longitude": 9.03333,
+    "geonameId": 7730003
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Calabar Municipal",
+    "latitude": 4.99088,
+    "longitude": 8.30343,
+    "geonameId": 8638550
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Calabar South",
+    "latitude": 4.86413,
+    "longitude": 8.33635,
+    "geonameId": 8638551
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Etung",
+    "latitude": 5.85894,
+    "longitude": 8.79164,
+    "geonameId": 8638545
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Ikom",
+    "latitude": 6.08333,
+    "longitude": 8.61667,
+    "geonameId": 7932499
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Obanliku",
+    "latitude": 6.53726,
+    "longitude": 9.30699,
+    "geonameId": 8638544
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Obubra",
+    "latitude": 5.9429,
+    "longitude": 8.37883,
+    "geonameId": 7932501
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Obudu",
+    "latitude": 6.5433,
+    "longitude": 9.04543,
+    "geonameId": 7932505
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Odukpani",
+    "latitude": 5.18502,
+    "longitude": 8.13314,
+    "geonameId": 8638549
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Ogoja",
+    "latitude": 6.59671,
+    "longitude": 8.80258,
+    "geonameId": 7932500
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Yakurr",
+    "latitude": 5.80608,
+    "longitude": 8.17499,
+    "geonameId": 8638546
+  },
+  {
+    "subdivisionCode": "NG-CR",
+    "name": "Yala",
+    "latitude": 6.65398,
+    "longitude": 8.54939,
+    "geonameId": 8638513
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Aniocha North",
+    "latitude": 6.35447,
+    "longitude": 6.48737,
+    "geonameId": 7873883
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Aniocha South",
+    "latitude": 6.12829,
+    "longitude": 6.48334,
+    "geonameId": 7729915
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Bomadi",
+    "latitude": 5.16914,
+    "longitude": 5.90424,
+    "geonameId": 8638006
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Burutu",
+    "latitude": 5.21173,
+    "longitude": 5.60285,
+    "geonameId": 8638005
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ethiope East",
+    "latitude": 5.68799,
+    "longitude": 5.98414,
+    "geonameId": 7729918
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ethiope West",
+    "latitude": 5.91996,
+    "longitude": 5.72939,
+    "geonameId": 7729917
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ika North East",
+    "latitude": 6.22865,
+    "longitude": 6.28963,
+    "geonameId": 7729919
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ika South",
+    "latitude": 6.17084,
+    "longitude": 6.12881,
+    "geonameId": 7729921
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Isoko North",
+    "latitude": 5.52493,
+    "longitude": 6.23414,
+    "geonameId": 7729922
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Isoko South",
+    "latitude": 5.38209,
+    "longitude": 6.21417,
+    "geonameId": 7729923
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ndokwa East",
+    "latitude": 5.67029,
+    "longitude": 6.50771,
+    "geonameId": 7729925
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ndokwa West",
+    "latitude": 5.77323,
+    "longitude": 6.39223,
+    "geonameId": 7729927
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Okpe",
+    "latitude": 5.68625,
+    "longitude": 5.78333,
+    "geonameId": 8637984
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Oshimili North",
+    "latitude": 6.32273,
+    "longitude": 6.64445,
+    "geonameId": 7729931
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Oshimili South",
+    "latitude": 6.09213,
+    "longitude": 6.68172,
+    "geonameId": 7729934
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Patani",
+    "latitude": 5.17928,
+    "longitude": 6.09765,
+    "geonameId": 8638007
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Sapele",
+    "latitude": 5.82618,
+    "longitude": 5.65354,
+    "geonameId": 8637981
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Udu",
+    "latitude": 5.47222,
+    "longitude": 5.82203,
+    "geonameId": 7729936
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ughelli North",
+    "latitude": 5.51122,
+    "longitude": 6.04821,
+    "geonameId": 7729938
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ughelli South",
+    "latitude": 5.3435,
+    "longitude": 5.95108,
+    "geonameId": 7729939
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Ukwuani",
+    "latitude": 5.84481,
+    "longitude": 6.23741,
+    "geonameId": 7729940
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Uvwie",
+    "latitude": 5.57157,
+    "longitude": 5.77602,
+    "geonameId": 7729945
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Warri North",
+    "latitude": 5.88243,
+    "longitude": 5.27687,
+    "geonameId": 7729942
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Warri South",
+    "latitude": 5.61326,
+    "longitude": 5.61063,
+    "geonameId": 7729943
+  },
+  {
+    "subdivisionCode": "NG-DE",
+    "name": "Warri South-West",
+    "latitude": 5.49686,
+    "longitude": 5.37418,
+    "geonameId": 7729946
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Abakaliki",
+    "latitude": 6.25646,
+    "longitude": 8.21133,
+    "geonameId": 8659714
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Afikpo North",
+    "latitude": 5.89312,
+    "longitude": 7.93735,
+    "geonameId": 7730004
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Afikpo South",
+    "latitude": 5.8493,
+    "longitude": 7.7987,
+    "geonameId": 8643695
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ebonyi",
+    "latitude": 6.52184,
+    "longitude": 8.12984,
+    "geonameId": 8659712
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ezza North",
+    "latitude": 6.27078,
+    "longitude": 7.97127,
+    "geonameId": 8659713
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ezza South",
+    "latitude": 6.11661,
+    "longitude": 8.001,
+    "geonameId": 8659716
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ikwo",
+    "latitude": 6.05316,
+    "longitude": 8.16284,
+    "geonameId": 7730005
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ishielu",
+    "latitude": 6.42714,
+    "longitude": 7.83583,
+    "geonameId": 8659710
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ivo",
+    "latitude": 5.88426,
+    "longitude": 7.6233,
+    "geonameId": 8659718
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Izzi",
+    "latitude": 6.48453,
+    "longitude": 8.29468,
+    "geonameId": 7730006
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ohaozara",
+    "latitude": 6.0109,
+    "longitude": 7.77747,
+    "geonameId": 8659717
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Ohaukwu",
+    "latitude": 6.53285,
+    "longitude": 8.02303,
+    "geonameId": 8659711
+  },
+  {
+    "subdivisionCode": "NG-EB",
+    "name": "Onicha",
+    "latitude": 6.09899,
+    "longitude": 7.84133,
+    "geonameId": 8659715
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Akoko-Edo",
+    "latitude": 7.34506,
+    "longitude": 6.11489,
+    "geonameId": 8636772
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Egor",
+    "latitude": 6.35748,
+    "longitude": 5.57547,
+    "geonameId": 8636763
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Esan Central",
+    "latitude": 6.70969,
+    "longitude": 6.19313,
+    "geonameId": 8636767
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Esan North-East",
+    "latitude": 6.75495,
+    "longitude": 6.39676,
+    "geonameId": 8636768
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Esan South-East",
+    "latitude": 6.58663,
+    "longitude": 6.47585,
+    "geonameId": 8636769
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Esan West",
+    "latitude": 6.66166,
+    "longitude": 6.12908,
+    "geonameId": 8636766
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Etsako Central",
+    "latitude": 6.97193,
+    "longitude": 6.51235,
+    "geonameId": 8636775
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Etsako East",
+    "latitude": 7.20919,
+    "longitude": 6.49613,
+    "geonameId": 8636773
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Etsako West",
+    "latitude": 6.99829,
+    "longitude": 6.30145,
+    "geonameId": 8636774
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Iguegben",
+    "latitude": 6.52782,
+    "longitude": 6.24264,
+    "geonameId": 8636765
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Ikpoba-Okha",
+    "latitude": 6.16445,
+    "longitude": 5.62284,
+    "geonameId": 7932077
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Oredo",
+    "latitude": 6.23581,
+    "longitude": 5.55114,
+    "geonameId": 8636764
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Orhionmwon",
+    "latitude": 6.25354,
+    "longitude": 5.98405,
+    "geonameId": 7873880
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Ovia North-East",
+    "latitude": 6.64465,
+    "longitude": 5.57989,
+    "geonameId": 7873878
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Ovia South-West",
+    "latitude": 6.396,
+    "longitude": 5.272,
+    "geonameId": 7873877
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Owan East",
+    "latitude": 7.03162,
+    "longitude": 6.07942,
+    "geonameId": 8636771
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Owan West",
+    "latitude": 6.92934,
+    "longitude": 5.89385,
+    "geonameId": 8636770
+  },
+  {
+    "subdivisionCode": "NG-ED",
+    "name": "Uhunmwonde",
+    "latitude": 6.49222,
+    "longitude": 5.88452,
+    "geonameId": 7932071
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ado-Ekiti",
+    "latitude": 7.61261,
+    "longitude": 5.27384,
+    "geonameId": 8636740
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Efon",
+    "latitude": 7.69576,
+    "longitude": 4.93721,
+    "geonameId": 8636730
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ekiti East",
+    "latitude": 7.7353,
+    "longitude": 5.66928,
+    "geonameId": 8636738
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ekiti South-West",
+    "latitude": 7.51325,
+    "longitude": 5.05179,
+    "geonameId": 8636745
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ekiti West",
+    "latitude": 7.68663,
+    "longitude": 5.02847,
+    "geonameId": 8636731
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Emure",
+    "latitude": 7.43213,
+    "longitude": 5.51617,
+    "geonameId": 8636742
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Gbonyin",
+    "latitude": 7.60653,
+    "longitude": 5.49894,
+    "geonameId": 8636741
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ido-Osi",
+    "latitude": 7.86204,
+    "longitude": 5.18867,
+    "geonameId": 8636734
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ijero",
+    "latitude": 7.84582,
+    "longitude": 5.05686,
+    "geonameId": 8636732
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ikere",
+    "latitude": 7.50209,
+    "longitude": 5.21807,
+    "geonameId": 8636744
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ikole",
+    "latitude": 7.89347,
+    "longitude": 5.5111,
+    "geonameId": 8636737
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ilejemeje",
+    "latitude": 7.95837,
+    "longitude": 5.23734,
+    "geonameId": 8636735
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Irepodun/Ifelodun",
+    "latitude": 7.71603,
+    "longitude": 5.22923,
+    "geonameId": 8636739
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Ise/Orun",
+    "latitude": 7.44531,
+    "longitude": 5.3945,
+    "geonameId": 8636743
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Moba",
+    "latitude": 8.00095,
+    "longitude": 5.13189,
+    "geonameId": 8636733
+  },
+  {
+    "subdivisionCode": "NG-EK",
+    "name": "Oye",
+    "latitude": 7.88942,
+    "longitude": 5.34482,
+    "geonameId": 8636736
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Aninri",
+    "latitude": 6.06155,
+    "longitude": 7.59137,
+    "geonameId": 8659742
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Awgu",
+    "latitude": 6.14311,
+    "longitude": 7.43658,
+    "geonameId": 7873937
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Enugu East",
+    "latitude": 6.53333,
+    "longitude": 7.53333,
+    "geonameId": 7730007
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Enugu North",
+    "latitude": 6.44476,
+    "longitude": 7.53521,
+    "geonameId": 8659740
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Enugu South",
+    "latitude": 6.39173,
+    "longitude": 7.51096,
+    "geonameId": 7873926
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Ezeagu",
+    "latitude": 6.41062,
+    "longitude": 7.21477,
+    "geonameId": 8659741
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Igbo-Etiti",
+    "latitude": 6.68151,
+    "longitude": 7.41959,
+    "geonameId": 8659739
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Igbo-Eze-North",
+    "latitude": 6.98333,
+    "longitude": 7.45,
+    "geonameId": 7730008
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Igbo-Eze-South",
+    "latitude": 6.93368,
+    "longitude": 7.36673,
+    "geonameId": 8659737
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Isi-Uzo",
+    "latitude": 6.73066,
+    "longitude": 7.69294,
+    "geonameId": 7932063
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Nkanu East",
+    "latitude": 6.31519,
+    "longitude": 7.62422,
+    "geonameId": 7873938
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Nkanu West",
+    "latitude": 6.31098,
+    "longitude": 7.50902,
+    "geonameId": 7932082
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Nsukka",
+    "latitude": 6.85329,
+    "longitude": 7.34801,
+    "geonameId": 8659738
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Oji-River",
+    "latitude": 6.17032,
+    "longitude": 7.27723,
+    "geonameId": 7873925
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Udenu",
+    "latitude": 6.87201,
+    "longitude": 7.56714,
+    "geonameId": 8659719
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Udi",
+    "latitude": 6.51181,
+    "longitude": 7.35535,
+    "geonameId": 7730010
+  },
+  {
+    "subdivisionCode": "NG-EN",
+    "name": "Uzo-Uwani",
+    "latitude": 6.74135,
+    "longitude": 7.13794,
+    "geonameId": 7932491
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Abaji",
+    "latitude": 8.89212,
+    "longitude": 6.81816,
+    "geonameId": 8634966
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Bwari",
+    "latitude": 9.218,
+    "longitude": 7.408,
+    "geonameId": 7871247
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Gwagwalada",
+    "latitude": 9.07639,
+    "longitude": 6.9854,
+    "geonameId": 8634962
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Kuje",
+    "latitude": 8.65901,
+    "longitude": 7.27046,
+    "geonameId": 8634971
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Kwali",
+    "latitude": 8.73555,
+    "longitude": 6.96777,
+    "geonameId": 8634970
+  },
+  {
+    "subdivisionCode": "NG-FC",
+    "name": "Municipal Area Council",
+    "latitude": 8.99997,
+    "longitude": 7.37831,
+    "geonameId": 8635054
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Akko",
+    "latitude": 10.09994,
+    "longitude": 11.04833,
+    "geonameId": 8659791
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Balanga",
+    "latitude": 9.8096,
+    "longitude": 11.78623,
+    "geonameId": 8659789
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Billiri",
+    "latitude": 9.81575,
+    "longitude": 11.12424,
+    "geonameId": 8659788
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Dukku",
+    "latitude": 10.80261,
+    "longitude": 10.82838,
+    "geonameId": 8659795
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Funakaye",
+    "latitude": 10.74227,
+    "longitude": 11.40843,
+    "geonameId": 8659796
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Gombe",
+    "latitude": 10.28263,
+    "longitude": 11.16674,
+    "geonameId": 8659793
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Kaltungo",
+    "latitude": 9.82354,
+    "longitude": 11.42205,
+    "geonameId": 8659790
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Kwami",
+    "latitude": 10.49313,
+    "longitude": 11.20989,
+    "geonameId": 8659794
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Nafada",
+    "latitude": 11.09069,
+    "longitude": 11.21573,
+    "geonameId": 8659797
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Shomgom",
+    "latitude": 9.67366,
+    "longitude": 11.2566,
+    "geonameId": 8659787
+  },
+  {
+    "subdivisionCode": "NG-GO",
+    "name": "Yamaltu/Deba",
+    "latitude": 10.23814,
+    "longitude": 11.44152,
+    "geonameId": 8659792
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Aboh-Mbaise",
+    "latitude": 5.42549,
+    "longitude": 7.2518,
+    "geonameId": 7729947
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ahiazu-Mbaise",
+    "latitude": 5.54639,
+    "longitude": 7.27135,
+    "geonameId": 7729948
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ehime -Mbano",
+    "latitude": 5.66491,
+    "longitude": 7.30304,
+    "geonameId": 7729949
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ezinihitte",
+    "latitude": 5.47876,
+    "longitude": 7.32626,
+    "geonameId": 8638291
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ideato North",
+    "latitude": 5.88537,
+    "longitude": 7.13136,
+    "geonameId": 8638293
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ideato South",
+    "latitude": 5.80608,
+    "longitude": 7.13906,
+    "geonameId": 8638294
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ihitte/Uboma",
+    "latitude": 5.62182,
+    "longitude": 7.36525,
+    "geonameId": 7729951
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ikeduru",
+    "latitude": 5.56795,
+    "longitude": 7.15338,
+    "geonameId": 8638290
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Isiala Mbano",
+    "latitude": 5.66767,
+    "longitude": 7.20338,
+    "geonameId": 7729952
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Isu",
+    "latitude": 5.68826,
+    "longitude": 7.05648,
+    "geonameId": 8638327
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Mbaitoli Local Government Area",
+    "latitude": 5.58998,
+    "longitude": 7.02124,
+    "geonameId": 9485478
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Mbatoli",
+    "latitude": 5.58953,
+    "longitude": 7.03938,
+    "geonameId": 7729953
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ngor-Okpala",
+    "latitude": 5.32019,
+    "longitude": 7.15888,
+    "geonameId": 8638163
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Njaba",
+    "latitude": 5.70587,
+    "longitude": 7.00821,
+    "geonameId": 7729955
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Nkwerre",
+    "latitude": 5.75322,
+    "longitude": 7.10603,
+    "geonameId": 8638328
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Nwangele",
+    "latitude": 5.71028,
+    "longitude": 7.12585,
+    "geonameId": 8638329
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Obowo",
+    "latitude": 5.54927,
+    "longitude": 7.3601,
+    "geonameId": 7729956
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Oguta",
+    "latitude": 5.66926,
+    "longitude": 6.7999,
+    "geonameId": 8638162
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Ohaji/Egbema",
+    "latitude": 5.40237,
+    "longitude": 6.82451,
+    "geonameId": 7729957
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Okigwe",
+    "latitude": 5.81088,
+    "longitude": 7.32559,
+    "geonameId": 7729958
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Orlu",
+    "latitude": 5.80718,
+    "longitude": 7.03886,
+    "geonameId": 8638292
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Orsu",
+    "latitude": 5.86149,
+    "longitude": 6.99759,
+    "geonameId": 7729959
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Oru East",
+    "latitude": 5.70557,
+    "longitude": 6.96015,
+    "geonameId": 7729960
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Oru West",
+    "latitude": 5.74224,
+    "longitude": 6.91093,
+    "geonameId": 7729961
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Owerri Municipal",
+    "latitude": 5.47656,
+    "longitude": 7.01683,
+    "geonameId": 8638164
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Owerri North",
+    "latitude": 5.45674,
+    "longitude": 7.10273,
+    "geonameId": 8638331
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Owerri West",
+    "latitude": 5.43226,
+    "longitude": 6.98041,
+    "geonameId": 7729962
+  },
+  {
+    "subdivisionCode": "NG-IM",
+    "name": "Unuimo",
+    "latitude": 5.77363,
+    "longitude": 7.2411,
+    "geonameId": 7729964
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Auyo",
+    "latitude": 12.37743,
+    "longitude": 9.98773,
+    "geonameId": 8634255
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Babura",
+    "latitude": 12.61402,
+    "longitude": 8.85872,
+    "geonameId": 8634241
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Biriniwa",
+    "latitude": 12.83321,
+    "longitude": 10.07471,
+    "geonameId": 8634259
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Birnin Kudu",
+    "latitude": 11.49023,
+    "longitude": 9.49368,
+    "geonameId": 8634261
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Buji",
+    "latitude": 11.57914,
+    "longitude": 9.72012,
+    "geonameId": 8634262
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Dutse",
+    "latitude": 11.80331,
+    "longitude": 9.30708,
+    "geonameId": 8634252
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Gagarawa",
+    "latitude": 12.51138,
+    "longitude": 9.53717,
+    "geonameId": 8634246
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Garki",
+    "latitude": 12.42962,
+    "longitude": 9.06052,
+    "geonameId": 8634242
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Gumel",
+    "latitude": 12.63837,
+    "longitude": 9.40148,
+    "geonameId": 8634244
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Guri",
+    "latitude": 12.65751,
+    "longitude": 10.46961,
+    "geonameId": 8634257
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Gwaram",
+    "latitude": 11.1858,
+    "longitude": 9.9686,
+    "geonameId": 8634263
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Gwiwa",
+    "latitude": 12.75406,
+    "longitude": 8.28117,
+    "geonameId": 8634237
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Hadejia",
+    "latitude": 12.43487,
+    "longitude": 10.05266,
+    "geonameId": 8634256
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Jahun",
+    "latitude": 12.07996,
+    "longitude": 9.55457,
+    "geonameId": 8634251
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Kafin Hausa",
+    "latitude": 12.14958,
+    "longitude": 10.00247,
+    "geonameId": 8634254
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Kaugama",
+    "latitude": 12.50268,
+    "longitude": 9.7668,
+    "geonameId": 8634249
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Kazaure",
+    "latitude": 12.59681,
+    "longitude": 8.51353,
+    "geonameId": 8634240
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Kiri Kasama",
+    "latitude": 12.56531,
+    "longitude": 10.25216,
+    "geonameId": 8634258
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Kiyawa",
+    "latitude": 11.84147,
+    "longitude": 9.53697,
+    "geonameId": 8634253
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Maigatari",
+    "latitude": 12.72535,
+    "longitude": 9.58588,
+    "geonameId": 8634245
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Malam Maduri",
+    "latitude": 12.56009,
+    "longitude": 9.98599,
+    "geonameId": 8634260
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Miga",
+    "latitude": 12.2313,
+    "longitude": 9.69026,
+    "geonameId": 8634250
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Ringim",
+    "latitude": 12.18607,
+    "longitude": 9.10401,
+    "geonameId": 8634247
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Roni",
+    "latitude": 12.54925,
+    "longitude": 8.33144,
+    "geonameId": 8634239
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Sule Tankakar",
+    "latitude": 12.65577,
+    "longitude": 9.18751,
+    "geonameId": 8634243
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Taura",
+    "latitude": 12.25566,
+    "longitude": 9.38409,
+    "geonameId": 8634248
+  },
+  {
+    "subdivisionCode": "NG-JI",
+    "name": "Yankwashi",
+    "latitude": 12.76971,
+    "longitude": 8.5369,
+    "geonameId": 8634238
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Birnin Gwari",
+    "latitude": 10.82612,
+    "longitude": 6.65505,
+    "geonameId": 7910313
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Chikun",
+    "latitude": 10.315,
+    "longitude": 7.274,
+    "geonameId": 7871251
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Giwa",
+    "latitude": 11.12077,
+    "longitude": 7.40565,
+    "geonameId": 7932490
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Igabi",
+    "latitude": 10.781,
+    "longitude": 7.504,
+    "geonameId": 7871252
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Ikara",
+    "latitude": 11.24755,
+    "longitude": 8.20028,
+    "geonameId": 8634546
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Jaba",
+    "latitude": 9.48185,
+    "longitude": 8.04372,
+    "geonameId": 8634602
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Jema'A",
+    "latitude": 9.38269,
+    "longitude": 8.26813,
+    "geonameId": 8634542
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kachia",
+    "latitude": 9.85,
+    "longitude": 7.56,
+    "geonameId": 7871250
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kaduna North",
+    "latitude": 10.568,
+    "longitude": 7.452,
+    "geonameId": 7871255
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kaduna South",
+    "latitude": 10.468,
+    "longitude": 7.421,
+    "geonameId": 7871253
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kagarko",
+    "latitude": 9.437,
+    "longitude": 7.577,
+    "geonameId": 7871249
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kajuru",
+    "latitude": 10.27704,
+    "longitude": 7.85783,
+    "geonameId": 8634545
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kaura",
+    "latitude": 9.61232,
+    "longitude": 8.46992,
+    "geonameId": 8634541
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kauru",
+    "latitude": 10.22988,
+    "longitude": 8.29422,
+    "geonameId": 8634544
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kuban",
+    "latitude": 10.87876,
+    "longitude": 8.38294,
+    "geonameId": 8634565
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Kudan",
+    "latitude": 11.273,
+    "longitude": 7.799,
+    "geonameId": 7871259
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Lere",
+    "latitude": 10.34643,
+    "longitude": 8.56734,
+    "geonameId": 8634543
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Makarfi",
+    "latitude": 11.29795,
+    "longitude": 7.96917,
+    "geonameId": 7871254
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Sabon Gari",
+    "latitude": 11.164,
+    "longitude": 7.697,
+    "geonameId": 7871258
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Sanga",
+    "latitude": 9.25,
+    "longitude": 8.45,
+    "geonameId": 7910314
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Soba",
+    "latitude": 10.87005,
+    "longitude": 7.96443,
+    "geonameId": 7910322
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Zangon Kataf",
+    "latitude": 9.841,
+    "longitude": 8.25491,
+    "geonameId": 8634540
+  },
+  {
+    "subdivisionCode": "NG-KD",
+    "name": "Zaria",
+    "latitude": 10.98854,
+    "longitude": 7.69622,
+    "geonameId": 7871257
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Aleiro",
+    "latitude": 12.29654,
+    "longitude": 4.42793,
+    "geonameId": 8632705
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Arewa Dandi",
+    "latitude": 12.69839,
+    "longitude": 4.0313,
+    "geonameId": 8632709
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Argungu",
+    "latitude": 12.68795,
+    "longitude": 4.40358,
+    "geonameId": 8632707
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Augie",
+    "latitude": 12.91932,
+    "longitude": 4.56362,
+    "geonameId": 8632708
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Bagudo",
+    "latitude": 11.34757,
+    "longitude": 3.95674,
+    "geonameId": 7873914
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Birnin Kebbi",
+    "latitude": 12.45832,
+    "longitude": 4.26267,
+    "geonameId": 8632706
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Bunza",
+    "latitude": 12.16781,
+    "longitude": 3.91475,
+    "geonameId": 8631811
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Dandi",
+    "latitude": 11.84424,
+    "longitude": 3.80863,
+    "geonameId": 8631809
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Fakai",
+    "latitude": 11.52227,
+    "longitude": 4.88239,
+    "geonameId": 8631813
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Gwandu",
+    "latitude": 12.51695,
+    "longitude": 4.66493,
+    "geonameId": 7873919
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Jega",
+    "latitude": 12.16397,
+    "longitude": 4.48643,
+    "geonameId": 7873918
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Kalgo",
+    "latitude": 12.28349,
+    "longitude": 4.10088,
+    "geonameId": 8631812
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Koko-Besse",
+    "latitude": 11.45855,
+    "longitude": 4.43782,
+    "geonameId": 7873915
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Koko/Besse Local Government Area",
+    "latitude": 11.48762,
+    "longitude": 4.42445,
+    "geonameId": 9485472
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Maiyama",
+    "latitude": 11.99054,
+    "longitude": 4.35394,
+    "geonameId": 7873917
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Ngaski",
+    "latitude": 10.40709,
+    "longitude": 4.71781,
+    "geonameId": 7730012
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Sakaba",
+    "latitude": 11.16231,
+    "longitude": 5.54128,
+    "geonameId": 8631814
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Shanga",
+    "latitude": 11.21165,
+    "longitude": 4.60951,
+    "geonameId": 8631808
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Suru",
+    "latitude": 11.82999,
+    "longitude": 4.09665,
+    "geonameId": 8631810
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Wasagu-Danko",
+    "latitude": 11.42938,
+    "longitude": 5.6749,
+    "geonameId": 8632704
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Yauri",
+    "latitude": 10.77643,
+    "longitude": 4.74197,
+    "geonameId": 7730013
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Yauri Local Government Area",
+    "latitude": 11.0214,
+    "longitude": 4.51491,
+    "geonameId": 9492098
+  },
+  {
+    "subdivisionCode": "NG-KE",
+    "name": "Zuru",
+    "latitude": 11.44638,
+    "longitude": 5.28717,
+    "geonameId": 7730014
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Ajingi",
+    "latitude": 11.95905,
+    "longitude": 9.06748,
+    "geonameId": 8633718
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Albasu",
+    "latitude": 11.66237,
+    "longitude": 9.10294,
+    "geonameId": 8633720
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Bagwai",
+    "latitude": 12.09996,
+    "longitude": 8.14374,
+    "geonameId": 8633696
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Bebeji",
+    "latitude": 11.53146,
+    "longitude": 8.20353,
+    "geonameId": 7871263
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Bichi",
+    "latitude": 12.23391,
+    "longitude": 8.27943,
+    "geonameId": 8633694
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Bunkure",
+    "latitude": 11.66716,
+    "longitude": 8.59687,
+    "geonameId": 7910343
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Dala",
+    "latitude": 12.01397,
+    "longitude": 8.50719,
+    "geonameId": 8633819
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Dambatta",
+    "latitude": 12.42005,
+    "longitude": 8.63432,
+    "geonameId": 8633692
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Dawakin Kudu",
+    "latitude": 11.83228,
+    "longitude": 8.69164,
+    "geonameId": 7871266
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Dawakin Tofa",
+    "latitude": 12.12606,
+    "longitude": 8.3986,
+    "geonameId": 8633699
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Doguwa",
+    "latitude": 10.87963,
+    "longitude": 8.66389,
+    "geonameId": 8633727
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Fagge",
+    "latitude": 12.02704,
+    "longitude": 8.53363,
+    "geonameId": 7871270
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Gabasawa",
+    "latitude": 12.14519,
+    "longitude": 8.8622,
+    "geonameId": 8633693
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Garko",
+    "latitude": 11.57286,
+    "longitude": 8.83524,
+    "geonameId": 8633724
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Garum Mallam",
+    "latitude": 11.651,
+    "longitude": 8.377,
+    "geonameId": 7871264
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Gaya",
+    "latitude": 11.78161,
+    "longitude": 9.02854,
+    "geonameId": 8633719
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Gezawa",
+    "latitude": 12.05125,
+    "longitude": 8.73739,
+    "geonameId": 8633700
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Gwale",
+    "latitude": 11.98211,
+    "longitude": 8.49819,
+    "geonameId": 8633820
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Gwarzo",
+    "latitude": 11.88425,
+    "longitude": 7.95587,
+    "geonameId": 8633697
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kabo",
+    "latitude": 11.87903,
+    "longitude": 8.19419,
+    "geonameId": 8633698
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kano Municipal",
+    "latitude": 11.98157,
+    "longitude": 8.51898,
+    "geonameId": 8633821
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Karaye",
+    "latitude": 11.76248,
+    "longitude": 8.00979,
+    "geonameId": 8633721
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kibiya",
+    "latitude": 11.49719,
+    "longitude": 8.68563,
+    "geonameId": 8633723
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kiru",
+    "latitude": 11.543,
+    "longitude": 8.149,
+    "geonameId": 7871261
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kumbotso",
+    "latitude": 11.90063,
+    "longitude": 8.51633,
+    "geonameId": 7871268
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kunchi",
+    "latitude": 12.5,
+    "longitude": 8.27,
+    "geonameId": 7910326
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Kura",
+    "latitude": 11.78775,
+    "longitude": 8.48684,
+    "geonameId": 7871265
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Madobi",
+    "latitude": 11.82423,
+    "longitude": 8.38468,
+    "geonameId": 8633717
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Makoda",
+    "latitude": 12.419,
+    "longitude": 8.433,
+    "geonameId": 7910325
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Minjibir",
+    "latitude": 12.18027,
+    "longitude": 8.61247,
+    "geonameId": 7910323
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Nassarawa",
+    "latitude": 12.00507,
+    "longitude": 8.55492,
+    "geonameId": 8633818
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Rano",
+    "latitude": 11.47892,
+    "longitude": 8.51689,
+    "geonameId": 8633722
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Rimin Gado",
+    "latitude": 11.93232,
+    "longitude": 8.27648,
+    "geonameId": 7910327
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Rogo",
+    "latitude": 11.55,
+    "longitude": 7.83,
+    "geonameId": 7910328
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Shanono",
+    "latitude": 12.04615,
+    "longitude": 7.95148,
+    "geonameId": 7910340
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Sumaila",
+    "latitude": 11.32671,
+    "longitude": 8.91439,
+    "geonameId": 8633725
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Takai",
+    "latitude": 11.46187,
+    "longitude": 9.17562,
+    "geonameId": 7910341
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Tarauni",
+    "latitude": 11.95862,
+    "longitude": 8.54429,
+    "geonameId": 8633817
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Tofa",
+    "latitude": 12.05,
+    "longitude": 8.26667,
+    "geonameId": 7701428
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Tsanyawa",
+    "latitude": 12.26175,
+    "longitude": 8.00806,
+    "geonameId": 8633695
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Tudun Wada",
+    "latitude": 11.28272,
+    "longitude": 8.59928,
+    "geonameId": 8633726
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Ungogo",
+    "latitude": 12.04201,
+    "longitude": 8.44341,
+    "geonameId": 7910324
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Warawa",
+    "latitude": 11.90808,
+    "longitude": 8.77148,
+    "geonameId": 7729909
+  },
+  {
+    "subdivisionCode": "NG-KN",
+    "name": "Wudil",
+    "latitude": 11.72959,
+    "longitude": 8.81859,
+    "geonameId": 7910329
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Adavi",
+    "latitude": 7.64141,
+    "longitude": 6.4337,
+    "geonameId": 7729965
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ajaokuta",
+    "latitude": 7.52351,
+    "longitude": 6.5813,
+    "geonameId": 8637964
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ankpa",
+    "latitude": 7.44848,
+    "longitude": 7.63174,
+    "geonameId": 8637967
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Bassa",
+    "latitude": 7.77095,
+    "longitude": 7.0244,
+    "geonameId": 7729967
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Dekina",
+    "latitude": 7.58435,
+    "longitude": 7.17344,
+    "geonameId": 8637965
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ibaji",
+    "latitude": 6.79931,
+    "longitude": 6.76303,
+    "geonameId": 7729968
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Idah",
+    "latitude": 7.08144,
+    "longitude": 6.71514,
+    "geonameId": 8637969
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Igalamela-Odolu",
+    "latitude": 7.05731,
+    "longitude": 7.01874,
+    "geonameId": 7729969
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ijumu",
+    "latitude": 7.84878,
+    "longitude": 5.95614,
+    "geonameId": 7729971
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Kabba/Bunu",
+    "latitude": 8.06278,
+    "longitude": 6.20336,
+    "geonameId": 7729972
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Kogi",
+    "latitude": 8.14607,
+    "longitude": 6.85709,
+    "geonameId": 8637555
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Lokoja",
+    "latitude": 8.20488,
+    "longitude": 6.56305,
+    "geonameId": 8637590
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Mopa-Muro",
+    "latitude": 8.10332,
+    "longitude": 5.87847,
+    "geonameId": 7729974
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ofu",
+    "latitude": 7.30283,
+    "longitude": 7.03817,
+    "geonameId": 7729975
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Ogori/Magongo",
+    "latitude": 7.46673,
+    "longitude": 6.16355,
+    "geonameId": 8637963
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Okehi",
+    "latitude": 7.68192,
+    "longitude": 6.28543,
+    "geonameId": 7729976
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Okene",
+    "latitude": 7.48333,
+    "longitude": 6.21667,
+    "geonameId": 7701431
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Olamaboro",
+    "latitude": 7.18689,
+    "longitude": 7.52832,
+    "geonameId": 8637975
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Omala",
+    "latitude": 7.79962,
+    "longitude": 7.54098,
+    "geonameId": 7729979
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Yagba East",
+    "latitude": 8.16411,
+    "longitude": 5.76131,
+    "geonameId": 7729980
+  },
+  {
+    "subdivisionCode": "NG-KO",
+    "name": "Yagba West",
+    "latitude": 8.29641,
+    "longitude": 5.52748,
+    "geonameId": 7729981
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Bakori",
+    "latitude": 11.63984,
+    "longitude": 7.42876,
+    "geonameId": 8633656
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Batagarawa",
+    "latitude": 12.89377,
+    "longitude": 7.60653,
+    "geonameId": 8633554
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Batsari",
+    "latitude": 12.77931,
+    "longitude": 7.2345,
+    "geonameId": 8633551
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Baure",
+    "latitude": 12.78885,
+    "longitude": 8.78914,
+    "geonameId": 8633564
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Bindawa",
+    "latitude": 12.7108,
+    "longitude": 7.83199,
+    "geonameId": 8633557
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Charanchi",
+    "latitude": 12.60153,
+    "longitude": 7.6837,
+    "geonameId": 8633644
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Dan Musa",
+    "latitude": 12.23217,
+    "longitude": 7.32961,
+    "geonameId": 8633647
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Dandume",
+    "latitude": 11.41282,
+    "longitude": 7.19044,
+    "geonameId": 8633670
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Danja",
+    "latitude": 11.39542,
+    "longitude": 7.5488,
+    "geonameId": 8633691
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Daura",
+    "latitude": 12.98195,
+    "longitude": 8.2516,
+    "geonameId": 8633560
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Dutsi",
+    "latitude": 12.91285,
+    "longitude": 8.14852,
+    "geonameId": 8633561
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Dutsin Ma",
+    "latitude": 12.45411,
+    "longitude": 7.52241,
+    "geonameId": 8633645
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Faskari",
+    "latitude": 11.6755,
+    "longitude": 7.08606,
+    "geonameId": 8633658
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Funtua",
+    "latitude": 11.47196,
+    "longitude": 7.30699,
+    "geonameId": 8633671
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Ingawa",
+    "latitude": 12.62408,
+    "longitude": 8.05139,
+    "geonameId": 8633642
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Jibia",
+    "latitude": 13.04033,
+    "longitude": 7.28913,
+    "geonameId": 8633550
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kafur",
+    "latitude": 11.67376,
+    "longitude": 7.68971,
+    "geonameId": 8633654
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kaita",
+    "latitude": 13.17156,
+    "longitude": 7.72798,
+    "geonameId": 8633553
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kankara",
+    "latitude": 11.97384,
+    "longitude": 7.36266,
+    "geonameId": 8633652
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kankia",
+    "latitude": 12.46667,
+    "longitude": 7.8,
+    "geonameId": 7729910
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Katsina",
+    "latitude": 13.00564,
+    "longitude": 7.61433,
+    "geonameId": 8633552
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kurfi",
+    "latitude": 12.70993,
+    "longitude": 7.46257,
+    "geonameId": 8633556
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Kusada",
+    "latitude": 12.45758,
+    "longitude": 7.97855,
+    "geonameId": 8633643
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Mai'Adua",
+    "latitude": 13.19056,
+    "longitude": 8.21167,
+    "geonameId": 7729911
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Malumfashi",
+    "latitude": 11.85922,
+    "longitude": 7.65595,
+    "geonameId": 8633653
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Mani",
+    "latitude": 12.87816,
+    "longitude": 7.92565,
+    "geonameId": 8633558
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Mashi",
+    "latitude": 13.13225,
+    "longitude": 7.99329,
+    "geonameId": 8633559
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Matazu",
+    "latitude": 12.25899,
+    "longitude": 7.6178,
+    "geonameId": 8633649
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Musawa",
+    "latitude": 12.08469,
+    "longitude": 7.68891,
+    "geonameId": 8633651
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Rimi",
+    "latitude": 12.8393,
+    "longitude": 7.69318,
+    "geonameId": 8633555
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Sabuwa",
+    "latitude": 11.3,
+    "longitude": 7.11667,
+    "geonameId": 7729912
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Safana",
+    "latitude": 12.49487,
+    "longitude": 7.25271,
+    "geonameId": 8633646
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Sandamu",
+    "latitude": 12.89724,
+    "longitude": 8.36358,
+    "geonameId": 8633562
+  },
+  {
+    "subdivisionCode": "NG-KT",
+    "name": "Zango",
+    "latitude": 12.93106,
+    "longitude": 8.53268,
+    "geonameId": 8633563
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Asa",
+    "latitude": 8.43005,
+    "longitude": 4.426,
+    "geonameId": 7910330
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Baruten",
+    "latitude": 9.26039,
+    "longitude": 3.31607,
+    "geonameId": 7910331
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Edu",
+    "latitude": 8.89181,
+    "longitude": 5.21012,
+    "geonameId": 8635168
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Ekiti",
+    "latitude": 8.11799,
+    "longitude": 5.32035,
+    "geonameId": 8635167
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Ifelodun",
+    "latitude": 8.55971,
+    "longitude": 5.01072,
+    "geonameId": 7871293
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Ilorin East",
+    "latitude": 8.5712,
+    "longitude": 4.72827,
+    "geonameId": 8635064
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Ilorin South",
+    "latitude": 8.44156,
+    "longitude": 4.68018,
+    "geonameId": 8635162
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Ilorin West",
+    "latitude": 8.48752,
+    "longitude": 4.5235,
+    "geonameId": 7873900
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Irepodun",
+    "latitude": 8.14654,
+    "longitude": 4.91294,
+    "geonameId": 8635164
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Isin",
+    "latitude": 8.26747,
+    "longitude": 5.05356,
+    "geonameId": 8635165
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Kaiama",
+    "latitude": 9.45342,
+    "longitude": 4.15994,
+    "geonameId": 7873912
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Moro",
+    "latitude": 8.84493,
+    "longitude": 4.55671,
+    "geonameId": 8635063
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Offa",
+    "latitude": 8.14279,
+    "longitude": 4.68796,
+    "geonameId": 8635163
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Oke Ero",
+    "latitude": 8.16997,
+    "longitude": 5.23449,
+    "geonameId": 8635166
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Oyun",
+    "latitude": 8.16827,
+    "longitude": 4.65212,
+    "geonameId": 7873899
+  },
+  {
+    "subdivisionCode": "NG-KW",
+    "name": "Pategi",
+    "latitude": 8.73,
+    "longitude": 5.75,
+    "geonameId": 7910332
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Agege",
+    "latitude": 6.63937,
+    "longitude": 3.30757,
+    "geonameId": 7873904
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ajeromi/Ifelodun",
+    "latitude": 6.44939,
+    "longitude": 3.3472,
+    "geonameId": 7932527
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Alimosho",
+    "latitude": 6.5889,
+    "longitude": 3.24852,
+    "geonameId": 7910345
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Amuwo Odofin",
+    "latitude": 6.472,
+    "longitude": 3.263,
+    "geonameId": 7871294
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Apapa",
+    "latitude": 6.42926,
+    "longitude": 3.3493,
+    "geonameId": 7871290
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Badagry",
+    "latitude": 6.43813,
+    "longitude": 2.90245,
+    "geonameId": 7871299
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Epe",
+    "latitude": 6.55727,
+    "longitude": 3.99122,
+    "geonameId": 7910347
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Eti Osa",
+    "latitude": 6.44154,
+    "longitude": 3.55015,
+    "geonameId": 7932498
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ibeju Lekki",
+    "latitude": 6.4545,
+    "longitude": 3.94318,
+    "geonameId": 7910348
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ifako-Ijaiye Local Government Area",
+    "latitude": 6.66503,
+    "longitude": 3.30279,
+    "geonameId": 9485475
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ifako/Ijaye",
+    "latitude": 6.65822,
+    "longitude": 3.31231,
+    "geonameId": 7910346
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ikeja",
+    "latitude": 6.61857,
+    "longitude": 3.34259,
+    "geonameId": 7910350
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ikorodu",
+    "latitude": 6.62641,
+    "longitude": 3.55167,
+    "geonameId": 7644922
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Kosofe",
+    "latitude": 6.601,
+    "longitude": 3.409,
+    "geonameId": 7871279
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Lagos Island Local Government Area",
+    "latitude": 6.46113,
+    "longitude": 3.39037,
+    "geonameId": 9485476
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Lagos Mainland Local Government Area",
+    "latitude": 6.47941,
+    "longitude": 3.37292,
+    "geonameId": 9485474
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Mushin",
+    "latitude": 6.52641,
+    "longitude": 3.36305,
+    "geonameId": 7910351
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Ojo",
+    "latitude": 6.46508,
+    "longitude": 3.14827,
+    "geonameId": 7871297
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Oshodi-Isolo Local Government Area",
+    "latitude": 6.56068,
+    "longitude": 3.33531,
+    "geonameId": 9485473
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Oshodi/Isolo",
+    "latitude": 6.55923,
+    "longitude": 3.30242,
+    "geonameId": 7910352
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Shomolu",
+    "latitude": 6.55606,
+    "longitude": 3.3695,
+    "geonameId": 7871280
+  },
+  {
+    "subdivisionCode": "NG-LA",
+    "name": "Surulere",
+    "latitude": 6.49167,
+    "longitude": 3.34893,
+    "geonameId": 7932526
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Akwanga",
+    "latitude": 8.99386,
+    "longitude": 8.32701,
+    "geonameId": 7932036
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Awe",
+    "latitude": 8.27456,
+    "longitude": 9.1849,
+    "geonameId": 8635062
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Doma",
+    "latitude": 8.20323,
+    "longitude": 8.30466,
+    "geonameId": 8635061
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Karu",
+    "latitude": 9.04694,
+    "longitude": 7.76364,
+    "geonameId": 8635057
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Keana",
+    "latitude": 8.16746,
+    "longitude": 8.76829,
+    "geonameId": 7932058
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Keffi",
+    "latitude": 8.83795,
+    "longitude": 7.82725,
+    "geonameId": 8635056
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Kokona",
+    "latitude": 8.85559,
+    "longitude": 8.06111,
+    "geonameId": 8635058
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Lafia",
+    "latitude": 8.64007,
+    "longitude": 8.69959,
+    "geonameId": 7932056
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Nasarawa",
+    "latitude": 8.26937,
+    "longitude": 7.59744,
+    "geonameId": 7871272
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Nasarawa Egon",
+    "latitude": 8.74947,
+    "longitude": 8.44035,
+    "geonameId": 8635059
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Obi",
+    "latitude": 8.34738,
+    "longitude": 8.72769,
+    "geonameId": 7932057
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Toto",
+    "latitude": 8.2502,
+    "longitude": 7.19827,
+    "geonameId": 8635055
+  },
+  {
+    "subdivisionCode": "NG-NA",
+    "name": "Wamba",
+    "latitude": 8.98214,
+    "longitude": 8.69459,
+    "geonameId": 8635060
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Agaie",
+    "latitude": 8.93056,
+    "longitude": 6.40817,
+    "geonameId": 7729982
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Agwara",
+    "latitude": 10.77476,
+    "longitude": 4.53977,
+    "geonameId": 7729983
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Bida",
+    "latitude": 9.08269,
+    "longitude": 5.98473,
+    "geonameId": 7729985
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Borgu",
+    "latitude": 10.37844,
+    "longitude": 4.1626,
+    "geonameId": 7729987
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Bosso",
+    "latitude": 9.61463,
+    "longitude": 6.36587,
+    "geonameId": 8634919
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Chanchaga",
+    "latitude": 9.60547,
+    "longitude": 6.51419,
+    "geonameId": 7729989
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Edati",
+    "latitude": 9.0275,
+    "longitude": 5.61823,
+    "geonameId": 7729991
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Gbako",
+    "latitude": 9.28456,
+    "longitude": 5.98614,
+    "geonameId": 7730015
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Gurara",
+    "latitude": 9.32203,
+    "longitude": 7.02318,
+    "geonameId": 7730017
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Katcha",
+    "latitude": 9.15,
+    "longitude": 6.23333,
+    "geonameId": 7701432
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Kontagora",
+    "latitude": 10.45225,
+    "longitude": 5.4795,
+    "geonameId": 8634913
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Lapai",
+    "latitude": 8.79818,
+    "longitude": 6.67551,
+    "geonameId": 8634957
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Lavun",
+    "latitude": 9.27348,
+    "longitude": 5.6833,
+    "geonameId": 7730021
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Magama",
+    "latitude": 10.46667,
+    "longitude": 5.05,
+    "geonameId": 7701433
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Mariga",
+    "latitude": 10.69917,
+    "longitude": 5.84038,
+    "geonameId": 8634912
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Mashegu",
+    "latitude": 9.92993,
+    "longitude": 5.23385,
+    "geonameId": 8634916
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Mokwa",
+    "latitude": 9.2,
+    "longitude": 5.33333,
+    "geonameId": 7701434
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Muya",
+    "latitude": 9.80982,
+    "longitude": 7.01732,
+    "geonameId": 7730026
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Paikoro",
+    "latitude": 9.4681,
+    "longitude": 6.85565,
+    "geonameId": 7730027
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Rafi",
+    "latitude": 10.18444,
+    "longitude": 6.25333,
+    "geonameId": 7701464
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Rijau",
+    "latitude": 11.0993,
+    "longitude": 5.18826,
+    "geonameId": 8634809
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Shiroro",
+    "latitude": 10.11543,
+    "longitude": 6.68307,
+    "geonameId": 8634914
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Suleja",
+    "latitude": 9.21446,
+    "longitude": 7.18864,
+    "geonameId": 8634915
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Tafa",
+    "latitude": 9.232,
+    "longitude": 7.23,
+    "geonameId": 7871248
+  },
+  {
+    "subdivisionCode": "NG-NI",
+    "name": "Wushishi",
+    "latitude": 9.702,
+    "longitude": 5.93662,
+    "geonameId": 8634918
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Abeokuta North",
+    "latitude": 7.23079,
+    "longitude": 3.16845,
+    "geonameId": 8636329
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Abeokuta South",
+    "latitude": 7.15425,
+    "longitude": 3.35459,
+    "geonameId": 8636330
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ado Odo/Ota",
+    "latitude": 6.62366,
+    "longitude": 3.08626,
+    "geonameId": 8636326
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Egbado North",
+    "latitude": 7.14729,
+    "longitude": 2.91795,
+    "geonameId": 8636323
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Egbado South",
+    "latitude": 6.79763,
+    "longitude": 2.96144,
+    "geonameId": 8636324
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ewekoro",
+    "latitude": 6.96115,
+    "longitude": 3.19455,
+    "geonameId": 8636331
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ifo",
+    "latitude": 6.78197,
+    "longitude": 3.25195,
+    "geonameId": 8636327
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ijebu East",
+    "latitude": 6.805,
+    "longitude": 4.258,
+    "geonameId": 7873873
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ijebu North",
+    "latitude": 6.99551,
+    "longitude": 3.97085,
+    "geonameId": 8636333
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ijebu North East",
+    "latitude": 6.88809,
+    "longitude": 4.0226,
+    "geonameId": 8636334
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ijebu Ode",
+    "latitude": 6.82065,
+    "longitude": 3.92899,
+    "geonameId": 7871321
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ikenne",
+    "latitude": 6.919,
+    "longitude": 3.676,
+    "geonameId": 7871303
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Imeko Afon",
+    "latitude": 7.66221,
+    "longitude": 2.86402,
+    "geonameId": 8636322
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ipokia",
+    "latitude": 6.61801,
+    "longitude": 2.81053,
+    "geonameId": 8636325
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Obafemi Owode",
+    "latitude": 6.96907,
+    "longitude": 3.48404,
+    "geonameId": 7873905
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Odeda",
+    "latitude": 7.29646,
+    "longitude": 3.52029,
+    "geonameId": 8636328
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Odogbolu",
+    "latitude": 6.78597,
+    "longitude": 3.80511,
+    "geonameId": 7871304
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Ogun Waterside",
+    "latitude": 6.48449,
+    "longitude": 4.38618,
+    "geonameId": 8636335
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Remo North",
+    "latitude": 7.0029,
+    "longitude": 3.72861,
+    "geonameId": 8636332
+  },
+  {
+    "subdivisionCode": "NG-OG",
+    "name": "Shagamu",
+    "latitude": 6.79905,
+    "longitude": 3.56833,
+    "geonameId": 7871278
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akoko North East",
+    "latitude": 7.52744,
+    "longitude": 5.81022,
+    "geonameId": 8636760
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akoko North West",
+    "latitude": 7.641,
+    "longitude": 5.79399,
+    "geonameId": 8636761
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akoko South East",
+    "latitude": 7.41794,
+    "longitude": 5.91161,
+    "geonameId": 8636759
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akoko South West",
+    "latitude": 7.39766,
+    "longitude": 5.69463,
+    "geonameId": 8636758
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akure North",
+    "latitude": 7.26382,
+    "longitude": 5.31136,
+    "geonameId": 8636755
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Akure South",
+    "latitude": 7.20501,
+    "longitude": 5.18766,
+    "geonameId": 8636754
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ese Odo",
+    "latitude": 6.21743,
+    "longitude": 4.96459,
+    "geonameId": 8636747
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Idanre",
+    "latitude": 6.986,
+    "longitude": 5.209,
+    "geonameId": 7873876
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ifedore",
+    "latitude": 7.36318,
+    "longitude": 5.08829,
+    "geonameId": 8636753
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ilaje",
+    "latitude": 6.20323,
+    "longitude": 4.76788,
+    "geonameId": 8636746
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ile Oluji/Okeigbo",
+    "latitude": 7.27801,
+    "longitude": 4.88753,
+    "geonameId": 8636752
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Irele",
+    "latitude": 6.53479,
+    "longitude": 5.0092,
+    "geonameId": 8636749
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Odigbo",
+    "latitude": 6.765,
+    "longitude": 4.727,
+    "geonameId": 7873875
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Okitipupa",
+    "latitude": 6.54797,
+    "longitude": 4.69894,
+    "geonameId": 8636748
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ondo East",
+    "latitude": 7.09145,
+    "longitude": 4.96053,
+    "geonameId": 8636751
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ondo West",
+    "latitude": 7.01642,
+    "longitude": 4.74558,
+    "geonameId": 8636750
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Ose",
+    "latitude": 7.05495,
+    "longitude": 5.7433,
+    "geonameId": 8636757
+  },
+  {
+    "subdivisionCode": "NG-ON",
+    "name": "Owo",
+    "latitude": 7.16648,
+    "longitude": 5.58005,
+    "geonameId": 8636756
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Aiyedade",
+    "latitude": 7.33378,
+    "longitude": 4.34913,
+    "geonameId": 8636369
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Aiyedire",
+    "latitude": 7.58118,
+    "longitude": 4.23455,
+    "geonameId": 8636368
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Atakunmosa East",
+    "latitude": 7.45916,
+    "longitude": 4.77562,
+    "geonameId": 7730030
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Atakunmosa West",
+    "latitude": 7.49206,
+    "longitude": 4.67521,
+    "geonameId": 7730042
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Boluwaduro",
+    "latitude": 7.91891,
+    "longitude": 4.81303,
+    "geonameId": 7730051
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Boripe",
+    "latitude": 7.85585,
+    "longitude": 4.66946,
+    "geonameId": 7730052
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ede North",
+    "latitude": 7.7069,
+    "longitude": 4.50922,
+    "geonameId": 7701466
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ede South",
+    "latitude": 7.65824,
+    "longitude": 4.45762,
+    "geonameId": 8636370
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Egbedore",
+    "latitude": 7.81667,
+    "longitude": 4.43333,
+    "geonameId": 7701468
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ejigbo",
+    "latitude": 7.86711,
+    "longitude": 4.28626,
+    "geonameId": 8636366
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ife Central",
+    "latitude": 7.47442,
+    "longitude": 4.55933,
+    "geonameId": 7701469
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ife East",
+    "latitude": 7.36534,
+    "longitude": 4.60147,
+    "geonameId": 7701471
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ife North",
+    "latitude": 7.26686,
+    "longitude": 4.44748,
+    "geonameId": 8636377
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ife South",
+    "latitude": 7.2,
+    "longitude": 4.6,
+    "geonameId": 7701472
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ifedayo",
+    "latitude": 7.97763,
+    "longitude": 4.98892,
+    "geonameId": 8636373
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ifelodun",
+    "latitude": 7.91667,
+    "longitude": 4.66667,
+    "geonameId": 7701474
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ila",
+    "latitude": 8.01667,
+    "longitude": 4.9,
+    "geonameId": 7701475
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ilesha East",
+    "latitude": 7.60146,
+    "longitude": 4.7618,
+    "geonameId": 8636376
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ilesha West",
+    "latitude": 7.64202,
+    "longitude": 4.71922,
+    "geonameId": 8636375
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Irepodun",
+    "latitude": 7.83333,
+    "longitude": 4.48333,
+    "geonameId": 7701476
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Irewole",
+    "latitude": 7.41667,
+    "longitude": 4.21667,
+    "geonameId": 7701477
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Isokan",
+    "latitude": 7.3,
+    "longitude": 4.18333,
+    "geonameId": 7701478
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Iwo",
+    "latitude": 7.67548,
+    "longitude": 4.14127,
+    "geonameId": 8636367
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Obokun",
+    "latitude": 7.78701,
+    "longitude": 4.76281,
+    "geonameId": 8636374
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Odo Otin",
+    "latitude": 8.01667,
+    "longitude": 4.7,
+    "geonameId": 7701479
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Ola Oluwa",
+    "latitude": 7.78333,
+    "longitude": 4.21667,
+    "geonameId": 7701480
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Olorunda",
+    "latitude": 7.86667,
+    "longitude": 4.58333,
+    "geonameId": 7701482
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Oriade",
+    "latitude": 7.58333,
+    "longitude": 4.86667,
+    "geonameId": 7701483
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Orolu",
+    "latitude": 7.90159,
+    "longitude": 4.47283,
+    "geonameId": 8636372
+  },
+  {
+    "subdivisionCode": "NG-OS",
+    "name": "Osogbo",
+    "latitude": 7.75963,
+    "longitude": 4.57625,
+    "geonameId": 8636371
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Afijio",
+    "latitude": 7.73793,
+    "longitude": 3.86417,
+    "geonameId": 7873894
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Akinyele",
+    "latitude": 7.56152,
+    "longitude": 3.90609,
+    "geonameId": 7873893
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Atiba",
+    "latitude": 8.26629,
+    "longitude": 3.88691,
+    "geonameId": 8636067
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Atisbo",
+    "latitude": 8.3698,
+    "longitude": 3.24674,
+    "geonameId": 8636066
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Egbeda",
+    "latitude": 7.38692,
+    "longitude": 4.04522,
+    "geonameId": 8636320
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibadan North",
+    "latitude": 7.40922,
+    "longitude": 3.89011,
+    "geonameId": 7873892
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibadan North East",
+    "latitude": 7.36919,
+    "longitude": 3.92753,
+    "geonameId": 7873910
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibadan North West",
+    "latitude": 7.39272,
+    "longitude": 3.87967,
+    "geonameId": 8555718
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibadan South East",
+    "latitude": 7.33437,
+    "longitude": 3.90359,
+    "geonameId": 7873908
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibadan South West",
+    "latitude": 7.35069,
+    "longitude": 3.86551,
+    "geonameId": 7873907
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibarapa Central",
+    "latitude": 7.43737,
+    "longitude": 3.26761,
+    "geonameId": 8636319
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibarapa East",
+    "latitude": 7.60795,
+    "longitude": 3.49207,
+    "geonameId": 7730054
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ibarapa North",
+    "latitude": 7.64615,
+    "longitude": 3.15918,
+    "geonameId": 7730055
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ido",
+    "latitude": 7.50678,
+    "longitude": 3.71186,
+    "geonameId": 7730057
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Irepo",
+    "latitude": 8.90287,
+    "longitude": 3.99445,
+    "geonameId": 7873911
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Iseyin",
+    "latitude": 7.87401,
+    "longitude": 3.54943,
+    "geonameId": 8636318
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Itesiwaju",
+    "latitude": 8.20715,
+    "longitude": 3.53029,
+    "geonameId": 8636070
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Iwajowa",
+    "latitude": 8,
+    "longitude": 3.08333,
+    "geonameId": 7701486
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Kajola",
+    "latitude": 8.02639,
+    "longitude": 3.35753,
+    "geonameId": 7730058
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Lagelu",
+    "latitude": 7.49485,
+    "longitude": 4.0469,
+    "geonameId": 7730059
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ogbomosho North",
+    "latitude": 8.1567,
+    "longitude": 4.26441,
+    "geonameId": 8636068
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ogbomosho South",
+    "latitude": 8.0732,
+    "longitude": 4.23658,
+    "geonameId": 8636321
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ogo Oluwa",
+    "latitude": 7.99013,
+    "longitude": 4.21483,
+    "geonameId": 8636069
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Olorunsogo",
+    "latitude": 8.75,
+    "longitude": 4.13333,
+    "geonameId": 7701488
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Oluyole",
+    "latitude": 7.23333,
+    "longitude": 3.86667,
+    "geonameId": 7701489
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ona Ara",
+    "latitude": 7.28333,
+    "longitude": 4.03333,
+    "geonameId": 7701491
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Orelope",
+    "latitude": 8.83333,
+    "longitude": 3.75,
+    "geonameId": 7701492
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Ori Ire",
+    "latitude": 8.33423,
+    "longitude": 4.14423,
+    "geonameId": 7730060
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Oyo East",
+    "latitude": 7.87878,
+    "longitude": 4.02132,
+    "geonameId": 7730061
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Oyo West",
+    "latitude": 7.94157,
+    "longitude": 3.8218,
+    "geonameId": 7730062
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Saki East",
+    "latitude": 8.70467,
+    "longitude": 3.58944,
+    "geonameId": 8636065
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Saki West",
+    "latitude": 8.5698,
+    "longitude": 3.14718,
+    "geonameId": 7730066
+  },
+  {
+    "subdivisionCode": "NG-OY",
+    "name": "Surulere",
+    "latitude": 8.07179,
+    "longitude": 4.4149,
+    "geonameId": 7730073
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Barkin Ladi",
+    "latitude": 9.54969,
+    "longitude": 8.9344,
+    "geonameId": 8634511
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Bassa",
+    "latitude": 10.08201,
+    "longitude": 8.78479,
+    "geonameId": 8634516
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Bokkos",
+    "latitude": 9.22692,
+    "longitude": 8.92677,
+    "geonameId": 8634510
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Jos East",
+    "latitude": 9.89109,
+    "longitude": 9.11793,
+    "geonameId": 8634515
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Jos North",
+    "latitude": 9.93937,
+    "longitude": 8.90221,
+    "geonameId": 8634514
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Jos South",
+    "latitude": 9.75497,
+    "longitude": 8.83524,
+    "geonameId": 8634513
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Kanam",
+    "latitude": 9.54882,
+    "longitude": 10.09733,
+    "geonameId": 8634505
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Kanke",
+    "latitude": 9.39313,
+    "longitude": 9.63285,
+    "geonameId": 8634506
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Langtang North",
+    "latitude": 9.05651,
+    "longitude": 9.82247,
+    "geonameId": 8634507
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Langtang South",
+    "latitude": 8.60247,
+    "longitude": 9.81029,
+    "geonameId": 8634539
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Mangu",
+    "latitude": 9.39052,
+    "longitude": 9.17968,
+    "geonameId": 8634509
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Mikang",
+    "latitude": 9.00693,
+    "longitude": 9.6085,
+    "geonameId": 8634517
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Pankshin",
+    "latitude": 9.21598,
+    "longitude": 9.3988,
+    "geonameId": 7730022
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Qua'An Pan",
+    "latitude": 8.76078,
+    "longitude": 9.16142,
+    "geonameId": 8634518
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Riyom",
+    "latitude": 9.56796,
+    "longitude": 8.68476,
+    "geonameId": 8634512
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Shendam",
+    "latitude": 8.71667,
+    "longitude": 9.5,
+    "geonameId": 7730025
+  },
+  {
+    "subdivisionCode": "NG-PL",
+    "name": "Wase",
+    "latitude": 9.08261,
+    "longitude": 10.20519,
+    "geonameId": 8634508
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Abua/Odual",
+    "latitude": 4.82977,
+    "longitude": 6.56739,
+    "geonameId": 8638118
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ahoada East",
+    "latitude": 5.07027,
+    "longitude": 6.64302,
+    "geonameId": 8638107
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ahoada West",
+    "latitude": 5.0858,
+    "longitude": 6.47089,
+    "geonameId": 7701495
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Akuku Toru",
+    "latitude": 4.56152,
+    "longitude": 6.752,
+    "geonameId": 7701497
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Andoni",
+    "latitude": 4.47272,
+    "longitude": 7.38264,
+    "geonameId": 7701499
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Asari-Toru",
+    "latitude": 4.74808,
+    "longitude": 6.83966,
+    "geonameId": 8638159
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Bonny",
+    "latitude": 4.43963,
+    "longitude": 7.23287,
+    "geonameId": 8638157
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Degema",
+    "latitude": 4.57414,
+    "longitude": 6.93798,
+    "geonameId": 8638156
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Eleme",
+    "latitude": 4.78741,
+    "longitude": 7.14369,
+    "geonameId": 8638158
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Emuoha",
+    "latitude": 5.00674,
+    "longitude": 6.74739,
+    "geonameId": 8638120
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Etche",
+    "latitude": 4.99083,
+    "longitude": 7.05444,
+    "geonameId": 7701519
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Gokana",
+    "latitude": 4.66049,
+    "longitude": 7.28347,
+    "geonameId": 7730086
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ikwerre",
+    "latitude": 5.02676,
+    "longitude": 6.88406,
+    "geonameId": 7730104
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Khana",
+    "latitude": 4.69962,
+    "longitude": 7.42264,
+    "geonameId": 7874704
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Obio/Akpor",
+    "latitude": 4.83153,
+    "longitude": 6.98906,
+    "geonameId": 7873930
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ogba/Egbema/Ndoni",
+    "latitude": 5.34167,
+    "longitude": 6.65556,
+    "geonameId": 7701521
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ogu Bolo",
+    "latitude": 4.64774,
+    "longitude": 7.18648,
+    "geonameId": 7730136
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Ogu/Bolo Local Government Area",
+    "latitude": 4.66943,
+    "longitude": 7.20268,
+    "geonameId": 9485477
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Okrika",
+    "latitude": 4.63826,
+    "longitude": 7.08162,
+    "geonameId": 8638160
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Omumma",
+    "latitude": 5.09072,
+    "longitude": 7.23485,
+    "geonameId": 7701522
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Opobo/Nkoro",
+    "latitude": 4.56141,
+    "longitude": 7.44396,
+    "geonameId": 8638161
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Oyigbo",
+    "latitude": 4.87806,
+    "longitude": 7.12833,
+    "geonameId": 7701523
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Port-Harcourt",
+    "latitude": 4.77763,
+    "longitude": 7.02165,
+    "geonameId": 7873928
+  },
+  {
+    "subdivisionCode": "NG-RI",
+    "name": "Tai",
+    "latitude": 4.71667,
+    "longitude": 7.3,
+    "geonameId": 7701524
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Binji",
+    "latitude": 13.20872,
+    "longitude": 4.83289,
+    "geonameId": 8632711
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Bodinga",
+    "latitude": 12.88333,
+    "longitude": 5.16667,
+    "geonameId": 7701525
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Dange-Shuni",
+    "latitude": 12.84626,
+    "longitude": 5.41777,
+    "geonameId": 8633493
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Gada",
+    "latitude": 13.74739,
+    "longitude": 5.65521,
+    "geonameId": 8632714
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Goronyo",
+    "latitude": 13.39076,
+    "longitude": 5.80049,
+    "geonameId": 8632716
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Gudu",
+    "latitude": 13.43162,
+    "longitude": 4.49535,
+    "geonameId": 8632710
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Gwadabawa",
+    "latitude": 13.44757,
+    "longitude": 5.3106,
+    "geonameId": 8632713
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Illela",
+    "latitude": 13.69519,
+    "longitude": 5.36123,
+    "geonameId": 9180446
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Isa",
+    "latitude": 13.22201,
+    "longitude": 6.33803,
+    "geonameId": 8632717
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Kebbe",
+    "latitude": 11.93616,
+    "longitude": 4.75328,
+    "geonameId": 8633497
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Kware",
+    "latitude": 13.16982,
+    "longitude": 5.28817,
+    "geonameId": 8632719
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Rabah",
+    "latitude": 13.01326,
+    "longitude": 5.71959,
+    "geonameId": 8632720
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Sabon Birni",
+    "latitude": 13.4847,
+    "longitude": 6.26409,
+    "geonameId": 8632715
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Shagari",
+    "latitude": 12.55983,
+    "longitude": 5.13013,
+    "geonameId": 8633495
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Silame",
+    "latitude": 12.99239,
+    "longitude": 4.81935,
+    "geonameId": 8632721
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Sokoto North",
+    "latitude": 13.0656,
+    "longitude": 5.26804,
+    "geonameId": 7701527
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Sokoto South",
+    "latitude": 13.04012,
+    "longitude": 5.25937,
+    "geonameId": 7701528
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Tambuwal",
+    "latitude": 12.36609,
+    "longitude": 4.84882,
+    "geonameId": 8633496
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Tangaza",
+    "latitude": 13.49687,
+    "longitude": 4.96286,
+    "geonameId": 8632712
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Tureta",
+    "latitude": 12.48616,
+    "longitude": 5.49432,
+    "geonameId": 8633494
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Wamako",
+    "latitude": 13.03992,
+    "longitude": 5.11946,
+    "geonameId": 7873921
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Wurno",
+    "latitude": 13.25681,
+    "longitude": 5.48649,
+    "geonameId": 8632718
+  },
+  {
+    "subdivisionCode": "NG-SO",
+    "name": "Yabo",
+    "latitude": 12.78914,
+    "longitude": 4.94955,
+    "geonameId": 7873920
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Ardo-Kola",
+    "latitude": 8.80359,
+    "longitude": 11.16707,
+    "geonameId": 8659776
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Bali",
+    "latitude": 8.15541,
+    "longitude": 10.96853,
+    "geonameId": 8659779
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Donga",
+    "latitude": 7.59094,
+    "longitude": 10.2133,
+    "geonameId": 8659781
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Gashaka",
+    "latitude": 7.49945,
+    "longitude": 11.38896,
+    "geonameId": 8659786
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Gassol",
+    "latitude": 8.47269,
+    "longitude": 10.5442,
+    "geonameId": 8659778
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Ibi",
+    "latitude": 8.35088,
+    "longitude": 9.88731,
+    "geonameId": 8659777
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Jalingo",
+    "latitude": 8.9195,
+    "longitude": 11.32642,
+    "geonameId": 8659775
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Karim Lamido",
+    "latitude": 9.22208,
+    "longitude": 10.86536,
+    "geonameId": 8659771
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Kurmi",
+    "latitude": 7.28534,
+    "longitude": 10.58702,
+    "geonameId": 8659784
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Lau",
+    "latitude": 9.18704,
+    "longitude": 11.42011,
+    "geonameId": 8659772
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Sardauna",
+    "latitude": 6.87463,
+    "longitude": 11.21184,
+    "geonameId": 8659785
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Takum",
+    "latitude": 7.41158,
+    "longitude": 10.04478,
+    "geonameId": 8659782
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Ussa",
+    "latitude": 7.0868,
+    "longitude": 10.03811,
+    "geonameId": 8659783
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Wukari",
+    "latitude": 7.96327,
+    "longitude": 9.84767,
+    "geonameId": 8659780
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Yorro",
+    "latitude": 8.9087,
+    "longitude": 11.48434,
+    "geonameId": 8659774
+  },
+  {
+    "subdivisionCode": "NG-TA",
+    "name": "Zing",
+    "latitude": 8.88339,
+    "longitude": 11.74517,
+    "geonameId": 8659773
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Barde",
+    "latitude": 12.71613,
+    "longitude": 10.64338,
+    "geonameId": 8659866
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Borsari",
+    "latitude": 12.69929,
+    "longitude": 11.42578,
+    "geonameId": 7730050
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Bursari Local Government Area",
+    "latitude": 12.71578,
+    "longitude": 11.41272,
+    "geonameId": 9485484
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Damaturu",
+    "latitude": 11.78032,
+    "longitude": 11.97864,
+    "geonameId": 8659870
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Fika",
+    "latitude": 11.377,
+    "longitude": 11.23746,
+    "geonameId": 8659874
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Fune",
+    "latitude": 11.85212,
+    "longitude": 11.44862,
+    "geonameId": 8659871
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Geidam",
+    "latitude": 12.65454,
+    "longitude": 12.06733,
+    "geonameId": 8659867
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Gujba",
+    "latitude": 11.38333,
+    "longitude": 11.96667,
+    "geonameId": 7730053
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Gulani",
+    "latitude": 11,
+    "longitude": 11.71667,
+    "geonameId": 7730056
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Jakusko",
+    "latitude": 12.45605,
+    "longitude": 10.91226,
+    "geonameId": 8659868
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Karasuwa",
+    "latitude": 12.96284,
+    "longitude": 10.78345,
+    "geonameId": 8659865
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Machina",
+    "latitude": 13.04519,
+    "longitude": 9.98526,
+    "geonameId": 8659861
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Nangere",
+    "latitude": 11.82044,
+    "longitude": 10.97139,
+    "geonameId": 8659872
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Nguru",
+    "latitude": 12.97973,
+    "longitude": 10.39914,
+    "geonameId": 8659862
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Potiskum",
+    "latitude": 11.71064,
+    "longitude": 11.15721,
+    "geonameId": 8659873
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Tarmua",
+    "latitude": 12.17837,
+    "longitude": 11.80232,
+    "geonameId": 8659869
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Yunusari",
+    "latitude": 13.10432,
+    "longitude": 11.78648,
+    "geonameId": 8659864
+  },
+  {
+    "subdivisionCode": "NG-YO",
+    "name": "Yusufari",
+    "latitude": 13.22046,
+    "longitude": 10.8827,
+    "geonameId": 8659863
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Anka",
+    "latitude": 11.96079,
+    "longitude": 5.98663,
+    "geonameId": 8633546
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Bakura",
+    "latitude": 12.61663,
+    "longitude": 5.85789,
+    "geonameId": 8633503
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Birnin Magaji-Kiyaw",
+    "latitude": 12.42527,
+    "longitude": 6.89122,
+    "geonameId": 8633502
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Bukkuyum",
+    "latitude": 11.97471,
+    "longitude": 5.58651,
+    "geonameId": 8633506
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Bungudu",
+    "latitude": 12.18868,
+    "longitude": 6.48937,
+    "geonameId": 8633547
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Gummi",
+    "latitude": 12.05409,
+    "longitude": 5.1136,
+    "geonameId": 7873916
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Gusau",
+    "latitude": 11.87555,
+    "longitude": 6.61984,
+    "geonameId": 8633548
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Kaura Namoda",
+    "latitude": 12.56195,
+    "longitude": 6.57617,
+    "geonameId": 8633501
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Maradun",
+    "latitude": 12.77787,
+    "longitude": 6.24496,
+    "geonameId": 8633499
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Maru",
+    "latitude": 11.53807,
+    "longitude": 6.27888,
+    "geonameId": 8633505
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Shinkafi",
+    "latitude": 13.03762,
+    "longitude": 6.51199,
+    "geonameId": 8633498
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Talata Mafara",
+    "latitude": 12.38352,
+    "longitude": 6.05447,
+    "geonameId": 8633504
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Tsafe",
+    "latitude": 11.88251,
+    "longitude": 6.8947,
+    "geonameId": 8633549
+  },
+  {
+    "subdivisionCode": "NG-ZA",
+    "name": "Zurmi",
+    "latitude": 12.81147,
+    "longitude": 6.7938,
+    "geonameId": 8633500
+  }
+]

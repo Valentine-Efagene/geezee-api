@@ -43,6 +43,13 @@
       "when": 1795869720000,
       "tag": "0005_paystack_settlement_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795938017575,
+      "tag": "0006_geo_localities",
+      "breakpoints": true
     }
   ]
 }

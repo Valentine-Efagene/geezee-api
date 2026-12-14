@@ -1,0 +1,61 @@
+package com.geezee.api.config;
+
+import com.geezee.api.web.ApiStatusException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
+
+@Component
+public class ApiRateLimits implements HandlerInterceptor {
+    private record Window(long expires, int count) {}
+    private final ConcurrentHashMap<String,Window> windows = new ConcurrentHashMap<>();
+    private final AtomicLong lastSweep = new AtomicLong();
+
+    @Override public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        if (!(handler instanceof HandlerMethod) || "OPTIONS".equals(request.getMethod())) return true;
+        var path = String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+        if (path.startsWith("/health/") || path.startsWith("/docs") || path.equals("/webhooks/paystack")
+                || path.equals("/orders/by-reference/{reference}")) return true;
+        int max = 100;
+        long seconds = 60;
+        if ("POST".equals(request.getMethod())) {
+            switch (path) {
+                case "/auth/sign-up" -> { max = 10; seconds = 3600; }
+                case "/auth/token" -> { max = 30; seconds = 900; }
+                case "/checkout" -> max = 20;
+                case "/orders/{id}/payment" -> max = 30;
+                case "/products/{slug}/waitlist" -> { max = 10; seconds = 900; }
+                default -> { }
+            }
+        }
+        take("request|" + request.getMethod() + "|" + path + "|" + request.getRemoteAddr(),max,seconds);
+        return true;
+    }
+
+    public void account(HttpServletRequest request, String email) {
+        var normalized = Normalizer.normalize(email.trim(),Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        take("account|" + request.getRequestURI() + "|" + request.getRemoteAddr() + "|" + normalized,5,900);
+    }
+
+    private void take(String key, int limit, long seconds) {
+        long now = System.currentTimeMillis();
+        long previous = lastSweep.get();
+        if (now - previous > 60_000 && lastSweep.compareAndSet(previous,now))
+            windows.entrySet().removeIf(entry -> entry.getValue().expires() <= now);
+        var bucket = windows.compute(key,(k,w) -> w == null || w.expires() <= now
+                ? new Window(now + seconds * 1000,1)
+                : w.count() > limit ? w : new Window(w.expires(),w.count()+1));
+        if (bucket.count() > limit) {
+            throw new ApiStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "ThrottlerException: Too Many Requests");
+        }
+    }
+}

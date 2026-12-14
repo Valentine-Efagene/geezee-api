@@ -1,0 +1,23 @@
+package com.geezee.api.catalog.domain;
+
+import java.util.List;
+
+public final class CatalogRows {
+    private CatalogRows() {}
+
+    public record Product(String id, String slug, String name, String description, String careGuide, String deliveryInfo, String texture, String colour, String laceType, boolean isNewSeason, String status) {}
+
+    public record Collection(String slug, String name, String description) {}
+
+    public record Media(String id, String url, String alt, String kind) {}
+
+    public record Variant(String id, String sku, String label, String length, String density, int priceKobo, int stock, boolean isDefault) {}
+
+    public record ListMedia(String productId, String url, String kind) {}
+
+    public record ListVariant(String productId, int priceKobo, int stock) {}
+
+    public record CollectionLink(String productId, String slug) {}
+
+    public record ProductFilter(String texture, String colour, String laceType, List<String> collectionProductIds, String availability) {}
+}

@@ -1,0 +1,4 @@
+package com.geezee.api.settings.domain;
+
+public record ShopSettings(int defaultDeliveryFeeKobo,
+        String contactEmail, String contactPhone, String whatsappNumber, String instagramUrl, String tiktokUrl, String facebookUrl, String twitterUrl, String businessAddress, String geonamesUsername, String updatedAt) {}

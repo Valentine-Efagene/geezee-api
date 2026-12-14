@@ -1,0 +1,61 @@
+package com.geezee.api.admin.orders.service;
+
+import com.geezee.api.admin.orders.repository.AdminOrdersRepository;
+import com.geezee.api.admin.orders.web.AdminOrderResponses.*;
+import com.geezee.api.ledger.service.LedgerReportingService;
+import com.geezee.api.ledger.service.LedgerService;
+import com.geezee.api.location.service.DeliveryLocationService;
+import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.web.ApiTime;
+import com.geezee.api.web.NotFoundException;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AdminOrdersService {
+    private final OrderRepository orders;
+    private final AdminOrdersRepository admin;
+    private final LedgerService ledger;
+    private final DeliveryLocationService locations;
+    private final LedgerReportingService reporting;
+
+    public AdminOrdersService(OrderRepository orders, AdminOrdersRepository admin, LedgerService ledger,
+                              DeliveryLocationService locations, LedgerReportingService reporting) {
+        this.orders = orders; this.admin = admin; this.ledger = ledger; this.locations = locations; this.reporting = reporting;
+    }
+
+    public List<Paid> paid() {
+        return admin.paid().stream().map(o -> {
+            var summary = orders.items(o.id()).stream().map(i -> i.productName() + " — " + i.variantLabel()
+                    + " × " + i.quantity()).collect(Collectors.joining("; "));
+            return new Paid(o.id(), o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(),
+                    o.deliveryFeeKobo(), o.totalKobo(), ApiTime.iso(o.paidAt()), ApiTime.iso(o.createdAt()),
+                    o.productRefundedKobo(), o.shippingRefundedKobo(), o.productRemainingKobo(), o.shippingRemainingKobo(),
+                    OrdersService.orderNumber(o.id()), summary, o.productRemainingKobo() + o.shippingRemainingKobo(),
+                    o.productRefundedKobo() > 0 || o.shippingRefundedKobo() > 0 ? "partial_refund" : "paid");
+        }).toList();
+    }
+
+    public Details details(String id) {
+        var o = orders.find(id);
+        if (o == null) throw new NotFoundException("Order not found");
+        boolean paid = "paid".equals(o.status());
+        var delivery = OrdersService.delivery(locations.find(o.deliveryLocationId()));
+        var items = orders.items(id).stream().map(i -> new Line(i.productName(), i.variantLabel(), i.quantity(),
+                i.unitPriceKobo(), (long) i.quantity() * i.unitPriceKobo())).toList();
+        var refunds = admin.refunds(id).stream().map(r -> new Refund(r.id(), r.productRefundKobo(), r.shippingRefundKobo(),
+                r.withheldProductKobo(), r.note(), ApiTime.iso(r.createdAt()))).toList();
+        Caps caps = null;
+        if (paid) {
+            var context = ledger.context(id);
+            caps = new Caps(context.productRefundedKobo(), context.shippingRefundedKobo(),
+                    context.productRemainingKobo(), context.shippingRemainingKobo());
+        }
+        return new Details(id, o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(), o.deliveryFeeKobo(),
+                o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
+                o.paystackTransactionId(), OrdersService.orderNumber(id), paid ? ApiTime.iso(o.updatedAt()) : null,
+                delivery, items, refunds, caps, reporting.orderJournal(id));
+    }
+}

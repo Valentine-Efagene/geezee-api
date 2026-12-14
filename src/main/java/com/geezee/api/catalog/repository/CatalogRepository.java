@@ -1,0 +1,151 @@
+package com.geezee.api.catalog.repository;
+
+import com.geezee.api.persistence.JdbcSupport;
+import org.springframework.stereotype.Repository;
+import com.geezee.api.catalog.domain.CatalogRows.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Repository
+public class CatalogRepository {
+    private final JdbcSupport jdbc;
+
+    public CatalogRepository(JdbcSupport jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public List<Product> featured() {
+        return jdbc.rows("""
+                SELECT * FROM products
+                WHERE status IN ('published', 'coming_soon') AND featured_sort_order IS NOT NULL
+                ORDER BY featured_sort_order ASC
+                LIMIT 6
+                """, CatalogRepository::product);
+    }
+
+    public List<Product> newSeason() {
+        return jdbc.rows("""
+                SELECT * FROM products
+                WHERE status IN ('published', 'coming_soon') AND is_new_season = true
+                ORDER BY created_at DESC
+                LIMIT 8
+                """, CatalogRepository::product);
+    }
+
+    public List<Collection> collections() {
+        return jdbc.rows("""
+                SELECT slug, name, description FROM collections
+                ORDER BY sort_order ASC
+                """, (r, n) -> new Collection(r.getString("slug"), r.getString("name"), r.getString("description")));
+    }
+
+    public List<Product> products(ProductFilter query) {
+        var sql = new StringBuilder("SELECT * FROM products WHERE 1=1");
+        var args = new ArrayList<Object>();
+        if ("coming_soon".equals(query.availability())) {
+            sql.append(" AND status = ?");
+            args.add("coming_soon");
+        } else if ("published".equals(query.availability())) {
+            sql.append(" AND status = ?");
+            args.add("published");
+        } else {
+            sql.append(" AND status IN ('published', 'coming_soon')");
+        }
+        if (query.texture() != null) {
+            sql.append(" AND texture = ?");
+            args.add(query.texture());
+        }
+        if (query.colour() != null) {
+            sql.append(" AND colour = ?");
+            args.add(query.colour());
+        }
+        if (query.laceType() != null) {
+            sql.append(" AND lace_type = ?");
+            args.add(query.laceType());
+        }
+        if (query.collectionProductIds() != null) {
+            var ids = query.collectionProductIds();
+            sql.append(" AND id IN (").append(inClause(ids)).append(")");
+            args.addAll(ids);
+        }
+        sql.append(" ORDER BY created_at DESC");
+        return jdbc.rows(sql.toString(), CatalogRepository::product, args.toArray());
+    }
+
+    public Product find(String slug) {
+        return jdbc.one("""
+                SELECT * FROM products
+                WHERE slug = ? AND status IN ('published', 'coming_soon')
+                LIMIT 1
+                """, CatalogRepository::product, slug);
+    }
+
+    public List<Media> media(String id) {
+        return jdbc.rows("""
+                SELECT id, url, alt, kind FROM product_media
+                WHERE product_id = ?
+                ORDER BY sort_order ASC
+                """, (r, n) -> new Media(r.getString("id"), r.getString("url"),
+                r.getString("alt"), r.getString("kind")), id);
+    }
+
+    public List<Variant> variants(String id) {
+        return jdbc.rows("""
+                SELECT id, sku, label, length, density, price_kobo, stock, is_default
+                FROM product_variants
+                WHERE product_id = ?
+                ORDER BY is_default DESC, price_kobo ASC
+                """, (r, n) -> new Variant(r.getString("id"), r.getString("sku"),
+                r.getString("label"), r.getString("length"), r.getString("density"), r.getInt("price_kobo"),
+                r.getInt("stock"), r.getBoolean("is_default")), id);
+    }
+
+    public List<String> collectionSlugs(String id) {
+        return jdbc.rows("""
+                SELECT c.slug FROM product_collections pc
+                INNER JOIN collections c ON c.id = pc.collection_id
+                WHERE pc.product_id = ?
+                """, (r, n) -> r.getString("slug"), id);
+    }
+
+    public List<String> productIdsForCollection(String slug) {
+        return jdbc.rows("""
+                SELECT pc.product_id FROM product_collections pc
+                INNER JOIN collections c ON c.id = pc.collection_id
+                WHERE c.slug = ?
+                """, (r, n) -> r.getString("product_id"), slug);
+    }
+
+    public List<ListMedia> listMedia(List<String> ids) {
+        return jdbc.rows("SELECT product_id, url, kind, sort_order FROM product_media WHERE product_id IN ("
+                        + inClause(ids) + ") ORDER BY sort_order ASC",
+                (r, n) -> new ListMedia(r.getString("product_id"), r.getString("url"), r.getString("kind")), ids.toArray());
+    }
+
+    public List<ListVariant> listVariants(List<String> ids) {
+        return jdbc.rows("SELECT product_id, price_kobo, stock FROM product_variants WHERE product_id IN ("
+                        + inClause(ids) + ")",
+                (r, n) -> new ListVariant(r.getString("product_id"), r.getInt("price_kobo"), r.getInt("stock")), ids.toArray());
+    }
+
+    public List<CollectionLink> listCollectionLinks(List<String> ids) {
+        return jdbc.rows("""
+                SELECT pc.product_id, c.slug FROM product_collections pc
+                INNER JOIN collections c ON c.id = pc.collection_id
+                WHERE pc.product_id IN (""" + inClause(ids) + ")",
+                (r, n) -> new CollectionLink(r.getString("product_id"), r.getString("slug")), ids.toArray());
+    }
+
+    private static String inClause(List<String> ids) {
+        return ids.stream().map(id -> "?").collect(Collectors.joining(","));
+    }
+
+    private static Product product(ResultSet r, int n) throws SQLException {
+        return new Product(r.getString("id"), r.getString("slug"), r.getString("name"), r.getString("description"),
+                r.getString("care_guide"), r.getString("delivery_info"), r.getString("texture"), r.getString("colour"),
+                r.getString("lace_type"), r.getBoolean("is_new_season"), r.getString("status"));
+    }
+}

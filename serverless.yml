@@ -1,0 +1,103 @@
+# Geezee HTTP API on Lambda (Java 17). Replaces legacy Nest geezee-api stack.
+service: geezee-api
+
+frameworkVersion: '4'
+
+custom:
+  stage: ${opt:stage, env:STAGE, 'prod'}
+  region: us-east-1
+  stageConfig:
+    dev:
+      # In repo for local / future STAGE=dev deploys — do not deploy to AWS unless asked (cost).
+      corsOrigins: 'http://localhost:3000'
+      httpCorsOrigins:
+        - http://localhost:3000
+      checkoutCallbackBaseUrl: http://localhost:3000
+      storeFrontUrl: http://localhost:3000
+      adminEmails: efagenevalentine@gmail.com
+      emailReplyTo: efagenevalentine@gmail.com
+      emailEnabled: 'true'
+      authLogEmailCodes: 'true'
+      enableSwagger: 'true'
+      authRequireEmailVerification: 'false'
+    prod:
+      corsOrigins: 'http://localhost:3000,https://geezeehairs.com,https://www.geezeehairs.com'
+      httpCorsOrigins:
+        - http://localhost:3000
+        - https://geezeehairs.com
+        - https://www.geezeehairs.com
+      checkoutCallbackBaseUrl: https://geezeehairs.com
+      storeFrontUrl: https://geezeehairs.com
+      adminEmails: efagenevalentine@gmail.com
+      emailReplyTo: efagenevalentine@gmail.com
+      emailEnabled: 'true'
+      authLogEmailCodes: 'false'
+      enableSwagger: 'false'
+      authRequireEmailVerification: 'false'
+  cfg: ${self:custom.stageConfig.${self:custom.stage}}
+
+provider:
+  name: aws
+  runtime: java17
+  region: ${self:custom.region}
+  stage: ${self:custom.stage}
+  memorySize: 1024
+  timeout: 29
+  httpApi:
+    cors:
+      allowedOrigins: ${self:custom.cfg.httpCorsOrigins}
+      allowedHeaders:
+        - Authorization
+        - Content-Type
+      allowCredentials: true
+  environment:
+    STAGE: ${self:custom.stage}
+    CORS_ORIGINS: ${self:custom.cfg.corsOrigins}
+    DATABASE_SECRET_ARN: geezee/${self:custom.stage}/database
+    JWT_SECRET_ARN: geezee/${self:custom.stage}/jwt
+    PAYSTACK_SECRET_KEY: ${ssm:/geezee/${self:custom.stage}/paystack/secret-key}
+    CHECKOUT_CALLBACK_BASE_URL: ${self:custom.cfg.checkoutCallbackBaseUrl}
+    STOREFRONT_URL: ${self:custom.cfg.storeFrontUrl}
+    STORE_FRONT_URL: ${self:custom.cfg.storeFrontUrl}
+    EMAIL_LOGO_URL: ${self:custom.cfg.storeFrontUrl}/logo.png
+    AUTH_REQUIRE_EMAIL_VERIFICATION: ${self:custom.cfg.authRequireEmailVerification}
+    AUTH_LOG_EMAIL_CODES: ${self:custom.cfg.authLogEmailCodes}
+    ENABLE_SWAGGER: ${self:custom.cfg.enableSwagger}
+    MEDIA_BUCKET: ${ssm:/geezee/${self:custom.stage}/media/bucket-name}
+    MEDIA_CDN_BASE_URL: ${ssm:/geezee/${self:custom.stage}/media/cdn-base-url}
+    EMAIL_ENABLED: ${self:custom.cfg.emailEnabled}
+    EMAIL_FROM: ${ssm:/geezee/${self:custom.stage}/email/from-address}
+    EMAIL_REPLY_TO: ${self:custom.cfg.emailReplyTo}
+    ADMIN_EMAILS: ${self:custom.cfg.adminEmails}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:${self:custom.region}:*:secret:geezee/${self:custom.stage}/database-*
+            - arn:aws:secretsmanager:${self:custom.region}:*:secret:geezee/${self:custom.stage}/jwt-*
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:PutObjectAcl
+          Resource:
+            - ${ssm:/geezee/${self:custom.stage}/media/bucket-arn}/*
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource: '*'
+
+functions:
+  api:
+    name: geezee-api-${self:custom.stage}
+    handler: com.geezee.api.StreamLambdaHandler
+    package:
+      artifact: target/geezee-api-lambda.zip
+    events:
+      - httpApi: '*'
+
+package:
+  individually: true

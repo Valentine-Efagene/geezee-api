@@ -1,0 +1,30 @@
+package com.geezee.api.ledger.web;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigDecimal;
+import java.util.List;
+
+public final class LedgerResponses {
+    private LedgerResponses() {}
+
+    public record RefundContext(String orderId, int subtotalKobo, int deliveryFeeKobo, int totalKobo, int productRefundedKobo,
+            int shippingRefundedKobo, int productRemainingKobo, int shippingRemainingKobo) {}
+
+    public record RefundResult(String refundId) {}
+
+    public record AccountBalance(String code, String name, String type, BigDecimal balanceKobo) {}
+
+    public record Summary(long grossProductRevenueKobo, long grossShippingRevenueKobo, long productRefundsKobo, long shippingRefundsKobo,
+            long netProductKobo, long netShippingKobo, long netTotalKobo, long withheldRestockingKobo, long cashOutRefundsKobo,
+            long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount) {}
+
+    public record Journal(String id, String reference, String kind, String postedAt, String description, JsonNode metadata,
+            List<JournalLine> lines) {}
+
+    public record JournalLine(@JsonInclude(JsonInclude.Include.NON_NULL) String id,
+            int debitKobo, int creditKobo, String accountCode, String accountName) {}
+
+    public record RefundReport(String id, String orderId, int productRefundKobo, int shippingRefundKobo, String note, String createdAt,
+            String customerName, String orderNumber) {}
+}

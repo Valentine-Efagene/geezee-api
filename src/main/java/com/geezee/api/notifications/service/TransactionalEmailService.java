@@ -1,0 +1,54 @@
+package com.geezee.api.notifications.service;
+
+import com.geezee.api.admin.templates.service.TemplateService;
+import com.geezee.api.config.GeezeeProperties;
+import jakarta.annotation.PreDestroy;
+import java.time.Duration;
+import java.util.Map;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sesv2.SesV2Client;
+import software.amazon.awssdk.services.sesv2.model.*;
+
+@Service
+public class TransactionalEmailService {
+    private final GeezeeProperties config;
+    private final TemplateService templates;
+    private SesV2Client client;
+    public TransactionalEmailService(GeezeeProperties config, TemplateService templates) {
+        this.config = config; this.templates = templates;
+    }
+
+    public void sendTemplateSafe(String code, String to, Map<String,String> variables) {
+        deliver(code,to,variables);
+    }
+
+    public boolean deliver(String code, String to, Map<String,String> variables) {
+        if (!config.email().enabled()) return true;
+        try {
+            var rendered = templates.previewEmail(code, variables);
+            String subject = rendered.subject(), html = rendered.html();
+            if (subject == null || html == null || html.isEmpty()) return false;
+            var request = SendEmailRequest.builder().fromEmailAddress(config.email().from())
+                    .destination(Destination.builder().toAddresses(to).build())
+                    .content(EmailContent.builder().simple(Message.builder().subject(content(subject))
+                            .body(Body.builder().text(content(rendered.text())).html(content(html)).build())
+                            .build()).build());
+            if (!config.email().replyTo().isBlank()) request.replyToAddresses(config.email().replyTo());
+            client().sendEmail(request.build());
+            return true;
+        } catch (RuntimeException ex) {
+            LoggerFactory.getLogger(TransactionalEmailService.class).warn("Template email failed: {}", code, ex);
+            return false;
+        }
+    }
+
+    private synchronized SesV2Client client() {
+        if (client == null) client = SesV2Client.builder().region(Region.of(config.awsRegion()))
+                .overrideConfiguration(c -> c.apiCallTimeout(Duration.ofSeconds(5))).build();
+        return client;
+    }
+    private static Content content(String s) { return Content.builder().data(s == null ? "" : s).charset("UTF-8").build(); }
+    @PreDestroy synchronized void close() { if (client != null) client.close(); }
+}

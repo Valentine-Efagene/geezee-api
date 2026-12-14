@@ -1,0 +1,36 @@
+package com.geezee.api.orders.web;
+
+import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.orders.web.OrderResponses.*;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class OrdersController {
+    private final OrdersService orders;
+    OrdersController(OrdersService orders) { this.orders = orders; }
+
+    @PostMapping("/checkout")
+    @ResponseStatus(HttpStatus.CREATED)
+    Checkout checkout(@Valid @RequestBody CheckoutRequest body, @AuthenticationPrincipal SessionUser user) {
+        return orders.checkout(body.command(), user);
+    }
+
+    @PostMapping("/orders/{id}/payment")
+    @ResponseStatus(HttpStatus.CREATED)
+    Payment payment(@PathVariable String id, @Valid @RequestBody StartPaymentRequest body) {
+        return orders.startPayment(id, body.paymentAccessToken());
+    }
+
+    @GetMapping("/orders/by-reference/{reference}")
+    PublicOrder byReference(@PathVariable String reference, @RequestParam(required = false) String phone) {
+        return orders.byReference(reference, phone);
+    }
+
+    @GetMapping("/orders/mine")
+    List<PublicOrder> mine(@AuthenticationPrincipal SessionUser user) { return orders.mine(user.id()); }
+}

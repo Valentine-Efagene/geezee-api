@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: geezee
+      POSTGRES_PASSWORD: geezee
+      POSTGRES_DB: geezee
+    ports:
+      - "${GEEZEE_PG_HOST_PORT:-5435}:5432"
+    volumes:
+      - geezee-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geezee -d geezee"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  geezee-pg:

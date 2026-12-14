@@ -1,0 +1,16 @@
+.gradle/
+build/
+target/
+bin/
+out/
+.idea/
+*.iml
+.env
+.env.local
+.serverless/
+*.log
+.DS_Store
+infra/aws/node_modules/
+infra/aws/cdk.out/
+infra/aws/dist/
+infra/aws/.env.secrets

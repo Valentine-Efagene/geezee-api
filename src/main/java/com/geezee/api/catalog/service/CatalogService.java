@@ -1,0 +1,78 @@
+package com.geezee.api.catalog.service;
+
+import com.geezee.api.catalog.domain.CatalogRows.*;
+import com.geezee.api.catalog.repository.CatalogRepository;
+import com.geezee.api.catalog.web.CatalogResponses.*;
+import com.geezee.api.web.NotFoundException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+
+@Service
+public class CatalogService {
+    private static final String HERO_IMAGE =
+            "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1600&q=80";
+    private final CatalogRepository catalog;
+    public CatalogService(CatalogRepository catalog) { this.catalog = catalog; }
+
+    public record ProductListQuery(String texture, String colour, String laceType, String collection, String sort, String availability) {}
+
+    public Home getHome() {
+        var featured = catalog.featured();
+        var newSeason = catalog.newSeason();
+        return new Home("Made for the slay", HERO_IMAGE, attachListMeta(featured), attachListMeta(newSeason),
+                List.of(new Trust("Quality you can see", "Premium lace and hair, checked before every order ships."),
+                        new Trust("Delivery across Nigeria", "Clear fees at checkout. We ship to your door or pickup in Lagos."),
+                        new Trust("Easy returns", "Unopened units within 7 days. See our returns policy for details.")));
+    }
+
+    public List<CollectionView> listCollections() { return catalog.collections().stream().map(CollectionView::from).toList(); }
+
+    public List<ProductCard> listProducts(ProductListQuery query) {
+        var collection = filter(query.collection());
+        var ids = collection == null ? null : catalog.productIdsForCollection(collection);
+        if (ids != null && ids.isEmpty()) return List.of();
+        var items = attachListMeta(catalog.products(new ProductFilter(filter(query.texture()), filter(query.colour()),
+                filter(query.laceType()), ids, query.availability())));
+        if ("price_asc".equals(query.sort())) items.sort(Comparator.comparingInt(ProductCard::priceKobo));
+        else if ("price_desc".equals(query.sort())) items.sort(Comparator.comparingInt(ProductCard::priceKobo).reversed());
+        return items;
+    }
+
+    private static String filter(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+
+    public ProductDetail getProductBySlug(String slug) {
+        var p = catalog.find(slug);
+        if (p == null) throw new NotFoundException("Product not found");
+        return new ProductDetail(p.id(), p.slug(), p.name(), p.description(), p.careGuide(), p.deliveryInfo(), p.texture(),
+                p.colour(), p.laceType(), p.isNewSeason(), p.status(), "coming_soon".equals(p.status()),
+                catalog.media(p.id()).stream().map(MediaView::from).toList(),
+                catalog.variants(p.id()).stream().map(VariantView::from).toList(), catalog.collectionSlugs(p.id()));
+    }
+
+    private List<ProductCard> attachListMeta(List<Product> products) {
+        if (products.isEmpty()) return List.of();
+        var ids = products.stream().map(Product::id).toList();
+        var media = new HashMap<String, String>();
+        for (var row : catalog.listMedia(ids))
+            if (!media.containsKey(row.productId()) && "image".equals(row.kind())) media.put(row.productId(), row.url());
+        var variants = catalog.listVariants(ids).stream().collect(Collectors.groupingBy(ListVariant::productId));
+        var slugs = catalog.listCollectionLinks(ids).stream().collect(Collectors.groupingBy(CollectionLink::productId,
+                Collectors.mapping(CollectionLink::slug, Collectors.toList())));
+        var items = new ArrayList<ProductCard>();
+        for (var p : products) {
+            boolean comingSoon = "coming_soon".equals(p.status());
+            var productVariants = variants.getOrDefault(p.id(), List.of());
+            var sellable = productVariants.stream().map(ListVariant::priceKobo).filter(price -> price > 0).toList();
+            int min = comingSoon ? 0 : sellable.stream().min(Integer::compare).orElse(0);
+            int max = comingSoon ? 0 : sellable.stream().max(Integer::compare).orElse(0);
+            boolean inStock = !comingSoon && productVariants.stream().anyMatch(variant -> variant.stock() > 0);
+            items.add(new ProductCard(p.id(), p.slug(), p.name(), p.texture(), p.colour(), p.laceType(), p.isNewSeason(),
+                    p.status(), comingSoon, media.get(p.id()), min, max, slugs.getOrDefault(p.id(), List.of()), inStock));
+        }
+        return items;
+    }
+}

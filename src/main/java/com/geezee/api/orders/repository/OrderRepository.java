@@ -1,0 +1,102 @@
+package com.geezee.api.orders.repository;
+
+import com.geezee.api.persistence.JdbcSupport;
+import org.springframework.stereotype.Repository;
+import com.geezee.api.orders.domain.OrderRows.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+
+@Repository
+public class OrderRepository {
+    private final JdbcSupport jdbc;
+
+    public OrderRepository(JdbcSupport jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void lockCheckoutKey(String key) {
+        jdbc.lock("select pg_advisory_xact_lock(hashtextextended(?, 1))", key);
+    }
+
+    public Order findByCheckoutKey(String key) {
+        return jdbc.one("select * from orders where checkout_idempotency_key=? limit 1", OrderRepository::order, key);
+    }
+
+    public Variant findVariant(String id) {
+        return jdbc.one("""
+                select v.*,p.name product_name,p.status product_status from product_variants v
+                join products p on p.id=v.product_id where v.id=?
+                """, (r, n) -> new Variant(r.getString("id"), r.getString("label"), r.getInt("stock"),
+                r.getInt("price_kobo"), r.getString("product_name"), r.getString("product_status")), id);
+    }
+
+    public Order insert(NewOrder order) {
+        return jdbc.one("""
+                insert into orders(id,user_id,paystack_reference,customer_name,customer_phone,customer_email,delivery_location_id,
+                    subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,checkout_idempotency_key)
+                values (?,?,?,?,?,?,?,?,?,?,?,?) returning *
+                """, OrderRepository::order, order.id(), order.userId(), order.reference(), order.customerName(),
+                order.customerPhone(), order.customerEmail(), order.locationId(), order.subtotalKobo(),
+                order.deliveryFeeKobo(), order.totalKobo(), order.paymentAccessToken(), order.idempotencyKey());
+    }
+
+    public boolean reserveStock(String id, int quantity) {
+        return jdbc.update("update product_variants set stock=stock-?,updated_at=now() where id=? and stock>=?",
+                quantity, id, quantity) == 1;
+    }
+
+    public void insertItem(String id, String orderId, Variant variant, int quantity) {
+        jdbc.update("""
+                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity)
+                values (?,?,?,?,?,?,?)
+                """, id, orderId, variant.id(), variant.productName(), variant.label(), variant.priceKobo(), quantity);
+    }
+
+    public List<Order> findByUser(String id) {
+        return jdbc.rows("select * from orders where user_id=? order by created_at desc", OrderRepository::order, id);
+    }
+
+    public Order find(String id) {
+        return jdbc.one("select * from orders where id=?", OrderRepository::order, id);
+    }
+
+    public Order resolve(String reference, boolean lock) {
+        return jdbc.one("""
+                select * from orders where paystack_reference=? or id=? order by (paystack_reference is null or paystack_reference<>?) limit 1
+                """ + (lock ? " for update" : ""), OrderRepository::order, reference, reference, reference);
+    }
+
+    public void markPaid(String id, String transaction) {
+        jdbc.update("update orders set status='paid',paystack_transaction_id=?,paid_at=now(),updated_at=now() where id=?",
+                transaction, id);
+    }
+
+    public void cancel(String id) {
+        jdbc.update("update orders set status='cancelled',updated_at=now() where id=?", id);
+    }
+
+    public List<Restock> quantitiesToRestock(String id) {
+        return jdbc.rows("""
+                select variant_id,sum(quantity)::int quantity from order_items where order_id=? group by variant_id order by variant_id
+                """, (r, n) -> new Restock(r.getString("variant_id"), r.getInt("quantity")), id);
+    }
+
+    public void restock(Restock item) {
+        jdbc.update("update product_variants set stock=stock+?,updated_at=now() where id=?", item.quantity(), item.variantId());
+    }
+
+    public List<Item> items(String id) {
+        return jdbc.rows("select product_name,variant_label,quantity,unit_price_kobo from order_items where order_id=?",
+                (r, n) -> new Item(r.getString("product_name"), r.getString("variant_label"), r.getInt("quantity"),
+                        r.getInt("unit_price_kobo")), id);
+    }
+
+    private static Order order(ResultSet r, int n) throws SQLException {
+        return new Order(r.getString("id"), r.getString("user_id"), r.getString("status"), r.getString("customer_name"),
+                r.getString("customer_phone"), r.getString("customer_email"), r.getString("delivery_location_id"),
+                r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"), r.getInt("total_kobo"),
+                r.getString("payment_access_token"), r.getString("paystack_reference"), r.getString("paystack_transaction_id"),
+                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "updated_at"));
+    }
+}

@@ -1,0 +1,64 @@
+package com.geezee.api.settings.web;
+
+import com.geezee.api.settings.domain.SettingsChange;
+import com.geezee.api.web.BadRequestException;
+import com.geezee.api.web.PatchField;
+import java.util.ArrayList;
+import java.util.List;
+import static com.geezee.api.settings.domain.SettingsChange.Field.*;
+import static com.geezee.api.web.RequestFields.*;
+
+public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
+        PatchField<String> contactEmail,
+        PatchField<String> contactPhone,
+        PatchField<String> whatsappNumber,
+        PatchField<String> instagramUrl,
+        PatchField<String> tiktokUrl,
+        PatchField<String> facebookUrl,
+        PatchField<String> twitterUrl,
+        PatchField<String> businessAddress,
+        PatchField<String> geonamesUsername) {
+
+    public List<SettingsChange> changes() {
+        var changes = new ArrayList<SettingsChange>();
+        if (defaultDeliveryFeeKobo != null) {
+            var value = defaultDeliveryFeeKobo.value();
+            if (value == null || value < 0) throw new BadRequestException("Invalid defaultDeliveryFeeKobo");
+            changes.add(new SettingsChange.DeliveryFee(value));
+        }
+        add(changes, CONTACT_EMAIL, contactEmail, "contactEmail", 200);
+        add(changes, CONTACT_PHONE, contactPhone, "contactPhone", 24);
+        add(changes, WHATSAPP_NUMBER, whatsappNumber, "whatsappNumber", 24);
+        add(changes, INSTAGRAM_URL, instagramUrl, "instagramUrl", 500);
+        add(changes, TIKTOK_URL, tiktokUrl, "tiktokUrl", 500);
+        add(changes, FACEBOOK_URL, facebookUrl, "facebookUrl", 500);
+        add(changes, TWITTER_URL, twitterUrl, "twitterUrl", 500);
+        add(changes, BUSINESS_ADDRESS, businessAddress, "businessAddress", 1000);
+        add(changes, GEONAMES_USERNAME, geonamesUsername, "geonamesUsername", 64);
+        return changes;
+    }
+
+    private static void add(List<SettingsChange> changes, SettingsChange.Field field, PatchField<String> input,
+                            String key, int max) {
+        if (input == null) return;
+        var s = input.value();
+        if (s != null) {
+            required(s, key, 0, max);
+            if (!s.isEmpty()) {
+                boolean valid = switch (field) {
+                    case CONTACT_PHONE, WHATSAPP_NUMBER -> s.matches("\\+?[0-9]{7,15}");
+                    case CONTACT_EMAIL -> s.matches(EMAIL);
+                    case INSTAGRAM_URL, TIKTOK_URL, FACEBOOK_URL, TWITTER_URL -> isUrl(s);
+                    default -> true;
+                };
+                if (!valid) throw new BadRequestException("Invalid " + key);
+            }
+        }
+        changes.add(new SettingsChange.Text(field, s));
+    }
+
+    private static boolean isUrl(String s) {
+        try { return java.net.URI.create(s).isAbsolute(); }
+        catch (IllegalArgumentException ex) { return false; }
+    }
+}

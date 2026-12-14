@@ -1,0 +1,12 @@
+---
+description: Geezee API is strictly Spring Boot; web is a separate repo
+alwaysApply: true
+---
+
+# Geezee API repo
+
+- **Two repos only:** `api` (this repo) and `web` (storefront). Parent folder is not a git repo.
+- **Application code:** Java / Spring only. Postgres schema via **Flyway** (`src/main/resources/db/migration/`).
+- **Do not** add Node app packages, Drizzle, or Nest artifacts to this repo.
+- **`infra/aws/`** is CDK deploy tooling (not runtime). **`package.json`** exists for Serverless CLI + docker compose convenience scripts only.
+- Deploy AWS app with **`STAGE=prod`** by default (see `geezee-aws-no-dev.mdc`).

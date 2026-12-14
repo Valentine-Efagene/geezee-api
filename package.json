@@ -1,0 +1,20 @@
+{
+  "name": "@geezee/api",
+  "private": true,
+  "description": "Geezee Spring Boot API (Lambda)",
+  "scripts": {
+    "dev:db": "docker compose up -d postgres",
+    "db:migrate": "mvn -q flyway:migrate",
+    "aws:deploy:api": "bash scripts/aws-deploy-api.sh",
+    "aws:deploy:infra": "bash scripts/aws-deploy-infra.sh",
+    "aws:deploy": "bash scripts/aws-deploy.sh",
+    "aws:destroy": "bash scripts/aws-destroy.sh",
+    "aws:destroy:infra": "bash scripts/aws-destroy-infra.sh",
+    "aws:synth": "bash scripts/aws-synth.sh",
+    "aws:pause": "bash scripts/aws-pause.sh",
+    "aws:resume": "bash scripts/aws-resume.sh",
+    "db:migrate:aws": "bash scripts/flyway-migrate-aws.sh",
+    "sls:info": "npx --yes serverless@4 info --stage ${STAGE:-prod}",
+    "sls:remove": "npx --yes serverless@4 remove --stage ${STAGE:-prod}"
+  }
+}

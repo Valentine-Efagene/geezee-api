@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: geezee-api
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  datasource:
+    # Default host port matches docker-compose.yml (GEEZEE_PG_HOST_PORT, usually 5435). DATABASE_URL env overrides via post-processor.
+    url: jdbc:postgresql://localhost:5435/geezee
+    username: ${DATABASE_USERNAME:geezee}
+    password: ${DATABASE_PASSWORD:geezee}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+  flyway:
+    # Lambda: migrate via scripts/flyway-migrate-aws.sh at deploy. Local profile enables Flyway on startup.
+    enabled: false
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:30001}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+geezee:
+  cors:
+    origins: ${CORS_ORIGINS:http://localhost:3000}
+  stage: ${STAGE:dev}
+  auth:
+    secret: ${JWT_SECRET:}
+    access-ttl: ${JWT_ACCESS_TTL:15m}
+    require-email-verification: ${AUTH_REQUIRE_EMAIL_VERIFICATION:false}
+    log-email-codes: ${AUTH_LOG_EMAIL_CODES:false}
+    admin-emails: ${ADMIN_EMAILS:}
+    scrypt-log-n: ${AUTH_SCRYPT_LOG_N:17}
+  paystack:
+    secret: ${PAYSTACK_SECRET_KEY:}
+    api-url: ${PAYSTACK_API_URL:https://api.paystack.co}
+    callback-base-url: ${CHECKOUT_CALLBACK_BASE_URL:}
+  storefront-url: ${STORE_FRONT_URL:${STOREFRONT_URL:}}
+  aws-region: ${AWS_REGION:us-east-1}
+  media:
+    bucket: ${MEDIA_BUCKET:}
+    cdn-base-url: ${MEDIA_CDN_BASE_URL:}
+  email:
+    enabled: ${EMAIL_ENABLED:false}
+    from: ${EMAIL_FROM:Geezee <noreply@mail.geezeehairs.com>}
+    reply-to: ${EMAIL_REPLY_TO:}
+    logo-url: ${EMAIL_LOGO_URL:}
+    support: ${SUPPORT_EMAIL:hello@geezee.shop}
+
+springdoc:
+  api-docs:
+    path: /docs/openapi.json
+    enabled: ${geezee.openapi.enabled:true}
+  # UI is served by DocsController (/docs) — webjars break behind API Gateway + Lambda.
+  swagger-ui:
+    enabled: false

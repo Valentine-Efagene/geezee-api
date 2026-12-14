@@ -1,0 +1,7 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  flyway:
+    enabled: true
+    locations: classpath:db/migration

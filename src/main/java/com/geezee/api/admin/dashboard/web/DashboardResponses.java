@@ -1,0 +1,20 @@
+package com.geezee.api.admin.dashboard.web;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public final class DashboardResponses {
+    private DashboardResponses() {}
+
+    public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth) {}
+
+    public record LowStock(String variantId, String sku, String label, int stock, String productName) {}
+
+    public record TopProduct(String productName, long unitsSold, BigDecimal revenueKobo) {}
+
+    public record Today(long netRevenueKobo, long paidOrderCount) {}
+
+    public record AwaitingPayment(long count, long totalKobo) {}
+
+    public record Recent(String id, String status, String customerName, int totalKobo, String createdAt, String itemsSummary, String locationLine, String orderNumber) {}
+}

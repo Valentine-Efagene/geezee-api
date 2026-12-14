@@ -1,0 +1,12 @@
+---
+description: Deploy only prod on AWS; keep dev stage config in code for local/future use
+alwaysApply: true
+---
+
+# Geezee AWS — deploy prod only (for now)
+
+- **Operational default:** run AWS deploys with **`STAGE=prod`** only (`Geezee-prod`, `geezee-api-prod`, SSM `/geezee/prod/*`). The user does **not** want paid **dev** stacks (RDS, duplicate Lambda, etc.) unless they explicitly ask.
+- **Code:** keep **`dev`** in Serverless/CDK/scripts for local development and a possible future dev stack — do **not** delete `stageConfig.dev` or `Geezee-dev` templates from the repo.
+- **Local:** Docker Postgres + `http://localhost:3000`; no `STAGE=dev` AWS deploy by default.
+- **Public URLs (prod):** `https://geezeehairs.com`, `https://www.geezeehairs.com`.
+- When suggesting deploy/migrate/pause commands, default to **`STAGE=prod`** for deploy; warn before any **`STAGE=dev`** CDK or Serverless deploy that would create recurring AWS cost.

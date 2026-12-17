@@ -1,0 +1,42 @@
+# API e2e journeys
+
+Each folder is one journey: the test, and the `report.md` it rewrites on every run.
+
+| Journey | Report |
+| ------- | ------ |
+| [Accounts and sessions](accounts/AccountsE2eTest.java) | [report](accounts/report.md) |
+| [Browsing the catalogue](catalogbrowse/CatalogBrowseE2eTest.java) | [report](catalogbrowse/report.md) |
+| [Managing products](productadmin/ProductAdminE2eTest.java) | [report](productadmin/report.md) |
+| [Checkout and payment](checkoutpayment/CheckoutPaymentE2eTest.java) | [report](checkoutpayment/report.md) |
+| [Refunds and finance](refundsfinance/RefundsFinanceE2eTest.java) | [report](refundsfinance/report.md) |
+| [Waitlist](waitlist/WaitlistE2eTest.java) | [report](waitlist/report.md) |
+| [Store settings and delivery areas](storesettings/StoreSettingsE2eTest.java) | [report](storesettings/report.md) |
+
+## Run
+
+Needs Docker, Java 17+ and Maven.
+
+```bash
+npm run test:e2e
+```
+
+One journey:
+
+```bash
+npm run test:e2e -- CheckoutPaymentE2eTest
+```
+
+The script starts its own Postgres on port 55435 and removes it afterwards; your dev database is never touched. Set
+`E2E_PG_PORT` if that port is taken. Plain `mvn test` skips these.
+
+## How it works
+
+- Requests go over real HTTP to the real app and database. Only Paystack and Amazon SES are faked
+  ([`FakeProviders`](support/FakeProviders.java)). The fake Paystack refuses a reused reference, as Paystack documents.
+- Steps run in order and share state. A failure does not stop later steps, so one early failure can cause several.
+- The database is wiped before each journey, and only if it is called `geezee_e2e`.
+
+## Add a journey
+
+Create a folder with a class that extends `ApiE2eTest` and has `@ApiJourney(title, purpose)`. Give every `@Test` an `@Order`
+and a `@DisplayName`: the display name is the step in the report. Then add it to the table above.

@@ -25,7 +25,7 @@ public class TransactionalEmailService {
     }
 
     public boolean deliver(String code, String to, Map<String,String> variables) {
-        if (!config.email().enabled()) return true;
+        if (!config.email().enabled()) return false;
         try {
             var rendered = templates.previewEmail(code, variables);
             String subject = rendered.subject(), html = rendered.html();

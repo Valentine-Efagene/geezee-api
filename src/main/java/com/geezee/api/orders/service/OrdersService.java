@@ -1,5 +1,6 @@
 package com.geezee.api.orders.service;
 
+import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.location.domain.DeliveryLocation;
@@ -23,8 +24,9 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +34,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class OrdersService {
+    private static final Logger LOG = LoggerFactory.getLogger(OrdersService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int MAX_REFERENCE_ATTEMPTS = 4;
     private final OrderRepository orders;
     private final PaymentInboxRepository inbox;
     private final DeliveryLocationService locations;
@@ -63,8 +67,14 @@ public class OrdersService {
             orders.lockCheckoutKey(key);
             var existing = orders.findByCheckoutKey(key);
             if (existing != null) {
-                if (!address.equals(existing.customerEmail()) || !phone.equals(normalizePhone(existing.customerPhone()))
-                        || !Objects.equals(userId, existing.userId()))
+                // Signing in part-way through checkout claims the guest order; any other change of owner is refused.
+                boolean sameOwner = existing.userId() == null || existing.userId().equals(userId);
+                if (sameOwner && "placed".equals(existing.status())) {
+                    var corrected = orders.updateContact(existing.id(), userId, input.customerName(), phone, address,
+                            locations.create(input.delivery()));
+                    if (corrected != null) return checkoutResponse(corrected);
+                }
+                if (!sameOwner || !address.equals(existing.customerEmail()) || !phone.equals(normalizePhone(existing.customerPhone())))
                     throw new ApiStatusException(HttpStatus.CONFLICT, "Checkout idempotency key already used");
                 return checkoutResponse(existing);
             }
@@ -87,7 +97,7 @@ public class OrdersService {
         int fee = settings.getCheckoutSettings().defaultDeliveryFeeKobo();
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
         String location = locations.create(input.delivery()), id = UUID.randomUUID().toString();
-        String reference = "GZ-" + randomHex(6).toUpperCase(Locale.ROOT);
+        String reference = newReference();
         var order = orders.insert(new NewOrder(id, userId, reference, input.customerName(), phone, address, location,
                 (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key));
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
@@ -101,25 +111,44 @@ public class OrdersService {
         var order = orders.find(id);
         if (order == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
                 order.paymentAccessToken().getBytes(StandardCharsets.UTF_8))) throw notFound();
-        if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
-        return new Payment(paystack.initialize(order, reference(order)));
+        for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
+            if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
+            try { return new Payment(paystack.initialize(order, reference(order))); }
+            catch (PaystackClient.DuplicateReferenceException used) {
+                // The earlier attempt may have gone through without its webhook reaching us yet.
+                order = reconcile(order, reference(order));
+                if ("placed".equals(order.status())) {
+                    orders.replaceReference(order.id(), order.paystackReference(), nextReference(order.paystackReference()));
+                    order = orders.find(order.id());
+                }
+            }
+        }
+        throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
+    }
+
+    /** GZ-AB12 → GZ-AB12-2 → GZ-AB12-3, so a late payment on an earlier link still finds its order. */
+    static String nextReference(String reference) {
+        if (reference == null || !reference.matches("GZ-[0-9A-F]+(-\\d{1,6})?")) return newReference();
+        var parts = reference.split("-");
+        return "GZ-" + parts[1] + "-" + (parts.length < 3 ? 2 : Integer.parseInt(parts[2]) + 1);
     }
 
     public PublicOrder byReference(String reference, String phone) {
         var order = orders.resolve(reference, false);
         if (order == null || phone == null || !normalizePhone(order.customerPhone()).equals(normalizePhone(phone))) throw notFound();
-        return publicOrder(reconcile(order));
+        // Check the link the shopper came back from, which a retry may since have replaced.
+        return publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
     }
 
     public List<PublicOrder> mine(String user) {
-        return orders.findByUser(user).stream().map(this::reconcile).map(this::publicOrder).toList();
+        return orders.findByUser(user).stream().map(order -> reconcile(order, reference(order))).map(this::publicOrder).toList();
     }
 
-    private Order reconcile(Order order) {
+    private Order reconcile(Order order, String reference) {
         if (!"placed".equals(order.status())) return order;
-        var verified = paystack.verify(reference(order));
+        var verified = paystack.verify(reference);
         if (verified != null && "success".equals(verified.status()) && verified.amount() != null && verified.transaction() != null) {
-            paid("verify:" + verified.transaction(), reference(order), verified.amount(), verified.transaction());
+            paid("verify:" + verified.transaction(), reference, verified.amount(), verified.transaction());
         }
         return orders.find(order.id());
     }
@@ -127,19 +156,35 @@ public class OrdersService {
     public void paid(String event, String reference, long amount, String transaction) {
         String committedOrder = tx.execute(status -> {
             var order = orders.resolve(reference, true);
-            if (order == null) return null;
-            if ("paid".equals(order.status()) && transaction.equals(order.paystackTransactionId())) {
-                inbox.record(event); return null;
+            if (order == null) {
+                LOG.error("Paystack transaction {} has unknown reference {}", transaction, reference);
+                return null;
             }
-            if (!"placed".equals(order.status()) || order.totalKobo() != amount) return null;
+            if ("paid".equals(order.status())) {
+                if (transaction.equals(order.paystackTransactionId())) inbox.record(event);
+                else LOG.error("Order {} was paid twice: {} and {}. Refund one in Paystack.",
+                        order.id(), order.paystackTransactionId(), transaction);
+                return null;
+            }
+            if (order.totalKobo() != amount) {
+                LOG.error("Paystack transaction {} paid {} kobo for order {}, which costs {}",
+                        transaction, amount, order.id(), order.totalKobo());
+                return null;
+            }
             if (!inbox.record(event)) return null;
+            // A declined card cancels the order and frees its stock, but the shopper can still pay on the same page.
+            if ("cancelled".equals(order.status()))
+                for (var item : orders.quantitiesToRestock(order.id()))
+                    if (!orders.reserveStock(item.variantId(), item.quantity()))
+                        LOG.error("Order {} was paid after its stock was sold: variant {} × {}",
+                                order.id(), item.variantId(), item.quantity());
             orders.markPaid(order.id(), transaction);
             ledger.postPayment(order, transaction);
             return order.id();
         });
         if (committedOrder != null) {
             try { confirmation(committedOrder); }
-            catch (RuntimeException ex) { org.slf4j.LoggerFactory.getLogger(OrdersService.class).warn("Order confirmation failed", ex); }
+            catch (RuntimeException ex) { LOG.warn("Order confirmation failed", ex); }
         }
     }
 
@@ -148,7 +193,9 @@ public class OrdersService {
         var order = orders.resolve(reference, true);
         if (order == null) return;
         if ("cancelled".equals(order.status())) { inbox.record(event); return; }
-        if (!"placed".equals(order.status()) || !inbox.record(event)) return;
+        // A decline on a link the shopper has since replaced must not cancel the attempt in progress.
+        if (!"placed".equals(order.status()) || !reference.equals(reference(order)) && !reference.equals(order.id())) return;
+        if (!inbox.record(event)) return;
         orders.cancel(order.id());
         for (var item : orders.quantitiesToRestock(order.id())) orders.restock(item);
     }
@@ -173,7 +220,16 @@ public class OrdersService {
                 "greeting", "Hi " + (firstName.isEmpty() ? "there" : firstName) + ",",
                 "orderNumber", orderNumber(id), "orderDate", ApiTime.iso(order.createdAt()).substring(0, 10),
                 "totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0),
-                "deliveryAddress", DeliveryLocationService.line(locations.find(order.deliveryLocationId())), "orderItemsHtml", ""));
+                "deliveryAddress", DeliveryLocationService.line(locations.find(order.deliveryLocationId())), "orderItemsHtml", itemsHtml(orders.items(id), formatter)));
+    }
+
+    private static String itemsHtml(List<Item> items, java.text.DecimalFormat formatter) {
+        var rows = new StringBuilder("<table style=\"width:100%;margin-top:16px;font-size:14px;\">");
+        for (var item : items)
+            rows.append("<tr><td>").append(TemplateService.escape(item.productName() + " — " + item.variantLabel()))
+                    .append(" × ").append(item.quantity()).append("</td><td align=\"right\">₦")
+                    .append(formatter.format((long) item.unitPriceKobo() * item.quantity() / 100.0)).append("</td></tr>");
+        return rows.append("</table>").toString();
     }
 
     public static String normalizePhone(String phone) {
@@ -194,6 +250,7 @@ public class OrdersService {
         return new Checkout(order.paymentAccessToken(), order.paystackReference() == null ? "" : order.paystackReference(),
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), order.id());
     }
+    private static String newReference() { return "GZ-" + randomHex(6).toUpperCase(Locale.ROOT); }
     private static String randomHex(int length) {
         var bytes = new byte[length]; RANDOM.nextBytes(bytes); return HexFormat.of().formatHex(bytes);
     }

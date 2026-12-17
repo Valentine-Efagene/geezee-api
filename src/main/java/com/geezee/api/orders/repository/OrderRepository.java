@@ -61,10 +61,28 @@ public class OrderRepository {
         return jdbc.one("select * from orders where id=?", OrderRepository::order, id);
     }
 
+    /** Finds an order by id or by any payment reference it has had: retries only add a suffix, as in GZ-AB12-2. */
     public Order resolve(String reference, boolean lock) {
+        String base = reference.replaceFirst("^(GZ-[0-9A-F]+)-\\d+$", "$1");
         return jdbc.one("""
-                select * from orders where paystack_reference=? or id=? order by (paystack_reference is null or paystack_reference<>?) limit 1
-                """ + (lock ? " for update" : ""), OrderRepository::order, reference, reference, reference);
+                select * from orders where paystack_reference in (?,?) or starts_with(paystack_reference,?) or id=?
+                order by (paystack_reference is null or paystack_reference<>?) limit 1
+                """ + (lock ? " for update" : ""), OrderRepository::order, reference, base, base + "-", reference, reference);
+    }
+
+    public boolean replaceReference(String id, String old, String reference) {
+        return jdbc.update("""
+                update orders set paystack_reference=?,updated_at=now()
+                where id=? and status='placed' and coalesce(paystack_reference,'')=?
+                """, reference, id, old == null ? "" : old) == 1;
+    }
+
+    /** Corrects who and where an unpaid order is for. Returns null when it is no longer unpaid. */
+    public Order updateContact(String id, String userId, String name, String phone, String email, String location) {
+        return jdbc.one("""
+                update orders set user_id=?,customer_name=?,customer_phone=?,customer_email=?,delivery_location_id=?,updated_at=now()
+                where id=? and status='placed' returning *
+                """, OrderRepository::order, userId, name, phone, email, location, id);
     }
 
     public void markPaid(String id, String transaction) {
@@ -97,6 +115,6 @@ public class OrderRepository {
                 r.getString("customer_phone"), r.getString("customer_email"), r.getString("delivery_location_id"),
                 r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"), r.getInt("total_kobo"),
                 r.getString("payment_access_token"), r.getString("paystack_reference"), r.getString("paystack_transaction_id"),
-                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "updated_at"));
+                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"));
     }
 }

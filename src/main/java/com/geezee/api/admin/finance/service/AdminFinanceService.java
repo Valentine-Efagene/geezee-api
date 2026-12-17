@@ -38,7 +38,9 @@ public class AdminFinanceService {
         if (percent != null && fixed != null) throw new BadRequestException("Use only one product deduction mode");
         if (product == null && percent == null && fixed == null && (shipping == null || shipping == 0))
             throw new BadRequestException("Specify product refund, deduction, or shipping refund");
-        Number value = percent != null ? percent : fixed;
+        // Not a conditional expression: Java would unbox both sides and fail on the null one.
+        Number value = fixed;
+        if (percent != null) value = percent;
         return ledger.refund(body.orderId(), actor, product, shipping == null ? 0 : shipping,
                 percent != null ? "percent" : fixed != null ? "fixed" : "none", value, body.note());
     }

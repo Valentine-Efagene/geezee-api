@@ -78,6 +78,8 @@ public class WaitlistService {
 
     private static String csvValue(Object value) {
         String s = value == null ? "" : value.toString();
+        // Spreadsheets run cells starting with these as formulas; shoppers type these values. Phone numbers stay as they are.
+        if (s.matches("(?s)[=+@\\-\t\r].*") && !s.matches("\\+[\\d ()-]+")) s = "'" + s;
         return s.matches("(?s).*[\",\\r\\n].*") ? "\"" + s.replace("\"","\"\"") + "\"" : s;
     }
 }

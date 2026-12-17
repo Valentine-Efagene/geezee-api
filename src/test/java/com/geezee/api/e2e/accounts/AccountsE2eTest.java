@@ -1,0 +1,99 @@
+package com.geezee.api.e2e.accounts;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.geezee.api.e2e.support.ApiE2eTest;
+import com.geezee.api.e2e.support.ApiJourney;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.*;
+
+@ApiJourney(title = "Accounts and sessions", purpose = "A shopper signs up, stays signed in, recovers and changes a password, and can never reach the admin API.")
+class AccountsE2eTest extends ApiE2eTest {
+    private static final String EMAIL = "ada@example.test", NEW_PASSWORD = "another-long-password", LAST_PASSWORD = "third-long-password!";
+    private String access, refresh;
+
+    @Test @Order(1) @DisplayName("Sign-up creates a session and a customer role")
+    void signsUp() {
+        var tokens = signUp(EMAIL);
+        access = tokens.path("accessToken").asText();
+        refresh = tokens.path("refreshToken").asText();
+        var me = get("/me", access).expect(200);
+        assertTrue(me.text().contains(EMAIL), me.text());
+        assertTrue(me.text().contains("\"role\":\"user\""), me.text());
+    }
+
+    @Test @Order(2) @DisplayName("Same email again is refused, whatever its case")
+    void refusesDuplicate() {
+        post("/auth/sign-up", Map.of("email", "ADA@example.test", "password", PASSWORD)).expect(409);
+    }
+
+    @Test @Order(3) @DisplayName("Short password and malformed email are refused")
+    void validates() {
+        post("/auth/sign-up", Map.of("email", "new@example.test", "password", "short")).expect(400);
+        post("/auth/sign-up", Map.of("email", "not-an-email", "password", PASSWORD)).expect(400);
+    }
+
+    @Test @Order(4) @DisplayName("Wrong password and unknown email give the same 401")
+    void hidesWhichPartIsWrong() {
+        var wrong = post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(401);
+        var unknown = post("/auth/token", Map.of("email", "nobody@example.test", "password", PASSWORD)).expect(401);
+        assertEquals(wrong.message(), unknown.message());
+    }
+
+    @Test @Order(5) @DisplayName("Refresh rotates the token; reusing the old one ends the session")
+    void rotatesRefreshTokens() {
+        var next = post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(200).body();
+        post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(401);
+        post("/auth/token/refresh", Map.of("refreshToken", next.path("refreshToken").asText())).expect(401);
+    }
+
+    @Test @Order(6) @DisplayName("Forgot password emails a code that works once")
+    void resetsPassword() {
+        post("/auth/forgot-password", Map.of("email", EMAIL)).expect(200);
+        var code = db.queryForObject("select password_reset_code_hash from users where email=?", String.class, EMAIL).substring(4);
+        assertTrue(providers.mails.stream().anyMatch(m -> m.to().equals(EMAIL) && m.html().contains(code)), "reset email with the code");
+        post("/auth/reset-password", Map.of("email", EMAIL, "code", "000000", "password", NEW_PASSWORD)).expect(401);
+        post("/auth/reset-password", Map.of("email", EMAIL, "code", code, "password", NEW_PASSWORD)).expect(200);
+        post("/auth/reset-password", Map.of("email", EMAIL, "code", code, "password", NEW_PASSWORD)).expect(401);
+        clearRateLimits();
+        post("/auth/token", Map.of("email", EMAIL, "password", PASSWORD)).expect(401);
+        var tokens = post("/auth/token", Map.of("email", EMAIL, "password", NEW_PASSWORD)).expect(200).body();
+        access = tokens.path("accessToken").asText();
+        refresh = tokens.path("refreshToken").asText();
+    }
+
+    @Test @Order(7) @DisplayName("Forgot password does not reveal unknown emails")
+    void forgotIsQuiet() { post("/auth/forgot-password", Map.of("email", "nobody@example.test")).expect(200); }
+
+    @Test @Order(8) @DisplayName("Changing the password needs the old one and ends other sessions")
+    void changesPassword() {
+        post("/auth/change-password", Map.of("previousPassword", "wrong-password", "proposedPassword", LAST_PASSWORD), access).expect(401);
+        post("/auth/change-password", Map.of("previousPassword", NEW_PASSWORD, "proposedPassword", LAST_PASSWORD), access).expect(200);
+        post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(401);
+        post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200);
+    }
+
+    @Test @Order(9) @DisplayName("Signing out revokes the refresh token")
+    void signsOut() {
+        var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
+        post("/auth/token/revoke", Map.of("refreshToken", tokens.path("refreshToken").asText())).expect(204);
+        post("/auth/token/refresh", Map.of("refreshToken", tokens.path("refreshToken").asText())).expect(401);
+    }
+
+    @Test @Order(10) @DisplayName("Admin API refuses guests, forged tokens and customers")
+    void guardsAdmin() {
+        for (var path : List.of("/admin/products", "/admin/dashboard", "/admin/finance/summary", "/admin/settings")) {
+            get(path).expect(401);
+            get(path, access + "x").expect(401);
+            get(path, access).expect(403);
+        }
+    }
+
+    @Test @Order(11) @DisplayName("Repeated sign-in attempts on one account are throttled")
+    void throttles() {
+        clearRateLimits();
+        for (int i = 0; i < 5; i++) post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(401);
+        post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(429);
+    }
+}

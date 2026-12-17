@@ -32,3 +32,11 @@ npm run db:migrate:aws            # Flyway only (Secrets Manager + mvn flyway:mi
 **Prod RDS already migrated with Drizzle?** One-time: `FLYWAY_BASELINE=true FLYWAY_BASELINE_VERSION=9 npm run db:migrate:aws`.
 
 See [docs/CUTOVER.md](docs/CUTOVER.md).
+
+## End-to-end tests
+
+Journeys over real HTTP against a throwaway Postgres, each in its own folder with a `report.md`: see [e2e](src/test/java/com/geezee/api/e2e/README.md).
+
+```bash
+npm run test:e2e
+```

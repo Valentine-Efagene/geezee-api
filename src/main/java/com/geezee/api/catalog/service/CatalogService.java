@@ -37,8 +37,11 @@ public class CatalogService {
         if (ids != null && ids.isEmpty()) return List.of();
         var items = attachListMeta(catalog.products(new ProductFilter(filter(query.texture()), filter(query.colour()),
                 filter(query.laceType()), ids, query.availability())));
-        if ("price_asc".equals(query.sort())) items.sort(Comparator.comparingInt(ProductCard::priceKobo));
-        else if ("price_desc".equals(query.sort())) items.sort(Comparator.comparingInt(ProductCard::priceKobo).reversed());
+        // Pieces without a price yet (coming soon) go last in both directions.
+        var unpricedLast = Comparator.comparing((ProductCard card) -> card.priceKobo() == 0);
+        if ("price_asc".equals(query.sort())) items.sort(unpricedLast.thenComparing(ProductCard::priceKobo));
+        else if ("price_desc".equals(query.sort()))
+            items.sort(unpricedLast.thenComparing(ProductCard::priceKobo, Comparator.reverseOrder()));
         return items;
     }
 
@@ -54,7 +57,7 @@ public class CatalogService {
     }
 
     private List<ProductCard> attachListMeta(List<Product> products) {
-        if (products.isEmpty()) return List.of();
+        if (products.isEmpty()) return new ArrayList<>();
         var ids = products.stream().map(Product::id).toList();
         var media = new HashMap<String, String>();
         for (var row : catalog.listMedia(ids))

@@ -1,0 +1,91 @@
+package com.geezee.api.e2e.catalogbrowse;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.geezee.api.e2e.support.ApiE2eTest;
+import com.geezee.api.e2e.support.ApiJourney;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.*;
+
+@ApiJourney(title = "Browsing the catalogue", purpose = "Guests list, filter, sort and open products. Drafts stay hidden and odd filter values never break the shop.")
+class CatalogBrowseE2eTest extends ApiE2eTest {
+    @BeforeAll
+    void seed() {
+        var admin = adminToken();
+        post("/admin/products", product("cheap-wavy", "published", variant("cw-18", 9_000_000, 3)), admin).expect(201);
+        post("/admin/products", with(product("dear-straight", "published", variant("ds-18", 25_000_000, 1), variant("ds-20", 30_000_000, 0)),
+                "texture", "straight", "laceType", "5x5", "colour", "Blonde", "collectionSlugs", List.of("elite"), "isNewSeason", true), admin).expect(201);
+        post("/admin/products", product("sold-out", "published", variant("so-18", 15_000_000, 0)), admin).expect(201);
+        post("/admin/products", product("soon", "coming_soon"), admin).expect(201);
+        post("/admin/products", product("secret", "draft"), admin).expect(201);
+    }
+
+    private List<String> slugs(String query) { return get("/products" + query).expect(200).body().findValuesAsText("slug"); }
+
+    @Test @Order(1) @DisplayName("Listing shows published and coming-soon products, never drafts")
+    void lists() {
+        assertEquals(List.of("cheap-wavy", "dear-straight", "sold-out", "soon"), slugs("").stream().sorted().toList());
+        get("/products/secret").expect(404);
+    }
+
+    @Test @Order(2) @DisplayName("Texture filter returns matching products")
+    void texture() { assertEquals(List.of("dear-straight"), slugs("?texture=straight")); }
+
+    @Test @Order(3) @DisplayName("Lace filter returns matching products")
+    void lace() { assertEquals(List.of("dear-straight"), slugs("?lace=5x5")); }
+
+    @Test @Order(4) @DisplayName("Availability filter separates published from coming soon")
+    void availability() {
+        assertEquals(List.of("soon"), slugs("?availability=coming_soon"));
+        assertEquals(3, slugs("?availability=published").size());
+    }
+
+    @Test @Order(5) @DisplayName("Colour and collection filters combine")
+    void colourAndCollection() {
+        assertEquals(List.of("dear-straight"), slugs("?colour=Blonde&collection=elite"));
+        assertEquals(List.of(), slugs("?colour=Blonde&collection=classic"));
+    }
+
+    @Test @Order(6) @DisplayName("Unknown filter values return an empty list")
+    void unknownFilters() {
+        assertEquals(List.of(), slugs("?texture=kinky"));
+        assertEquals(List.of(), slugs("?lace=99x99"));
+        assertEquals(List.of(), slugs("?collection=missing"));
+    }
+
+    @Test @Order(7) @DisplayName("Price sort works both ways, with unpriced pieces last")
+    void sorts() {
+        assertEquals(List.of("cheap-wavy", "sold-out", "dear-straight", "soon"), slugs("?sort=price_asc"));
+        assertEquals(List.of("dear-straight", "sold-out", "cheap-wavy", "soon"), slugs("?sort=price_desc"));
+    }
+
+    @Test @Order(8) @DisplayName("Price sort with no matches returns an empty list")
+    void sortsNothing() { assertEquals(List.of(), slugs("?colour=Pink&sort=price_asc")); }
+
+    @Test @Order(9) @DisplayName("Cards carry price range and stock")
+    void cards() {
+        for (var card : get("/products").expect(200).body()) {
+            if (card.path("slug").asText().equals("dear-straight")) {
+                assertEquals(25_000_000, card.path("priceKobo").asInt());
+                assertEquals(30_000_000, card.path("maxPriceKobo").asInt());
+                assertTrue(card.path("inStock").asBoolean());
+            }
+            if (card.path("slug").asText().equals("sold-out")) assertFalse(card.path("inStock").asBoolean());
+        }
+    }
+
+    @Test @Order(10) @DisplayName("Product page data has its variants and collections")
+    void detail() {
+        var product = get("/products/dear-straight").expect(200).body();
+        assertEquals(2, product.path("variants").size());
+        assertEquals("elite", product.path("collectionSlugs").get(0).asText());
+        get("/products/no-such-piece").expect(404);
+    }
+
+    @Test @Order(11) @DisplayName("Home and collections load for guests")
+    void home() {
+        assertTrue(get("/home").expect(200).text().contains("dear-straight"));
+        assertEquals(List.of("classic", "elite"), get("/collections").expect(200).body().findValuesAsText("slug"));
+    }
+}

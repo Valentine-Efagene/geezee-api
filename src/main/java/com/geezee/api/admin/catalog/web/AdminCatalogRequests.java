@@ -53,7 +53,8 @@ public final class AdminCatalogRequests {
         }
     }
 
-    public record VariantRequest(PatchField<String> sku,
+    public record VariantRequest(PatchField<String> id,
+            PatchField<String> sku,
             PatchField<String> label,
             PatchField<String> length,
             PatchField<String> density,
@@ -61,7 +62,7 @@ public final class AdminCatalogRequests {
             PatchField<Integer> stock,
             PatchField<Boolean> isDefault) {
         public VariantEdit edit(boolean create) {
-            return new VariantEdit(text(sku, "sku", 1, 80, create), text(label, "label", 1, 120, create),
+            return new VariantEdit(id == null ? null : id.value(), text(sku, "sku", 1, 80, create), text(label, "label", 1, 120, create),
                     text(length, "length", 0, 32, false), text(density, "density", 0, 32, false),
                     nonnegative(priceKobo, "priceKobo", create), nonnegative(stock, "stock", false), bool(isDefault, "isDefault"));
         }
@@ -73,7 +74,7 @@ public final class AdminCatalogRequests {
             var altValue = text(alt, "alt", 0, 200, false);
             var sort = nonnegative(sortOrder, "sortOrder", false);
             var address = text(url, "url", 1, Integer.MAX_VALUE, true);
-            try { if (!URI.create(address).isAbsolute()) throw new IllegalArgumentException(); }
+            try { if (!Set.of("http", "https").contains(String.valueOf(URI.create(address).getScheme()))) throw new IllegalArgumentException(); }
             catch (IllegalArgumentException ex) { throw new BadRequestException("Invalid url"); }
             return new MediaEdit(altValue, sort, address,
                     kind == null ? "image" : option(kind, "kind", Set.of("image", "video"), true));

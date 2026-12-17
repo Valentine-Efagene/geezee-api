@@ -46,16 +46,15 @@ public class CatalogRepository {
         var sql = new StringBuilder("SELECT * FROM products WHERE 1=1");
         var args = new ArrayList<Object>();
         if ("coming_soon".equals(query.availability())) {
-            sql.append(" AND status = ?");
-            args.add("coming_soon");
+            sql.append(" AND status = 'coming_soon'");
         } else if ("published".equals(query.availability())) {
-            sql.append(" AND status = ?");
-            args.add("published");
+            sql.append(" AND status = 'published'");
         } else {
             sql.append(" AND status IN ('published', 'coming_soon')");
         }
+        // Compare enum columns as text: an unknown filter value then matches nothing instead of failing.
         if (query.texture() != null) {
-            sql.append(" AND texture = ?");
+            sql.append(" AND texture::text = ?");
             args.add(query.texture());
         }
         if (query.colour() != null) {
@@ -63,7 +62,7 @@ public class CatalogRepository {
             args.add(query.colour());
         }
         if (query.laceType() != null) {
-            sql.append(" AND lace_type = ?");
+            sql.append(" AND lace_type::text = ?");
             args.add(query.laceType());
         }
         if (query.collectionProductIds() != null) {

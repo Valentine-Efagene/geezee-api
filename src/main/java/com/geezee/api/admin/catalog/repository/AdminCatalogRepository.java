@@ -79,8 +79,6 @@ public class AdminCatalogRepository {
 
     public int deleteProduct(String id) { return jdbc.update("delete from products where id=?", id); }
 
-    public int deleteVariants(String id) { return jdbc.update("delete from product_variants where product_id=?", id); }
-
     public int deleteVariant(String product, String id) {
         return jdbc.update("delete from product_variants where id=? and product_id=?", id, product);
     }
@@ -107,12 +105,25 @@ public class AdminCatalogRepository {
         var fields = variantFields(edit);
         fields.put("id", id);
         fields.put("product_id", product);
-        fields.putIfAbsent("is_default", defaultValue);
+        fields.put("is_default", defaultValue);
         insert("product_variants", fields);
     }
 
     public int updateVariant(String id, String product, VariantEdit edit) {
         return update("product_variants", variantFields(edit), "id=? and product_id=?", false, id, product);
+    }
+
+    /** Overwrites a row with a full edit, clearing optional text that was left out. Stock is kept when omitted. */
+    public void replaceVariant(String id, String product, VariantEdit edit, boolean isDefault) {
+        var fields = variantFields(edit);
+        fields.put("length", edit.length());
+        fields.put("density", edit.density());
+        fields.put("is_default", isDefault);
+        update("product_variants", fields, "id=? and product_id=?", true, id, product);
+    }
+
+    public void clearOtherDefaults(String product, String variant) {
+        jdbc.update("update product_variants set is_default=false where product_id=? and id<>? and is_default", product, variant);
     }
 
     public void insertMedia(String id, String product, MediaEdit edit) {

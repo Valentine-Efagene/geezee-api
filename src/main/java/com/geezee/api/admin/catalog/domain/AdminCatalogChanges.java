@@ -16,7 +16,8 @@ public final class AdminCatalogChanges {
             Integer featuredSortOrder,
             boolean featuredSortOrderPresent) {}
 
-    public record VariantEdit(String sku, String label, String length, String density, Integer priceKobo, Integer stock, Boolean isDefault) {}
+    /** {@code id} names an existing row when a whole variant list is saved; otherwise null. */
+    public record VariantEdit(String id, String sku, String label, String length, String density, Integer priceKobo, Integer stock, Boolean isDefault) {}
 
     public record MediaEdit(String alt, Integer sortOrder, String url, String kind) {}
 }

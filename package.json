@@ -5,6 +5,7 @@
   "scripts": {
     "dev:db": "docker compose up -d postgres",
     "db:migrate": "mvn -q flyway:migrate",
+    "test:e2e": "bash scripts/test-e2e.sh",
     "aws:deploy:api": "bash scripts/aws-deploy-api.sh",
     "aws:deploy:infra": "bash scripts/aws-deploy-infra.sh",
     "aws:deploy": "bash scripts/aws-deploy.sh",

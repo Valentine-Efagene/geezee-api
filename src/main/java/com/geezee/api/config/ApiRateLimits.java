@@ -55,7 +55,7 @@ public class ApiRateLimits implements HandlerInterceptor {
                 : w.count() > limit ? w : new Window(w.expires(),w.count()+1));
         if (bucket.count() > limit) {
             throw new ApiStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "ThrottlerException: Too Many Requests");
+                    "Too many attempts. Wait a few minutes and try again.");
         }
     }
 }

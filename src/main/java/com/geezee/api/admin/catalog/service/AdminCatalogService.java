@@ -68,8 +68,7 @@ public class AdminCatalogService {
             else catalog.updateProduct(productId, edit, updateStatus ? status : null, "published".equals(status));
         } catch (DuplicateKeyException ex) { throw new ApiStatusException(HttpStatus.CONFLICT, "Slug already in use"); }
         if (variants != null) {
-            if (!create) deleteRows(() -> catalog.deleteVariants(productId));
-            for (int i = 0; i < variants.size(); i++) addVariantRow(productId, variants.get(i), i == 0);
+            saveVariants(productId, variants, create ? List.of() : catalog.variants(productId));
         }
         if (collections != null) replace(productId, collections);
         return get(productId);
@@ -82,27 +81,34 @@ public class AdminCatalogService {
 
     @Transactional
     public AdminProductResponse addVariant(String product, VariantRequest dto) {
-        product(product, true);
-        addVariantRow(product, dto.edit(true), false);
+        var status = product(product, true).status();
+        var edit = dto.edit(true);
+        boolean isDefault = Boolean.TRUE.equals(edit.isDefault());
+        var variant = addVariantRow(product, edit, isDefault);
+        if (isDefault) catalog.clearOtherDefaults(product, variant);
+        verifyStoredVariants(product, status);
         return get(product);
     }
 
     @Transactional
     public AdminProductResponse updateVariant(String product, String variant, VariantRequest dto) {
-        product(product, true);
+        var status = product(product, true).status();
         var edit = dto.edit(false);
         if (edit.sku() == null && edit.label() == null && edit.length() == null && edit.density() == null
                 && edit.priceKobo() == null && edit.stock() == null && edit.isDefault() == null) throw empty();
         try {
             if (catalog.updateVariant(variant, product, edit) < 1) throw missing("Variant");
-        } catch (DuplicateKeyException ex) { throw new ApiStatusException(HttpStatus.CONFLICT, "SKU already in use"); }
+        } catch (DuplicateKeyException ex) { throw skuTaken(); }
+        if (Boolean.TRUE.equals(edit.isDefault())) catalog.clearOtherDefaults(product, variant);
+        verifyStoredVariants(product, status);
         return get(product);
     }
 
     @Transactional
     public AdminProductResponse deleteVariant(String product, String variant) {
-        product(product, true);
+        var status = product(product, true).status();
         if (deleteRows(() -> catalog.deleteVariant(product, variant)) < 1) throw missing("Variant");
+        verifyStoredVariants(product, status);
         return get(product);
     }
 
@@ -165,10 +171,42 @@ public class AdminCatalogService {
         return row;
     }
 
-    private void addVariantRow(String product, VariantEdit edit, boolean defaultValue) {
-        try { catalog.insertVariant(id(), product, edit, defaultValue); }
-        catch (DuplicateKeyException ex) { throw new ApiStatusException(HttpStatus.CONFLICT, "SKU already in use"); }
+    /**
+     * Makes the stored variants match {@code edits}, keeping the row (and id) of each one that is still there.
+     * Orders and shoppers' bags point at variant ids, so replacing the rows would break both.
+     */
+    private void saveVariants(String product, List<VariantEdit> edits, List<Variant> stored) {
+        var rows = new ArrayList<Variant>();
+        for (var edit : edits) {
+            var row = stored.stream().filter(v -> edit.id() != null ? v.id().equals(edit.id()) : v.sku().equals(edit.sku()))
+                    .findFirst().orElse(null);
+            if (row == null && edit.id() != null) throw missing("Variant");
+            if (row != null && rows.contains(row)) throw new BadRequestException("Invalid variants");
+            rows.add(row);
+        }
+        for (var old : stored)
+            if (!rows.contains(old)) deleteRows(() -> catalog.deleteVariant(product, old.id()));
+        int chosen = 0;
+        for (int i = edits.size() - 1; i >= 0; i--) if (Boolean.TRUE.equals(edits.get(i).isDefault())) chosen = i;
+        for (int i = 0; i < edits.size(); i++) {
+            if (rows.get(i) == null) addVariantRow(product, edits.get(i), i == chosen);
+            else try { catalog.replaceVariant(rows.get(i).id(), product, edits.get(i), i == chosen); }
+            catch (DuplicateKeyException ex) { throw skuTaken(); }
+        }
     }
+
+    private String addVariantRow(String product, VariantEdit edit, boolean isDefault) {
+        var id = id();
+        try { catalog.insertVariant(id, product, edit, isDefault); }
+        catch (DuplicateKeyException ex) { throw skuTaken(); }
+        return id;
+    }
+
+    private void verifyStoredVariants(String product, String status) {
+        verifyVariants(status, catalog.variants(product).stream().map(Variant::priceKobo).toList());
+    }
+
+    private static ApiStatusException skuTaken() { return new ApiStatusException(HttpStatus.CONFLICT, "SKU already in use"); }
 
     private static int deleteRows(IntSupplier delete) {
         try { return delete.getAsInt(); }

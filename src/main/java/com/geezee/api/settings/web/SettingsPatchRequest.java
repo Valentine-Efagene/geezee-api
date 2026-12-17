@@ -58,7 +58,10 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
     }
 
     private static boolean isUrl(String s) {
-        try { return java.net.URI.create(s).isAbsolute(); }
+        try {
+            var uri = java.net.URI.create(s);
+            return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+        }
         catch (IllegalArgumentException ex) { return false; }
     }
 }

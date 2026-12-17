@@ -57,6 +57,8 @@ public class LedgerService {
         if (explicit != null) {
             if (explicit < 0 || explicit > remaining) throw new BadRequestException("Invalid product refund amount");
             product = explicit; kind = "none"; value = null;
+        } else if ("none".equals(kind)) {
+            product = 0; // Shipping only.
         } else {
             if ("percent".equals(kind)) withheld = (int) Math.floor((double) remaining * value.doubleValue() / 100);
             if ("fixed".equals(kind)) withheld = Math.min(remaining,value.intValue());

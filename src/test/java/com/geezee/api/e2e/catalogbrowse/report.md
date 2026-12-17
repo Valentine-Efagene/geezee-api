@@ -1,0 +1,56 @@
+# Browsing the catalogue — API e2e report
+
+Guests list, filter, sort and open products. Drafts stay hidden and odd filter values never break the shop.
+
+_Written by [`CatalogBrowseE2eTest.java`](./CatalogBrowseE2eTest.java) on every run. Do not edit by hand: change the test and re-run._
+
+## Last run status
+
+| Field | Value |
+| ----- | ----- |
+| **Result** | ✅ **PASS** (11 of 11 steps) |
+| **Date** | 2026-12-16 |
+| **Duration** | 820 ms |
+| **Command** | `npm run test:e2e -- CatalogBrowseE2eTest` |
+| **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
+
+**Legend:** ✅ passed · ❌ failed · ⏳ not run
+
+## Journey flow
+
+```mermaid
+flowchart TD
+    classDef pass fill:#d1fae5,stroke:#059669,color:#064e3b
+    classDef fail fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    S1["✅ 1 Listing shows published and coming-soon products, never drafts"]:::pass
+    S2["✅ 2 Texture filter returns matching products"]:::pass
+    S3["✅ 3 Lace filter returns matching products"]:::pass
+    S4["✅ 4 Availability filter separates published from coming soon"]:::pass
+    S5["✅ 5 Colour and collection filters combine"]:::pass
+    S6["✅ 6 Unknown filter values return an empty list"]:::pass
+    S7["✅ 7 Price sort works both ways, with unpriced pieces last"]:::pass
+    S8["✅ 8 Price sort with no matches returns an empty list"]:::pass
+    S9["✅ 9 Cards carry price range and stock"]:::pass
+    S10["✅ 10 Product page data has its variants and collections"]:::pass
+    S11["✅ 11 Home and collections load for guests"]:::pass
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11
+```
+
+## Per-step checklist
+
+| # | Step | Result | Time | Requests |
+| --- | ---- | ------ | ---- | -------- |
+| 1 | Listing shows published and coming-soon products, never drafts | ✅ | 53 ms | `GET /products → 200`<br/>`GET /products/secret → 404` |
+| 2 | Texture filter returns matching products | ✅ | 56 ms | `GET /products → 200` |
+| 3 | Lace filter returns matching products | ✅ | 25 ms | `GET /products → 200` |
+| 4 | Availability filter separates published from coming soon | ✅ | 33 ms | `GET /products → 200` |
+| 5 | Colour and collection filters combine | ✅ | 32 ms | `GET /products → 200` |
+| 6 | Unknown filter values return an empty list | ✅ | 17 ms | `GET /products → 200` |
+| 7 | Price sort works both ways, with unpriced pieces last | ✅ | 20 ms | `GET /products → 200` |
+| 8 | Price sort with no matches returns an empty list | ✅ | 2 ms | `GET /products → 200` |
+| 9 | Cards carry price range and stock | ✅ | 10 ms | `GET /products → 200` |
+| 10 | Product page data has its variants and collections | ✅ | 35 ms | `GET /products/dear-straight → 200`<br/>`GET /products/no-such-piece → 404` |
+| 11 | Home and collections load for guests | ✅ | 43 ms | `GET /home → 200`<br/>`GET /collections → 200` |

@@ -10,10 +10,12 @@ import java.time.Duration;
 import org.springframework.http.HttpStatus;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class PaystackClient {
@@ -39,10 +41,16 @@ public class PaystackClient {
             if (rsp == null || !rsp.path("status").asBoolean() || rsp.path("data").path("authorization_url").asText().isBlank())
                 throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
             return rsp.path("data").path("authorization_url").asText();
+        } catch (RestClientResponseException ex) {
+            if (ex.getResponseBodyAsString().toLowerCase(Locale.ROOT).contains("duplicate")) throw new DuplicateReferenceException();
+            throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
         } catch (RestClientException ex) {
             throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
         }
     }
+
+    /** Paystack takes each reference once, even when the first attempt was abandoned or declined. */
+    public static final class DuplicateReferenceException extends RuntimeException {}
 
     public Verification verify(String reference) {
         if (config.paystack().secret().isBlank()) return null;

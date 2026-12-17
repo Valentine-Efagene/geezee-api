@@ -55,7 +55,7 @@ public class AdminOrdersService {
         }
         return new Details(id, o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(), o.deliveryFeeKobo(),
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
-                o.paystackTransactionId(), OrdersService.orderNumber(id), paid ? ApiTime.iso(o.updatedAt()) : null,
+                o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
                 delivery, items, refunds, caps, reporting.orderJournal(id));
     }
 }

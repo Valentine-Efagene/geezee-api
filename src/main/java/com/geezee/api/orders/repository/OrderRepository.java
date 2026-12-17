@@ -61,13 +61,20 @@ public class OrderRepository {
         return jdbc.one("select * from orders where id=?", OrderRepository::order, id);
     }
 
-    /** Finds an order by id or by any payment reference it has had: retries only add a suffix, as in GZ-AB12-2. */
+    /**
+     * Finds an order by id or by any payment reference it has had: retries only add a suffix, as in GZ-AB12-2.
+     * Only a whole reference may match, because knowing it is what lets a guest see the order.
+     */
     public Order resolve(String reference, boolean lock) {
-        String base = reference.replaceFirst("^(GZ-[0-9A-F]+)-\\d+$", "$1");
-        return jdbc.one("""
-                select * from orders where paystack_reference in (?,?) or starts_with(paystack_reference,?) or id=?
+        String end = lock ? " for update" : "";
+        var exact = jdbc.one("""
+                select * from orders where paystack_reference=? or id=?
                 order by (paystack_reference is null or paystack_reference<>?) limit 1
-                """ + (lock ? " for update" : ""), OrderRepository::order, reference, base, base + "-", reference, reference);
+                """ + end, OrderRepository::order, reference, reference, reference);
+        if (exact != null || !reference.matches("GZ-[0-9A-F]+(-\\d+)?")) return exact;
+        String base = "GZ-" + reference.split("-")[1];
+        return jdbc.one("select * from orders where paystack_reference=? or starts_with(paystack_reference,?) limit 1" + end,
+                OrderRepository::order, base, base + "-");
     }
 
     public boolean replaceReference(String id, String old, String reference) {

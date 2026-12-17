@@ -9,8 +9,8 @@ _Written by [`AccountsE2eTest.java`](./AccountsE2eTest.java) on every run. Do no
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (11 of 11 steps) |
-| **Date** | 2026-12-16 |
-| **Duration** | 1.2 s |
+| **Date** | 2026-12-17 |
+| **Duration** | 760 ms |
 | **Command** | `npm run test:e2e -- AccountsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -43,14 +43,14 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Sign-up creates a session and a customer role | ✅ | 105 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
-| 2 | Same email again is refused, whatever its case | ✅ | 47 ms | `POST /auth/sign-up → 409` |
-| 3 | Short password and malformed email are refused | ✅ | 14 ms | `POST /auth/sign-up → 400` |
-| 4 | Wrong password and unknown email give the same 401 | ✅ | 97 ms | `POST /auth/token → 401` |
-| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 41 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
-| 6 | Forgot password emails a code that works once | ✅ | 181 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
-| 7 | Forgot password does not reveal unknown emails | ✅ | 6 ms | `POST /auth/forgot-password → 200` |
-| 8 | Changing the password needs the old one and ends other sessions | ✅ | 209 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
-| 9 | Signing out revokes the refresh token | ✅ | 110 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
-| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 45 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
-| 11 | Repeated sign-in attempts on one account are throttled | ✅ | 228 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |
+| 1 | Sign-up creates a session and a customer role | ✅ | 40 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
+| 2 | Same email again is refused, whatever its case | ✅ | 37 ms | `POST /auth/sign-up → 409` |
+| 3 | Short password and malformed email are refused | ✅ | 7 ms | `POST /auth/sign-up → 400` |
+| 4 | Wrong password and unknown email give the same 401 | ✅ | 71 ms | `POST /auth/token → 401` |
+| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 50 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
+| 6 | Forgot password emails a code that works once | ✅ | 121 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
+| 7 | Forgot password does not reveal unknown emails | ✅ | 2 ms | `POST /auth/forgot-password → 200` |
+| 8 | Changing the password needs the old one and ends other sessions | ✅ | 145 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
+| 9 | Signing out revokes the refresh token | ✅ | 44 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
+| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 16 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
+| 11 | Repeated sign-in attempts on one account are throttled | ✅ | 175 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |

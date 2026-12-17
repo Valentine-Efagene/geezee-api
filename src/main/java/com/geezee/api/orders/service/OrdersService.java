@@ -111,6 +111,7 @@ public class OrdersService {
         var order = orders.find(id);
         if (order == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
                 order.paymentAccessToken().getBytes(StandardCharsets.UTF_8))) throw notFound();
+        if ("cancelled".equals(order.status())) order = reconcile(order, reference(order));
         for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
             if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
             try { return new Payment(paystack.initialize(order, reference(order))); }
@@ -141,11 +142,15 @@ public class OrdersService {
     }
 
     public List<PublicOrder> mine(String user) {
-        return orders.findByUser(user).stream().map(order -> reconcile(order, reference(order))).map(this::publicOrder).toList();
+        // Cancelled orders are left to the order page and webhooks, so a long history does not mean a Paystack call for each.
+        return orders.findByUser(user).stream()
+                .map(order -> "placed".equals(order.status()) ? reconcile(order, reference(order)) : order)
+                .map(this::publicOrder).toList();
     }
 
+    /** Asks Paystack about an unpaid order. That includes a cancelled one: after a declined card, another may have worked. */
     private Order reconcile(Order order, String reference) {
-        if (!"placed".equals(order.status())) return order;
+        if ("paid".equals(order.status())) return order;
         var verified = paystack.verify(reference);
         if (verified != null && "success".equals(verified.status()) && verified.amount() != null && verified.transaction() != null) {
             paid("verify:" + verified.transaction(), reference, verified.amount(), verified.transaction());

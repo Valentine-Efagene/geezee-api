@@ -169,4 +169,42 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         assertEquals(0, get("/orders/mine", ben).expect(200).body().size());
         get("/orders/mine").expect(401);
     }
+
+    @Test @Order(18) @DisplayName("Card declined, then accepted: the order page confirms when the webhook is late")
+    void verifiesAfterDecline() {
+        clearRateLimits();
+        var placed = place(order(plenty, 1));
+        var ref = placed.path("paystackReference").asText();
+        int reserved = stock(plenty);
+        webhook("charge.failed", "failed", ref, TOTAL, 9006, null).expect(200);
+        providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("failed", TOTAL, 9006));
+        assertEquals("cancelled", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asText());
+        providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("success", TOTAL, 9007));
+        assertEquals("paid", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asText());
+        webhook("charge.success", "success", ref, TOTAL, 9007, null).expect(200);
+        assertEquals(1, payments(placed.path("orderId").asText()));
+        assertEquals(reserved, stock(plenty));
+    }
+
+    @Test @Order(19) @DisplayName("Card declined, then accepted: a new payment is refused when the webhook is late")
+    void refusesPaymentAfterLateSuccess() {
+        var placed = place(order(plenty, 1));
+        var id = placed.path("orderId").asText();
+        var ref = placed.path("paystackReference").asText();
+        var pay = Map.of("paymentAccessToken", placed.path("paymentAccessToken").asText());
+        webhook("charge.failed", "failed", ref, TOTAL, 9008, null).expect(200);
+        assertEquals("Order is cancelled", post("/orders/" + id + "/payment", pay).expect(409).message());
+        providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("success", TOTAL, 9009));
+        assertEquals("Order is paid", post("/orders/" + id + "/payment", pay).expect(409).message());
+        assertEquals("paid", orderStatus(id));
+    }
+
+    @Test @Order(20) @DisplayName("Order lookup needs the whole reference, even with the right phone")
+    void needsWholeReference() {
+        var ref = place(order(plenty, 1)).path("paystackReference").asText();
+        for (var phone : db.queryForList("select distinct customer_phone from orders", String.class))
+            for (var part : List.of("GZ", "GZ-", "G", ref.substring(0, ref.length() - 1)))
+                get("/orders/by-reference/" + part + "?phone=" + phone.replace("+", "%2B")).expect(404);
+        get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200);
+    }
 }

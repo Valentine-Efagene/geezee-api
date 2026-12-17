@@ -9,8 +9,8 @@ _Written by [`RefundsFinanceE2eTest.java`](./RefundsFinanceE2eTest.java) on ever
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (10 of 10 steps) |
-| **Date** | 2026-12-16 |
-| **Duration** | 520 ms |
+| **Date** | 2026-12-17 |
+| **Duration** | 264 ms |
 | **Command** | `npm run test:e2e -- RefundsFinanceE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -42,13 +42,13 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A paid order shows in finance with nothing refunded | ✅ | 136 ms | `POST /auth/sign-up → 201`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders → 200` |
-| 2 | Refunds need an amount, a paid order and stay within what was paid | ✅ | 45 ms | `POST /admin/finance/refunds → 400` |
-| 3 | A 10% restocking fee refunds the other 90% | ✅ | 54 ms | `POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
-| 4 | A second refund is limited to the remainder | ✅ | 29 ms | `POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 201` |
-| 5 | Order page shows the time it was paid, not last touched | ✅ | 39 ms | `GET /admin/orders/{id} → 200` |
-| 6 | Settlement sync books each payout once and skips broken rows | ✅ | 33 ms | `POST /admin/finance/sync-settlements → 200` |
-| 7 | Summary matches the orders, refunds and payouts | ✅ | 27 ms | `GET /admin/finance/summary → 200` |
-| 8 | Every journal entry balances | ✅ | 34 ms | `GET /admin/finance/journal → 200` |
-| 9 | Journal filters work and bad ones are refused | ✅ | 30 ms | `GET /admin/finance/journal → 200`<br/>`GET /admin/finance/journal → 400` |
-| 10 | Dashboard counts paid and unpaid orders | ✅ | 23 ms | `GET /admin/dashboard → 200` |
+| 1 | A paid order shows in finance with nothing refunded | ✅ | 82 ms | `POST /auth/sign-up → 201`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders → 200` |
+| 2 | Refunds need an amount, a paid order and stay within what was paid | ✅ | 21 ms | `POST /admin/finance/refunds → 400` |
+| 3 | A 10% restocking fee refunds the other 90% | ✅ | 34 ms | `POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
+| 4 | A second refund is limited to the remainder | ✅ | 18 ms | `POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 201` |
+| 5 | Order page shows the time it was paid, not last touched | ✅ | 13 ms | `GET /admin/orders/{id} → 200` |
+| 6 | Settlement sync books each payout once and skips broken rows | ✅ | 13 ms | `POST /admin/finance/sync-settlements → 200` |
+| 7 | Summary matches the orders, refunds and payouts | ✅ | 10 ms | `GET /admin/finance/summary → 200` |
+| 8 | Every journal entry balances | ✅ | 5 ms | `GET /admin/finance/journal → 200` |
+| 9 | Journal filters work and bad ones are refused | ✅ | 11 ms | `GET /admin/finance/journal → 200`<br/>`GET /admin/finance/journal → 400` |
+| 10 | Dashboard counts paid and unpaid orders | ✅ | 10 ms | `GET /admin/dashboard → 200` |

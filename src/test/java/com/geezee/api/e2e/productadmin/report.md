@@ -9,8 +9,8 @@ _Written by [`ProductAdminE2eTest.java`](./ProductAdminE2eTest.java) on every ru
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (14 of 14 steps) |
-| **Date** | 2026-12-16 |
-| **Duration** | 1.3 s |
+| **Date** | 2026-12-17 |
+| **Duration** | 637 ms |
 | **Command** | `npm run test:e2e -- ProductAdminE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -46,17 +46,17 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Draft is saved and stays off the shop | ✅ | 190 ms | `POST /auth/sign-up → 201`<br/>`POST /admin/products → 201`<br/>`GET /products/amber → 404` |
-| 2 | Publishing needs a priced variant | ✅ | 40 ms | `PATCH /admin/products/{id} → 400` |
-| 3 | Publishing with variants puts it on the shop | ✅ | 71 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200`<br/>`GET /products/amber → 200` |
-| 4 | Saving again keeps variant ids, so shoppers' bags still work | ✅ | 50 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200` |
-| 5 | A product with an order can still be edited | ✅ | 78 ms | `POST /checkout → 201`<br/>`PATCH /admin/products/{id} → 200` |
-| 6 | A variant can be renamed and cleared by id | ✅ | 63 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200` |
-| 7 | A variant that was ordered cannot be removed | ✅ | 70 ms | `PATCH /admin/products/{id} → 409`<br/>`DELETE /admin/products/{id} → 409`<br/>`GET /admin/products/{id} → 200` |
-| 8 | Single-variant edits keep published products sellable | ✅ | 71 ms | `PATCH /admin/products/{id}/variants/{id} → 400`<br/>`POST /admin/products/{id}/variants → 400`<br/>`POST /admin/products → 201`<br/>`DELETE /admin/products/{id}/variants/{id} → 400` |
-| 9 | Only one variant is the default | ✅ | 60 ms | `PATCH /admin/products/{id}/variants/{id} → 200` |
-| 10 | Duplicate slug and duplicate SKU are refused | ✅ | 33 ms | `POST /admin/products → 409` |
-| 11 | Photos can be added, reordered, captioned and removed | ✅ | 297 ms | `POST /admin/media/upload-url → 201`<br/>`POST /admin/products/{id}/media → 201`<br/>`PUT /admin/products/{id}/media/order → 200`<br/>`PATCH /admin/products/{id}/media/{id} → 200`<br/>`DELETE /admin/products/{id}/media/{id} → 200`<br/>`POST /admin/products/{id}/media → 400` |
-| 12 | Unpublishing keeps prices and hides it from the shop | ✅ | 79 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /products/amber → 404`<br/>`GET /admin/products/{id} → 200` |
-| 13 | Coming soon needs a description, a collection and no prices | ✅ | 43 ms | `POST /admin/products → 400`<br/>`POST /admin/products → 201` |
-| 14 | An unsold product can be deleted | ✅ | 43 ms | `POST /admin/products → 201`<br/>`DELETE /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 404` |
+| 1 | Draft is saved and stays off the shop | ✅ | 49 ms | `POST /auth/sign-up → 201`<br/>`POST /admin/products → 201`<br/>`GET /products/amber → 404` |
+| 2 | Publishing needs a priced variant | ✅ | 10 ms | `PATCH /admin/products/{id} → 400` |
+| 3 | Publishing with variants puts it on the shop | ✅ | 18 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200`<br/>`GET /products/amber → 200` |
+| 4 | Saving again keeps variant ids, so shoppers' bags still work | ✅ | 15 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200` |
+| 5 | A product with an order can still be edited | ✅ | 142 ms | `POST /checkout → 201`<br/>`PATCH /admin/products/{id} → 200` |
+| 6 | A variant can be renamed and cleared by id | ✅ | 53 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 200` |
+| 7 | A variant that was ordered cannot be removed | ✅ | 46 ms | `PATCH /admin/products/{id} → 409`<br/>`DELETE /admin/products/{id} → 409`<br/>`GET /admin/products/{id} → 200` |
+| 8 | Single-variant edits keep published products sellable | ✅ | 60 ms | `PATCH /admin/products/{id}/variants/{id} → 400`<br/>`POST /admin/products/{id}/variants → 400`<br/>`POST /admin/products → 201`<br/>`DELETE /admin/products/{id}/variants/{id} → 400` |
+| 9 | Only one variant is the default | ✅ | 13 ms | `PATCH /admin/products/{id}/variants/{id} → 200` |
+| 10 | Duplicate slug and duplicate SKU are refused | ✅ | 11 ms | `POST /admin/products → 409` |
+| 11 | Photos can be added, reordered, captioned and removed | ✅ | 101 ms | `POST /admin/media/upload-url → 201`<br/>`POST /admin/products/{id}/media → 201`<br/>`PUT /admin/products/{id}/media/order → 200`<br/>`PATCH /admin/products/{id}/media/{id} → 200`<br/>`DELETE /admin/products/{id}/media/{id} → 200`<br/>`POST /admin/products/{id}/media → 400` |
+| 12 | Unpublishing keeps prices and hides it from the shop | ✅ | 12 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /products/amber → 404`<br/>`GET /admin/products/{id} → 200` |
+| 13 | Coming soon needs a description, a collection and no prices | ✅ | 13 ms | `POST /admin/products → 400`<br/>`POST /admin/products → 201` |
+| 14 | An unsold product can be deleted | ✅ | 12 ms | `POST /admin/products → 201`<br/>`DELETE /admin/products/{id} → 200`<br/>`GET /admin/products/{id} → 404` |

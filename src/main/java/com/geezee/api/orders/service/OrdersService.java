@@ -2,6 +2,9 @@ package com.geezee.api.orders.service;
 
 import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.deliveries.service.DeliveriesService;
+import com.geezee.api.deliveries.web.DeliveryResponses.Tracking;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.location.domain.DeliveryLocation;
 import com.geezee.api.location.service.DeliveryLocationService;
@@ -24,6 +27,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,13 +48,15 @@ public class OrdersService {
     private final PaystackClient paystack;
     private final LedgerService ledger;
     private final TransactionalEmailService email;
+    private final DeliveriesService deliveries;
     private final TransactionTemplate tx;
 
     public OrdersService(OrderRepository orders, PaymentInboxRepository inbox, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
-                         TransactionalEmailService email, TransactionTemplate tx) {
+                         TransactionalEmailService email, DeliveriesService deliveries, TransactionTemplate tx) {
         this.orders = orders; this.inbox = inbox; this.locations = locations; this.settings = settings;
-        this.paystack = paystack; this.ledger = ledger; this.email = email; this.tx = tx;
+        this.paystack = paystack; this.ledger = ledger; this.email = email;
+        this.deliveries = deliveries; this.tx = tx;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -61,17 +67,29 @@ public class OrdersService {
         String address = input.customerEmail();
         String userId = user == null ? null : user.id();
         String key = input.idempotencyKey();
-        if (input.delivery().city().isBlank()) throw new BadRequestException("Select a delivery city or area");
-        if (input.delivery().address().isBlank()) throw new BadRequestException("Enter a street address");
+        if (!input.pickup()) {
+            if (input.delivery().city().isBlank()) throw new BadRequestException("Select a delivery city or area");
+            if (input.delivery().address().isBlank()) throw new BadRequestException("Enter a street address");
+        }
+        var shop = settings.getCheckoutSettings();
+        if (input.pickup() && shop.pickupAddress() == null) throw new BadRequestException("Pickup is not available right now");
         if (!key.isEmpty()) {
             orders.lockCheckoutKey(key);
             var existing = orders.findByCheckoutKey(key);
+            if (existing != null && existing.pickup() != input.pickup() && replaceable(existing.id(), userId)) {
+                // The total changes with the delivery fee, and a payment link already open still charges the old one.
+                // So this becomes a new order. Paying the old link revives the old order, like any cancelled one.
+                orders.cancel(existing.id());
+                orders.releaseCheckoutKey(existing.id());
+                for (var item : orders.quantitiesToRestock(existing.id())) orders.restock(item);
+                existing = null;
+            }
             if (existing != null) {
                 // Signing in part-way through checkout claims the guest order; any other change of owner is refused.
                 boolean sameOwner = existing.userId() == null || existing.userId().equals(userId);
-                if (sameOwner && "placed".equals(existing.status())) {
+                if (sameOwner && existing.pickup() == input.pickup() && "placed".equals(existing.status())) {
                     var corrected = orders.updateContact(existing.id(), userId, input.customerName(), phone, address,
-                            locations.create(input.delivery()));
+                            input.pickup() ? null : locations.create(input.delivery()));
                     if (corrected != null) return checkoutResponse(corrected);
                 }
                 if (!sameOwner || !address.equals(existing.customerEmail()) || !phone.equals(normalizePhone(existing.customerPhone())))
@@ -94,17 +112,23 @@ public class OrdersService {
             if (subtotal > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
             variants.add(new SelectedVariant(variant, line.quantity()));
         }
-        int fee = settings.getCheckoutSettings().defaultDeliveryFeeKobo();
+        int fee = input.pickup() ? 0 : shop.defaultDeliveryFeeKobo();
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
-        String location = locations.create(input.delivery()), id = UUID.randomUUID().toString();
+        String location = input.pickup() ? null : locations.create(input.delivery()), id = UUID.randomUUID().toString();
         String reference = newReference();
-        var order = orders.insert(new NewOrder(id, userId, reference, input.customerName(), phone, address, location,
+        var order = orders.insert(new NewOrder(id, userId, reference, input.customerName(), phone, address, input.pickup(), location,
                 (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key));
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
         for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
             if (!orders.reserveStock(item.variant().id(), item.quantity())) throw stock(item.variant());
         for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity());
         return checkoutResponse(order);
+    }
+
+    /** Locks the order, so a payment cannot land while it is being replaced. */
+    private boolean replaceable(String id, String userId) {
+        var order = orders.lock(id);
+        return "placed".equals(order.status()) && (order.userId() == null || order.userId().equals(userId));
     }
 
     public Payment startPayment(String id, String token) {
@@ -139,6 +163,20 @@ public class OrdersService {
         if (order == null || phone == null || !normalizePhone(order.customerPhone()).equals(normalizePhone(phone))) throw notFound();
         // Check the link the shopper came back from, which a retry may since have replaced.
         return publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
+    }
+
+    /** For guests with the order number from their email. It is short, so this shows less than the order page does. */
+    public TrackedOrder track(String orderNumber, String phone) {
+        String number = orderNumber.trim().replaceFirst("^#", "");
+        if (!number.matches("(?i)[0-9a-f]{8}")) throw notFound();
+        var order = orders.findByNumber(number).stream()
+                .filter(o -> normalizePhone(o.customerPhone()).equals(normalizePhone(phone)))
+                .findFirst().orElseThrow(OrdersService::notFound);
+        if ("placed".equals(order.status())) order = reconcile(order, reference(order));
+        var tracking = deliveries.tracking(order.id());
+        boolean pickup = pickup(order, tracking);
+        return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), items(order.id()),
+                pickup, pickup ? pickupAddress() : null, tracking);
     }
 
     public List<PublicOrder> mine(String user) {
@@ -205,11 +243,25 @@ public class OrdersService {
         for (var item : orders.quantitiesToRestock(order.id())) orders.restock(item);
     }
 
+    /** Someone who paid for delivery may still collect it themselves. */
+    private static boolean pickup(Order order, Tracking tracking) {
+        return order.pickup() || tracking != null && DeliveryStatus.of(tracking.status()).pickup();
+    }
+
+    private String pickupAddress() { return settings.getCheckoutSettings().pickupAddress(); }
+
     private PublicOrder publicOrder(Order order) {
+        var tracking = deliveries.tracking(order.id());
+        boolean pickup = pickup(order, tracking);
         return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.subtotalKobo(),
                 order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
-                delivery(locations.find(order.deliveryLocationId())), orders.items(order.id()).stream()
-                        .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo())).toList());
+                delivery(locations.find(order.deliveryLocationId())), items(order.id()),
+                pickup, pickup ? pickupAddress() : null, tracking);
+    }
+
+    private List<OrderItem> items(String id) {
+        return orders.items(id).stream()
+                .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo())).toList();
     }
 
     public static Delivery delivery(DeliveryLocation loc) {
@@ -219,13 +271,20 @@ public class OrdersService {
     private void confirmation(String id) {
         var order = orders.find(id);
         if (order == null) return;
-        var firstName = order.customerName().split(" ", -1)[0];
         var formatter = new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(Locale.US));
         email.sendTemplateSafe("order_confirmation", order.customerEmail(), Map.of(
-                "greeting", "Hi " + (firstName.isEmpty() ? "there" : firstName) + ",",
+                "greeting", greeting(order),
                 "orderNumber", orderNumber(id), "orderDate", ApiTime.iso(order.createdAt()).substring(0, 10),
                 "totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0),
-                "deliveryAddress", DeliveryLocationService.line(locations.find(order.deliveryLocationId())), "orderItemsHtml", itemsHtml(orders.items(id), formatter)));
+                "deliveryAddress", order.pickup() ? "Pickup from " + Objects.requireNonNullElse(pickupAddress(), "our shop")
+                        + ". We will email you when it is ready."
+                        : DeliveryLocationService.line(locations.find(order.deliveryLocationId())),
+                "orderItemsHtml", itemsHtml(orders.items(id), formatter)));
+    }
+
+    public static String greeting(Order order) {
+        var firstName = order.customerName().split(" ", -1)[0];
+        return "Hi " + (firstName.isEmpty() ? "there" : firstName) + ",";
     }
 
     private static String itemsHtml(List<Item> items, java.text.DecimalFormat formatter) {

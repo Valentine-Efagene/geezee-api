@@ -33,11 +33,11 @@ public class OrderRepository {
 
     public Order insert(NewOrder order) {
         return jdbc.one("""
-                insert into orders(id,user_id,paystack_reference,customer_name,customer_phone,customer_email,delivery_location_id,
+                insert into orders(id,user_id,paystack_reference,customer_name,customer_phone,customer_email,pickup,delivery_location_id,
                     subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,checkout_idempotency_key)
-                values (?,?,?,?,?,?,?,?,?,?,?,?) returning *
+                values (?,?,?,?,?,?,?,?,?,?,?,?,?) returning *
                 """, OrderRepository::order, order.id(), order.userId(), order.reference(), order.customerName(),
-                order.customerPhone(), order.customerEmail(), order.locationId(), order.subtotalKobo(),
+                order.customerPhone(), order.customerEmail(), order.pickup(), order.locationId(), order.subtotalKobo(),
                 order.deliveryFeeKobo(), order.totalKobo(), order.paymentAccessToken(), order.idempotencyKey());
     }
 
@@ -59,6 +59,16 @@ public class OrderRepository {
 
     public Order find(String id) {
         return jdbc.one("select * from orders where id=?", OrderRepository::order, id);
+    }
+
+    /** Holds the order until the transaction ends. */
+    public Order lock(String id) {
+        return jdbc.one("select * from orders where id=? for update", OrderRepository::order, id);
+    }
+
+    /** Order numbers are the start of the id. They are short, so check who is asking before showing one. */
+    public List<Order> findByNumber(String number) {
+        return jdbc.rows("select * from orders where starts_with(id,lower(?))", OrderRepository::order, number);
     }
 
     /**
@@ -101,6 +111,11 @@ public class OrderRepository {
         jdbc.update("update orders set status='cancelled',updated_at=now() where id=?", id);
     }
 
+    /** Lets the same bag be ordered again. */
+    public void releaseCheckoutKey(String id) {
+        jdbc.update("update orders set checkout_idempotency_key=null,updated_at=now() where id=?", id);
+    }
+
     public List<Restock> quantitiesToRestock(String id) {
         return jdbc.rows("""
                 select variant_id,sum(quantity)::int quantity from order_items where order_id=? group by variant_id order by variant_id
@@ -119,7 +134,7 @@ public class OrderRepository {
 
     private static Order order(ResultSet r, int n) throws SQLException {
         return new Order(r.getString("id"), r.getString("user_id"), r.getString("status"), r.getString("customer_name"),
-                r.getString("customer_phone"), r.getString("customer_email"), r.getString("delivery_location_id"),
+                r.getString("customer_phone"), r.getString("customer_email"), r.getBoolean("pickup"), r.getString("delivery_location_id"),
                 r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"), r.getInt("total_kobo"),
                 r.getString("payment_access_token"), r.getString("paystack_reference"), r.getString("paystack_transaction_id"),
                 JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"));

@@ -31,6 +31,9 @@ class OrdersController {
         return orders.byReference(reference, phone);
     }
 
+    @PostMapping("/orders/track")
+    TrackedOrder track(@Valid @RequestBody TrackOrderRequest body) { return orders.track(body.orderNumber(), body.phone()); }
+
     @GetMapping("/orders/mine")
     List<PublicOrder> mine(@AuthenticationPrincipal SessionUser user) { return orders.mine(user.id()); }
 }

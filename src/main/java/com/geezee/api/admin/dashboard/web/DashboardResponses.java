@@ -6,7 +6,7 @@ import java.util.List;
 public final class DashboardResponses {
     private DashboardResponses() {}
 
-    public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth) {}
+    public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, long toFulfil, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth) {}
 
     public record LowStock(String variantId, String sku, String label, int stock, String productName) {}
 
@@ -16,5 +16,5 @@ public final class DashboardResponses {
 
     public record AwaitingPayment(long count, long totalKobo) {}
 
-    public record Recent(String id, String status, String customerName, int totalKobo, String createdAt, String itemsSummary, String locationLine, String orderNumber) {}
+    public record Recent(String id, String status, String customerName, int totalKobo, String createdAt, String itemsSummary, String locationLine, String orderNumber, String deliveryStatus) {}
 }

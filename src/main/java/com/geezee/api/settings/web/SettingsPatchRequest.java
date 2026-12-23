@@ -17,6 +17,7 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         PatchField<String> facebookUrl,
         PatchField<String> twitterUrl,
         PatchField<String> businessAddress,
+        PatchField<String> pickupAddress,
         PatchField<String> geonamesUsername) {
 
     public List<SettingsChange> changes() {
@@ -34,6 +35,7 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         add(changes, FACEBOOK_URL, facebookUrl, "facebookUrl", 500);
         add(changes, TWITTER_URL, twitterUrl, "twitterUrl", 500);
         add(changes, BUSINESS_ADDRESS, businessAddress, "businessAddress", 1000);
+        add(changes, PICKUP_ADDRESS, pickupAddress, "pickupAddress", 1000);
         add(changes, GEONAMES_USERNAME, geonamesUsername, "geonamesUsername", 64);
         return changes;
     }

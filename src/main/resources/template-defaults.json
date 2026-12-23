@@ -83,6 +83,26 @@
         "deliveryAddress": "12 Admiralty Way, Lekki, Lagos",
         "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>"
       }
+    },
+    {
+      "code": "delivery_update",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Delivery update",
+      "description": "Sent to the customer each time the delivery or pickup status changes.",
+      "subject": "{{statusHeadline}} ({{orderNumber}})",
+      "textBody": "{{greeting}}\n\n{{statusHeadline}}.\nOrder {{orderNumber}}\n\n{{note}}\n\n{{riderLine}}\n{{companyLine}}\n{{pickupLine}}\n\nTrack your order: {{trackingUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{statusHeadline}}</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0 0 16px;\">{{note}}</p>\n<p style=\"margin:0;\">{{riderLine}}</p>\n<p style=\"margin:0 0 16px;\">{{companyLine}}</p>\n<p style=\"margin:0 0 16px;\">{{pickupLine}}</p>\n<p style=\"margin:0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">Track your order</a></p>",
+      "sampleVariables": {
+        "greeting": "Hello Jane,",
+        "orderNumber": "3F9A12BC",
+        "statusHeadline": "Your order is out for delivery today",
+        "pickupLine": "",
+        "riderLine": "Rider: Musa Bello, +2348030000000",
+        "companyLine": "Delivery company: GIG Logistics · Tracking no. GL-2201",
+        "note": "Please keep your phone close.",
+        "trackingUrl": "https://example.com/track?order=3F9A12BC"
+      }
     }
   ],
   "document": [

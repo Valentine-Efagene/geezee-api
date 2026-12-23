@@ -1,0 +1,54 @@
+# Delivery and tracking — API e2e report
+
+The shop records who is delivering a paid order and how far it has got, and only its customer can follow it.
+
+_Written by [`DeliveryE2eTest.java`](./DeliveryE2eTest.java) on every run. Do not edit by hand: change the test and re-run._
+
+## Last run status
+
+| Field | Value |
+| ----- | ----- |
+| **Result** | ✅ **PASS** (10 of 10 steps) |
+| **Date** | 2026-12-23 |
+| **Duration** | 451 ms |
+| **Command** | `npm run test:e2e -- DeliveryE2eTest` |
+| **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
+
+**Legend:** ✅ passed · ❌ failed · ⏳ not run
+
+## Journey flow
+
+```mermaid
+flowchart TD
+    classDef pass fill:#d1fae5,stroke:#059669,color:#064e3b
+    classDef fail fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    S1["✅ 1 A paid order waits to be delivered, an unpaid one does not"]:::pass
+    S2["✅ 2 Only the owner can update a delivery, and only for a paid order"]:::pass
+    S3["✅ 3 An order cannot go out without someone to deliver it"]:::pass
+    S4["✅ 4 Each new status is emailed to the customer, with the rider once it is on its way"]:::pass
+    S5["✅ 5 Changing only the rider's details does not email or add to the history"]:::pass
+    S6["✅ 6 Tracking needs the order number and the phone used at checkout"]:::pass
+    S7["✅ 7 The update is kept when the email cannot be sent"]:::pass
+    S8["✅ 8 A delivered order leaves the waiting list and hides the rider's phone"]:::pass
+    S9["✅ 9 A mistake can be put right, and a full refund stops the delivery"]:::pass
+    S10["✅ 10 Guessing order numbers is cut off"]:::pass
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10
+```
+
+## Per-step checklist
+
+| # | Step | Result | Time | Requests |
+| --- | ---- | ------ | ---- | -------- |
+| 1 | A paid order waits to be delivered, an unpaid one does not | ✅ | 94 ms | `POST /auth/sign-up → 201`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /orders/track → 200` |
+| 2 | Only the owner can update a delivery, and only for a paid order | ✅ | 67 ms | `POST /auth/sign-up → 201`<br/>`PUT /admin/orders/{id}/delivery → 401`<br/>`PUT /admin/orders/{id}/delivery → 403`<br/>`GET /admin/deliveries → 403`<br/>`PUT /admin/orders/{id}/delivery → 409`<br/>`PUT /admin/orders/nope/delivery → 404`<br/>`PUT /admin/orders/{id}/delivery → 400` |
+| 3 | An order cannot go out without someone to deliver it | ✅ | 13 ms | `PUT /admin/orders/{id}/delivery → 400`<br/>`POST /orders/track → 200` |
+| 4 | Each new status is emailed to the customer, with the rider once it is on its way | ✅ | 36 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 5 | Changing only the rider's details does not email or add to the history | ✅ | 16 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 6 | Tracking needs the order number and the phone used at checkout | ✅ | 9 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404` |
+| 7 | The update is kept when the email cannot be sent | ✅ | 24 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/dashboard → 200` |
+| 8 | A delivered order leaves the waiting list and hides the rider's phone | ✅ | 39 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`GET /admin/deliveries → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/orders/{id} → 200` |
+| 9 | A mistake can be put right, and a full refund stops the delivery | ✅ | 38 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 10 | Guessing order numbers is cut off | ✅ | 53 ms | `POST /orders/track → 404`<br/>`POST /orders/track → 429` |

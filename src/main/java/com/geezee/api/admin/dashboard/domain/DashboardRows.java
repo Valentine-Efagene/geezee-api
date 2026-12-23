@@ -10,7 +10,7 @@ public final class DashboardRows {
 
     public record LowStock(String variantId, String sku, String label, int stock, String productName) {}
 
-    public record RecentOrder(String id, String status, String customerName, int totalKobo, Instant createdAt, String city, String state) {}
+    public record RecentOrder(String id, String status, String customerName, int totalKobo, Instant createdAt, String city, String state, boolean pickup, String deliveryStatus) {}
 
     public record Item(String productName, String variantLabel, int quantity) {}
 

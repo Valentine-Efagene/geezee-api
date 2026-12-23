@@ -62,7 +62,7 @@ public class SecurityConfig {
                                 "/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
-                                "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment",
+                                "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/track",
                                 "/webhooks/paystack", "/products/*/waitlist").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

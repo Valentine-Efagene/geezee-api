@@ -1,0 +1,125 @@
+package com.geezee.api.deliveries.service;
+
+import com.geezee.api.config.GeezeeProperties;
+import com.geezee.api.deliveries.domain.DeliveryRows;
+import com.geezee.api.deliveries.domain.DeliveryRows.Update;
+import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.deliveries.repository.DeliveryRepository;
+import com.geezee.api.deliveries.web.DeliveryResponses.*;
+import com.geezee.api.notifications.service.TransactionalEmailService;
+import com.geezee.api.orders.domain.OrderRows.Order;
+import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.settings.service.ShopSettingsService;
+import com.geezee.api.web.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+public class DeliveriesService {
+    private final DeliveryRepository deliveries;
+    private final OrderRepository orders;
+    private final TransactionalEmailService email;
+    private final ShopSettingsService settings;
+    private final GeezeeProperties config;
+    private final TransactionTemplate tx;
+
+    public DeliveriesService(DeliveryRepository deliveries, OrderRepository orders, TransactionalEmailService email,
+                             ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx) {
+        this.deliveries = deliveries; this.orders = orders; this.email = email; this.settings = settings;
+        this.config = config; this.tx = tx;
+    }
+
+    /** Any status may follow any other, so a mistake can be put right. */
+    public Saved update(String orderId, Update input, String userId) {
+        var update = checked(input);
+        boolean tellCustomer = Boolean.TRUE.equals(tx.execute(status -> {
+            var order = orders.lock(orderId);
+            if (order == null) throw new NotFoundException("Order not found");
+            if (!"paid".equals(order.status()))
+                throw new ApiStatusException(HttpStatus.CONFLICT, "Only paid orders can be updated");
+            if (order.pickup() && update.status() != DeliveryStatus.PREPARING && !update.status().pickup())
+                throw new BadRequestException("This order is for pickup, so there is no address to deliver to");
+            var before = deliveries.find(orderId);
+            deliveries.save(orderId, update.status(), update.courier());
+            // Correcting the rider's details alone is not news. A note is, even if the status stays the same.
+            if (before != null && before.status() == update.status() && update.note() == null) return false;
+            deliveries.addEvent(orderId, update.status(), update.note(), userId);
+            return true;
+        }));
+        // After the commit: a slow or failed email must not hold up or undo the update.
+        return new Saved(details(orderId), tellCustomer ? notifyCustomer(orders.find(orderId), update) : null);
+    }
+
+    public Details details(String orderId) {
+        var delivery = deliveries.find(orderId);
+        return delivery == null ? null
+                : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId));
+    }
+
+    public Tracking tracking(String orderId) {
+        var delivery = deliveries.find(orderId);
+        return delivery == null ? null : new Tracking(delivery.status().code(),
+                delivery.status().inTransit() ? courier(delivery.courier()) : null, events(orderId));
+    }
+
+    public List<Listed> list(boolean done) {
+        return (done ? deliveries.fulfilled() : deliveries.toFulfil()).stream().map(d -> new Listed(d.orderId(),
+                OrdersService.orderNumber(d.orderId()), d.customerName(), d.customerPhone(),
+                d.pickup(), joined(", ", d.address(), d.city(), d.state()),
+                orders.items(d.orderId()).stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity())
+                        .collect(Collectors.joining("; ")),
+                ApiTime.iso(d.paidAt()), d.status() == null ? null : d.status().code(), d.riderName(), d.riderPhone(),
+                d.company())).toList();
+    }
+
+    private static Update checked(Update input) {
+        var c = input.courier();
+        String phone = c.riderPhone() == null ? null : OrdersService.normalizePhone(c.riderPhone());
+        if (phone != null && !phone.matches("\\+?\\d{7,15}")) throw new BadRequestException("Enter a valid rider phone number");
+        boolean rider = c.riderName() != null && phone != null;
+        if (input.status() == DeliveryStatus.OUT_FOR_DELIVERY && !rider)
+            throw new BadRequestException("Add the rider's name and phone number first");
+        if (input.status() == DeliveryStatus.SHIPPED && !rider && c.company() == null)
+            throw new BadRequestException("Add the rider's name and phone number, or the delivery company");
+        return new Update(input.status(), new DeliveryRows.Courier(c.riderName(), phone, c.company(), c.trackingNumber()), input.note());
+    }
+
+    private boolean notifyCustomer(Order order, Update update) {
+        var c = update.courier();
+        boolean show = update.status().inTransit();
+        String number = OrdersService.orderNumber(order.id());
+        String rider = joined(", ", c.riderName(), c.riderPhone());
+        String company = joined(" · ", c.company(), c.trackingNumber() == null ? null : "Tracking no. " + c.trackingNumber());
+        String pickupAddress = update.status() == DeliveryStatus.READY_FOR_PICKUP
+                ? settings.getCheckoutSettings().pickupAddress() : null;
+        return email.deliver("delivery_update", order.customerEmail(), Map.of(
+                "greeting", OrdersService.greeting(order),
+                "orderNumber", number,
+                "statusHeadline", update.status().headline,
+                "riderLine", !show || rider.isEmpty() ? "" : "Rider: " + rider,
+                "companyLine", !show || company.isEmpty() ? "" : "Delivery company: " + company,
+                "pickupLine", pickupAddress == null ? "" : "Pick up from: " + pickupAddress,
+                "note", update.note() == null ? "" : update.note(),
+                "trackingUrl", config.storeUrl() + "/track?order=" + number));
+    }
+
+    private List<Event> events(String orderId) {
+        return deliveries.events(orderId).stream()
+                .map(e -> new Event(e.status().code(), e.note(), ApiTime.iso(e.createdAt()))).toList();
+    }
+
+    private static Courier courier(DeliveryRows.Courier c) {
+        return new Courier(c.riderName(), c.riderPhone(), c.company(), c.trackingNumber());
+    }
+
+    private static String joined(String separator, String... parts) {
+        return Stream.of(parts).filter(Objects::nonNull).filter(s -> !s.isBlank()).collect(Collectors.joining(separator));
+    }
+}

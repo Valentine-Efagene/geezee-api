@@ -37,11 +37,13 @@ public class DashboardRepository {
 
     public List<RecentOrder> recentOrders() {
         return jdbc.rows("""
-                select o.id,o.status,o.customer_name,o.total_kobo,o.created_at,l.city,l.state from orders o
-                join locations l on l.id=o.delivery_location_id order by o.created_at desc limit 15
+                select o.id,o.status,o.customer_name,o.total_kobo,o.created_at,l.city,l.state,o.pickup,d.status delivery_status from orders o
+                left join locations l on l.id=o.delivery_location_id
+                left join order_deliveries d on d.order_id=o.id order by o.created_at desc limit 15
                 """, (r, n) -> new RecentOrder(r.getString("id"), r.getString("status"),
                 r.getString("customer_name"), r.getInt("total_kobo"), JdbcSupport.instant(r, "created_at"),
-                r.getString("city"), r.getString("state")));
+                r.getString("city"), r.getString("state"), r.getBoolean("pickup"),
+                r.getString("delivery_status")));
     }
 
     public List<Item> items(String id) {

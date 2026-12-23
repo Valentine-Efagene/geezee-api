@@ -1,0 +1,77 @@
+package com.geezee.api.deliveries.repository;
+
+import com.geezee.api.deliveries.domain.DeliveryRows.*;
+import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.persistence.JdbcSupport;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class DeliveryRepository {
+    /** Paid orders the customer does not have yet, leaving out those refunded in full. */
+    private static final String TO_FULFIL = """
+            o.status='paid' and (d.status is null or d.status not in ('delivered','picked_up')) and o.total_kobo >
+              (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds where order_id=o.id)
+            """;
+    private final JdbcSupport jdbc;
+
+    public DeliveryRepository(JdbcSupport jdbc) { this.jdbc = jdbc; }
+
+    public Delivery find(String orderId) {
+        return jdbc.one("select * from order_deliveries where order_id=?", (r, n) -> new Delivery(status(r),
+                new Courier(r.getString("rider_name"), r.getString("rider_phone"), r.getString("company"),
+                        r.getString("tracking_number"))), orderId);
+    }
+
+    public List<Event> events(String orderId) {
+        return jdbc.rows("select status,note,created_at from order_delivery_events where order_id=? order by created_at desc",
+                (r, n) -> new Event(status(r), r.getString("note"), JdbcSupport.instant(r, "created_at")), orderId);
+    }
+
+    public void save(String orderId, DeliveryStatus status, Courier courier) {
+        jdbc.update("""
+                insert into order_deliveries(order_id,status,rider_name,rider_phone,company,tracking_number)
+                values (?,cast(? as delivery_status),?,?,?,?)
+                on conflict (order_id) do update set status=excluded.status,rider_name=excluded.rider_name,
+                  rider_phone=excluded.rider_phone,company=excluded.company,tracking_number=excluded.tracking_number,updated_at=now()
+                """, orderId, status.code(), courier.riderName(), courier.riderPhone(), courier.company(), courier.trackingNumber());
+    }
+
+    public void addEvent(String orderId, DeliveryStatus status, String note, String userId) {
+        jdbc.update("""
+                insert into order_delivery_events(id,order_id,status,note,recorded_by_user_id)
+                values (?,?,cast(? as delivery_status),?,?)
+                """, UUID.randomUUID().toString(), orderId, status.code(), note, userId);
+    }
+
+    public long countToFulfil() {
+        return jdbc.scalar("select count(*) from orders o left join order_deliveries d on d.order_id=o.id where " + TO_FULFIL,
+                Long.class);
+    }
+
+    /** Longest-waiting first. */
+    public List<Listed> toFulfil() { return list(TO_FULFIL + " order by coalesce(o.paid_at,o.updated_at) limit 200"); }
+
+    public List<Listed> fulfilled() { return list("d.status in ('delivered','picked_up') order by d.updated_at desc limit 200"); }
+
+    private List<Listed> list(String condition) {
+        return jdbc.rows("""
+                select o.id,o.customer_name,o.customer_phone,o.pickup,l.city,l.state,l.address,coalesce(o.paid_at,o.updated_at) paid_at,
+                  d.status,d.rider_name,d.rider_phone,d.company
+                from orders o left join locations l on l.id=o.delivery_location_id
+                  left join order_deliveries d on d.order_id=o.id
+                where
+                """ + condition, (r, n) -> new Listed(r.getString("id"), r.getString("customer_name"),
+                r.getString("customer_phone"), r.getBoolean("pickup"), r.getString("city"), r.getString("state"), r.getString("address"),
+                JdbcSupport.instant(r, "paid_at"), status(r), r.getString("rider_name"), r.getString("rider_phone"),
+                r.getString("company")));
+    }
+
+    private static DeliveryStatus status(ResultSet r) throws SQLException {
+        String code = r.getString("status");
+        return code == null ? null : DeliveryStatus.of(code);
+    }
+}

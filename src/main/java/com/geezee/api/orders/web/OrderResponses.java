@@ -1,5 +1,6 @@
 package com.geezee.api.orders.web;
 
+import com.geezee.api.deliveries.web.DeliveryResponses.Tracking;
 import java.util.List;
 
 public final class OrderResponses {
@@ -14,5 +15,9 @@ public final class OrderResponses {
     public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo) {}
 
     public record PublicOrder(String id, String status, String customerName, String customerEmail, int subtotalKobo,
-            int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items) {}
+            int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
+            boolean pickup, String pickupAddress, Tracking tracking) {}
+
+    public record TrackedOrder(String orderNumber, String status, String createdAt, List<OrderItem> items,
+            boolean pickup, String pickupAddress, Tracking tracking) {}
 }

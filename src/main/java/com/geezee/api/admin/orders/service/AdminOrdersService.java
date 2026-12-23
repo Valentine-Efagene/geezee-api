@@ -2,6 +2,7 @@ package com.geezee.api.admin.orders.service;
 
 import com.geezee.api.admin.orders.repository.AdminOrdersRepository;
 import com.geezee.api.admin.orders.web.AdminOrderResponses.*;
+import com.geezee.api.deliveries.service.DeliveriesService;
 import com.geezee.api.ledger.service.LedgerReportingService;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.location.service.DeliveryLocationService;
@@ -20,10 +21,13 @@ public class AdminOrdersService {
     private final LedgerService ledger;
     private final DeliveryLocationService locations;
     private final LedgerReportingService reporting;
+    private final DeliveriesService deliveries;
 
     public AdminOrdersService(OrderRepository orders, AdminOrdersRepository admin, LedgerService ledger,
-                              DeliveryLocationService locations, LedgerReportingService reporting) {
+                              DeliveryLocationService locations, LedgerReportingService reporting,
+                              DeliveriesService deliveries) {
         this.orders = orders; this.admin = admin; this.ledger = ledger; this.locations = locations; this.reporting = reporting;
+        this.deliveries = deliveries;
     }
 
     public List<Paid> paid() {
@@ -56,6 +60,6 @@ public class AdminOrdersService {
         return new Details(id, o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(), o.deliveryFeeKobo(),
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
-                delivery, items, refunds, caps, reporting.orderJournal(id));
+                delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id));
     }
 }

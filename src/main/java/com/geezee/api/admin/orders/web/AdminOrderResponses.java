@@ -1,5 +1,6 @@
 package com.geezee.api.admin.orders.web;
 
+import com.geezee.api.deliveries.web.DeliveryResponses;
 import com.geezee.api.ledger.web.LedgerResponses.Journal;
 import com.geezee.api.orders.web.OrderResponses.Delivery;
 import java.util.List;
@@ -11,7 +12,8 @@ public final class AdminOrderResponses {
             long productRefundedKobo, long shippingRefundedKobo, long productRemainingKobo, long shippingRemainingKobo, String orderNumber, String itemsSummary, long totalRemainingKobo, String refundStatus) {}
 
     public record Details(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String status, String createdAt, String paystackReference, String paystackTransactionId,
-            String orderNumber, String paidAt, Delivery delivery, List<Line> items, List<Refund> refunds, Caps refundCaps, List<Journal> journal) {}
+            String orderNumber, String paidAt, Delivery delivery, List<Line> items, List<Refund> refunds, Caps refundCaps, List<Journal> journal,
+            boolean pickup, DeliveryResponses.Details tracking) {}
 
     public record Caps(int productRefundedKobo, int shippingRefundedKobo, int productRemainingKobo, int shippingRemainingKobo) {}
 

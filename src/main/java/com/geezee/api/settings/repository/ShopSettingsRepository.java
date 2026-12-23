@@ -22,7 +22,7 @@ public class ShopSettingsRepository {
     public ShopSettings find() {
         return jdbc.one("""
                 SELECT default_delivery_fee_kobo, contact_email, contact_phone, whatsapp_number,
-                       instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, updated_at
+                       instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, pickup_address, updated_at
                 FROM shop_settings WHERE id = ?
                 LIMIT 1
                 """, (r, row) -> {
@@ -32,7 +32,7 @@ public class ShopSettingsRepository {
                             r.getString("whatsapp_number"), r.getString("instagram_url"),
                             r.getString("tiktok_url"), r.getString("facebook_url"),
                             r.getString("twitter_url"), r.getString("business_address"),
-                            r.getString("geonames_username"),
+                            r.getString("geonames_username"), r.getString("pickup_address"),
                             updated instanceof java.sql.Timestamp stamp ? ApiTime.iso(stamp.toInstant()) :
                                     updated == null ? null : updated.toString());
                 }, DEFAULT_ID);

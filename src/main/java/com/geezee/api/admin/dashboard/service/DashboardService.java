@@ -2,6 +2,7 @@ package com.geezee.api.admin.dashboard.service;
 
 import com.geezee.api.admin.dashboard.repository.DashboardRepository;
 import com.geezee.api.admin.dashboard.web.DashboardResponses.*;
+import com.geezee.api.deliveries.repository.DeliveryRepository;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.web.ApiTime;
 import java.time.Instant;
@@ -13,7 +14,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class DashboardService {
     private final DashboardRepository dashboard;
-    public DashboardService(DashboardRepository dashboard) { this.dashboard = dashboard; }
+    private final DeliveryRepository deliveries;
+    public DashboardService(DashboardRepository dashboard, DeliveryRepository deliveries) {
+        this.dashboard = dashboard; this.deliveries = deliveries;
+    }
 
     public Snapshot snapshot() {
         var stats = dashboard.stats();
@@ -22,13 +26,13 @@ public class DashboardService {
         var recent = dashboard.recentOrders().stream().map(o -> {
             var items = dashboard.items(o.id()).stream().map(i -> i.productName() + " (" + i.variantLabel()
                     + ") ×" + i.quantity()).collect(Collectors.joining(", "));
-            var line = Stream.of(o.city(), o.state()).filter(Objects::nonNull).filter(s -> !s.isEmpty()).collect(Collectors.joining(", "));
+            var line = o.pickup() ? "Pickup" : Stream.of(o.city(), o.state()).filter(Objects::nonNull).filter(s -> !s.isEmpty()).collect(Collectors.joining(", "));
             return new Recent(o.id(), o.status(), o.customerName(), o.totalKobo(), ApiTime.iso(o.createdAt()), items,
-                    line, OrdersService.orderNumber(o.id()));
+                    line, OrdersService.orderNumber(o.id()), o.deliveryStatus());
         }).toList();
         var top = dashboard.topProducts().stream()
                 .map(p -> new TopProduct(p.productName(), p.unitsSold(), p.revenueKobo())).toList();
         return new Snapshot(ApiTime.iso(Instant.now()), new Today(stats.netRevenueKobo(), stats.paidOrderCount()),
-                new AwaitingPayment(stats.count(), stats.totalKobo()), low, recent, top);
+                new AwaitingPayment(stats.count(), stats.totalKobo()), deliveries.countToFulfil(), low, recent, top);
     }
 }

@@ -13,7 +13,10 @@ public class ShopSettingsService {
     private final ShopSettingsRepository settings;
     public ShopSettingsService(ShopSettingsRepository settings) { this.settings = settings; }
 
-    public Checkout getCheckoutSettings() { return new Checkout(getRow().defaultDeliveryFeeKobo()); }
+    public Checkout getCheckoutSettings() {
+        var row = getRow();
+        return new Checkout(row.defaultDeliveryFeeKobo(), blankToNull(row.pickupAddress()));
+    }
 
     public StoreContact getStoreContact() { return toStoreContact(getRow()); }
 
@@ -22,7 +25,7 @@ public class ShopSettingsService {
         var contact = toStoreContact(row);
         return new AdminSettings(contact.contactEmail(), contact.contactPhone(), contact.whatsappNumber(), contact.whatsappUrl(),
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
-                row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()));
+                row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()));
     }
 
     public AdminSettings patch(List<SettingsChange> changes) {
@@ -41,7 +44,7 @@ public class ShopSettingsService {
     private ShopSettings getRow() {
         settings.ensureRow();
         var row = settings.find();
-        return row == null ? new ShopSettings(0, null, null, null, null, null, null, null, null, null, null) : row;
+        return row == null ? new ShopSettings(0, null, null, null, null, null, null, null, null, null, null, null) : row;
     }
 
     private static StoreContact toStoreContact(ShopSettings row) {

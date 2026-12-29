@@ -15,7 +15,8 @@ class PaystackWebhookController {
     PaystackWebhookController(PaystackWebhookService webhook) { this.webhook = webhook; }
 
     @PostMapping("/webhooks/paystack")
-    Receipt receive(HttpServletRequest request, @RequestHeader(value = "x-paystack-signature", required = false) String signature)
+    Receipt receive(HttpServletRequest request,
+                    @RequestHeader(value = "Paystack-Signature", required = false) String paystackSignature)
             throws IOException {
         var cached = request.getAttribute(PaystackRawBodyFilter.ATTRIBUTE);
         // The Lambda servlet adapter does not necessarily apply container registrations.
@@ -23,7 +24,7 @@ class PaystackWebhookController {
         if (raw.length > 1024 * 1024) {
             throw new ApiStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large");
         }
-        webhook.receive(raw, signature);
+        webhook.receive(raw, paystackSignature);
         return RECEIVED;
     }
 }

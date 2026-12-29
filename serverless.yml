@@ -32,7 +32,7 @@ custom:
       emailReplyTo: efagenevalentine@gmail.com
       emailEnabled: 'true'
       authLogEmailCodes: 'false'
-      enableSwagger: 'false'
+      enableSwagger: 'true'
       authRequireEmailVerification: 'false'
   cfg: ${self:custom.stageConfig.${self:custom.stage}}
 
@@ -56,6 +56,7 @@ provider:
     DATABASE_SECRET_ARN: geezee/${self:custom.stage}/database
     JWT_SECRET_ARN: geezee/${self:custom.stage}/jwt
     PAYSTACK_SECRET_KEY: ${ssm:/geezee/${self:custom.stage}/paystack/secret-key}
+    PAYSTACK_WEBHOOK_SIGNING_SECRET: ${ssm:/geezee/${self:custom.stage}/paystack/webhook-signing-secret}
     CHECKOUT_CALLBACK_BASE_URL: ${self:custom.cfg.checkoutCallbackBaseUrl}
     STOREFRONT_URL: ${self:custom.cfg.storeFrontUrl}
     STORE_FRONT_URL: ${self:custom.cfg.storeFrontUrl}

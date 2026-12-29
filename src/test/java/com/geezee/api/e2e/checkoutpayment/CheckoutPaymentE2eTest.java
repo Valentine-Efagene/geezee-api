@@ -75,7 +75,8 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
 
     @Test @Order(6) @DisplayName("Webhooks with a bad signature are refused")
     void checksSignature() {
-        send("POST", "/webhooks/paystack", Map.of("event", "charge.success"), null, Map.of("x-paystack-signature", "0".repeat(128))).expect(401);
+        send("POST", "/webhooks/paystack", Map.of("event", "charge.success"), null,
+                Map.of("Paystack-Signature", "t=0,v1=whk_bad:" + "0".repeat(128))).expect(401);
         assertEquals("placed", orderStatus(orderId));
     }
 

@@ -11,10 +11,10 @@ export interface GeezeeStackProps extends cdk.StackProps {
   stage: string;
   /** CORS origins for S3 presigned uploads + CloudFront image GET. */
   mediaCorsOrigins?: string[];
-  /** Paystack secret key (`sk_*`) — published to SSM when set (see `infra/aws/.env.secrets`). */
+  /** Paystack restricted API key (`rk_*`, e.g. dashboard key “Geezee API”) — published to SSM when set. */
   paystackSecretKey?: string;
-  /** Paystack public key (`pk_*`) — optional, published when set. */
-  paystackPublicKey?: string;
+  /** Webhook signing secret (`whsec_*`) — verifies Paystack-Signature on webhooks. */
+  paystackWebhookSigningSecret?: string;
 }
 
 export class GeezeeStack extends cdk.Stack {
@@ -27,7 +27,7 @@ export class GeezeeStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: GeezeeStackProps) {
     super(scope, id, props);
 
-    const { stage, mediaCorsOrigins, paystackSecretKey, paystackPublicKey } =
+    const { stage, mediaCorsOrigins, paystackSecretKey, paystackWebhookSigningSecret } =
       props;
 
     const vpc = ec2.Vpc.fromLookup(this, 'Vpc', { isDefault: true });
@@ -181,17 +181,17 @@ export class GeezeeStack extends cdk.Stack {
         stage,
         'paystack/secret-key',
         paystackSecretKey.trim(),
-        'Paystack secret key for Geezee API',
+        'Paystack restricted API key (rk_*) for Geezee API',
       );
     }
-    if (paystackPublicKey?.trim()) {
+    if (paystackWebhookSigningSecret?.trim()) {
       publishGezeeSsmString(
         this,
-        'SsmPaystackPublicKey',
+        'SsmPaystackWebhookSigningSecret',
         stage,
-        'paystack/public-key',
-        paystackPublicKey.trim(),
-        'Paystack public key (optional)',
+        'paystack/webhook-signing-secret',
+        paystackWebhookSigningSecret.trim(),
+        'Paystack webhook signing secret (whsec_*)',
       );
     }
   }

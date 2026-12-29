@@ -30,12 +30,14 @@ export function loadEnvSecretsFile(): void {
 
 export function paystackKeysFromEnv(): {
   secretKey?: string;
-  publicKey?: string;
+  webhookSigningSecret?: string;
 } {
   const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim();
-  const publicKey = process.env.PAYSTACK_PUBLIC_KEY?.trim();
+  const webhookSigningSecret =
+    process.env.PAYSTACK_WEBHOOK_SIGNING_SECRET?.trim() ||
+    process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
   return {
     secretKey: secretKey || undefined,
-    publicKey: publicKey || undefined,
+    webhookSigningSecret: webhookSigningSecret || undefined,
   };
 }

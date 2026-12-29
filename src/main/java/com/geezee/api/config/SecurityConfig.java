@@ -33,33 +33,50 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, TokenService tokens, ObjectMapper json) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, TokenService tokens, ObjectMapper json,
+                                    DocsBasicAuthFilter docsBasicAuth) throws Exception {
+        var bearerAuth = new OncePerRequestFilter() {
+            @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                                      FilterChain chain) throws IOException, ServletException {
+                var header = request.getHeader("Authorization");
+                if (header != null && !header.regionMatches(true, 0, "Basic ", 0, 6)) {
+                    tokens.authenticate(header).ifPresent(session -> {
+                        var access = session.role() == UserRole.ADMIN
+                                ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN")) : List.<SimpleGrantedAuthority>of();
+                        SecurityContextHolder.getContext().setAuthentication(
+                                new UsernamePasswordAuthenticationToken(session, null, access));
+                    });
+                }
+                chain.doFilter(request, response);
+            }
+        };
         return http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults())
                 .requestCache(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> {
+                    if (DocsPaths.matches(req)) {
+                        res.setHeader("WWW-Authenticate", "Basic realm=\"Geezee API docs\"");
+                        if (DocsPaths.prefersHtml(req)) {
+                            res.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            res.setCharacterEncoding("UTF-8");
+                            res.setContentType("text/plain;charset=UTF-8");
+                            res.getWriter().write("Admin sign-in required.");
+                            return;
+                        }
+                        error(json, res, HttpStatus.UNAUTHORIZED, "Unauthorized");
+                        return;
+                    }
                     res.setHeader("WWW-Authenticate", "Bearer realm=\"geezee\"");
                     error(json, res, HttpStatus.UNAUTHORIZED, "Unauthorized");
                 }).accessDeniedHandler((req,res,ex) -> error(json, res, HttpStatus.FORBIDDEN, "Forbidden")))
-                .addFilterBefore(new OncePerRequestFilter() {
-                    @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                                              FilterChain chain) throws IOException, ServletException {
-                        var user = tokens.authenticate(request.getHeader("Authorization"));
-                        user.ifPresent(session -> {
-                            var access = session.role() == UserRole.ADMIN
-                                    ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN")) : List.<SimpleGrantedAuthority>of();
-                            SecurityContextHolder.getContext().setAuthentication(
-                                    new UsernamePasswordAuthenticationToken(session, null, access));
-                        });
-                        chain.doFilter(request, response);
-                    }
-                }, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(bearerAuth, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(docsBasicAuth, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/home", "/collections", "/products", "/products/*",
                                 "/settings/checkout", "/settings/store", "/geo/*/states", "/geo/*/*/cities",
-                                "/health/live", "/health/ready", "/orders/by-reference/*",
-                                "/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").permitAll()
+                                "/health/live", "/health/ready", "/orders/by-reference/*").permitAll()
+                        .requestMatchers("/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
                                 "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/track",

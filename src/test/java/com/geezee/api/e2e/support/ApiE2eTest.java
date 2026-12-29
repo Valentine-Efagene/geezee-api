@@ -11,8 +11,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
+import com.geezee.api.payments.service.PaystackWebhookService;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeAll;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -27,7 +27,8 @@ public abstract class ApiE2eTest {
     protected static final String PASSWORD = "correct-horse-battery";
     protected static final int DELIVERY_FEE = 350_000;
     protected static final FakeProviders providers = new FakeProviders();
-    private static final String PAYSTACK_SECRET = "sk_test_fake_e2e_only";
+    private static final String PAYSTACK_SECRET = "rk_test_fake_e2e_only";
+    private static final String PAYSTACK_WEBHOOK_SECRET = "whsec_fake_e2e_only";
     private static final String DATABASE = "geezee_e2e";
 
     @LocalServerPort int port;
@@ -58,6 +59,7 @@ public abstract class ApiE2eTest {
         p.add("geezee.auth.admin-emails", () -> ADMIN);
         p.add("geezee.auth.scrypt-log-n", () -> 14);
         p.add("geezee.paystack.secret", () -> PAYSTACK_SECRET);
+        p.add("geezee.paystack.webhook-signing-secret", () -> PAYSTACK_WEBHOOK_SECRET);
         p.add("geezee.paystack.api-url", providers::url);
         p.add("geezee.paystack.callback-base-url", () -> "http://shop.test");
         p.add("geezee.storefront-url", () -> "http://shop.test");
@@ -172,10 +174,12 @@ public abstract class ApiE2eTest {
     protected Response signedWebhook(Object payload) {
         try {
             var raw = json.writeValueAsString(payload);
-            var mac = Mac.getInstance("HmacSHA512");
-            mac.init(new SecretKeySpec(PAYSTACK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
-            return send("POST", "/webhooks/paystack", raw, null,
-                    Map.of("x-paystack-signature", HexFormat.of().formatHex(mac.doFinal(raw.getBytes(StandardCharsets.UTF_8)))));
-        } catch (java.security.GeneralSecurityException | java.io.IOException ex) { throw new IllegalStateException(ex); }
+            var bytes = raw.getBytes(StandardCharsets.UTF_8);
+            var header = PaystackWebhookService.formatPaystackSignatureHeader(
+                    Instant.now().getEpochSecond(), bytes, PAYSTACK_WEBHOOK_SECRET);
+            return send("POST", "/webhooks/paystack", raw, null, Map.of("Paystack-Signature", header));
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 }

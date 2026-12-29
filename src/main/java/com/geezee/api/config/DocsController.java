@@ -34,6 +34,7 @@ class DocsController {
                     url: '/docs/openapi.json',
                     dom_id: '#swagger-ui',
                     deepLinking: true,
+                    persistAuthorization: true,
                     presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
                     plugins: [SwaggerUIBundle.plugins.DownloadUrl],
                     layout: 'StandaloneLayout',

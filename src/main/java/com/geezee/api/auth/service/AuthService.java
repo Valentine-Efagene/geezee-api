@@ -14,6 +14,7 @@ import com.geezee.api.web.OkResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -95,6 +96,18 @@ public class AuthService {
             throw invalid("Invalid or expired reset code");
         tokens.revokeAll(user.id());
         return OK;
+    }
+
+    /** Validates admin credentials for HTTP Basic on {@code /docs} (no tokens issued). */
+    public Optional<SessionUser> authenticateAdminCredentials(String address, String password) {
+        var user = users.findByEmail(address);
+        if (user == null) {
+            hash(password);
+            return Optional.empty();
+        }
+        if (!PasswordHash.verify(password, user.passwordHash())) return Optional.empty();
+        if (user.role() != UserRole.ADMIN || user.emailVerifiedAt() == null) return Optional.empty();
+        return Optional.of(UsersService.session(user));
     }
 
     @Transactional

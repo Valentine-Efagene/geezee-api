@@ -24,6 +24,11 @@ public class PaystackClient {
 
     public PaystackClient(GeezeeProperties config) {
         this.config = config;
+        var apiKey = config.paystack().secret();
+        if (!apiKey.isBlank() && apiKey.startsWith("sk_")) {
+            throw new IllegalStateException(
+                    "PAYSTACK_SECRET_KEY must be a restricted key (rk_*), not a legacy secret key (sk_*)");
+        }
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(10));

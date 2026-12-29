@@ -9,7 +9,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.http.HttpStatus;
@@ -17,21 +21,38 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class PaystackWebhookService {
+    private static final Duration SIGNATURE_MAX_AGE = Duration.ofSeconds(300);
+
     private final GeezeeProperties config;
     private final OrdersService orders;
     private final ObjectMapper json;
+    private final Clock clock;
 
     public PaystackWebhookService(GeezeeProperties config, OrdersService orders, ObjectMapper json) {
-        this.config = config; this.orders = orders; this.json = json;
+        this(config, orders, json, Clock.systemUTC());
     }
 
-    public void receive(byte[] raw, String signature) {
-        if (!valid(raw, signature, config.paystack().secret())) {
+    PaystackWebhookService(GeezeeProperties config, OrdersService orders, ObjectMapper json, Clock clock) {
+        this.config = config;
+        this.orders = orders;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    public void receive(byte[] raw, String paystackSignature) {
+        var signingSecret = trim(config.paystack().webhookSigningSecret());
+        if (signingSecret == null
+                || paystackSignature == null
+                || paystackSignature.isBlank()
+                || !validPaystackSignature(raw, paystackSignature, signingSecret, clock)) {
             throw new ApiStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
         }
         JsonNode event;
-        try { event = json.readTree(raw); }
-        catch (IOException ex) { return; }
+        try {
+            event = json.readTree(raw);
+        } catch (IOException ex) {
+            return;
+        }
         if (event == null || !event.isObject()) return;
         var payload = event.path("data");
         String ref = payload.path("reference").asText("");
@@ -41,21 +62,79 @@ public class PaystackWebhookService {
         String key = kind + ":" + id;
         if ("charge.success".equals(kind) && "success".equals(payload.path("status").asText())) {
             long amount;
-            try { amount = new java.math.BigDecimal(payload.path("amount").asText()).longValueExact(); }
-            catch (RuntimeException ex) { return; }
-            orders.paid(key,ref,amount,id);
-        } else if ("charge.failed".equals(kind)) orders.cancel(key,ref);
+            try {
+                amount = new java.math.BigDecimal(payload.path("amount").asText()).longValueExact();
+            } catch (RuntimeException ex) {
+                return;
+            }
+            orders.paid(key, ref, amount, id);
+        } else if ("charge.failed".equals(kind)) orders.cancel(key, ref);
     }
 
-    public static boolean valid(byte[] raw, String signature, String secret) {
-        if (signature == null || secret == null || secret.isEmpty()) return false;
-        signature = signature.trim();
-        if (!signature.matches("[0-9a-f]{128}")) return false;
+    private static String trim(String value) {
+        if (value == null) return null;
+        var trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** Paystack {@code Paystack-Signature} header (HMAC-SHA512 of {@code t + '.' + raw body}, keyed with {@code whsec_*}). */
+    public static boolean validPaystackSignature(byte[] raw, String header, String signingSecret, Clock clock) {
+        if (header == null || signingSecret == null || signingSecret.isEmpty()) return false;
+        long timestamp = -1;
+        List<String> signatures = new ArrayList<>();
+        for (String part : header.split(",")) {
+            var segment = part.trim();
+            if (segment.startsWith("t=")) {
+                try {
+                    timestamp = Long.parseLong(segment.substring(2).trim());
+                } catch (NumberFormatException ex) {
+                    return false;
+                }
+            } else if (segment.startsWith("v1=")) {
+                var rest = segment.substring(3);
+                int colon = rest.indexOf(':');
+                if (colon >= 0 && colon < rest.length() - 1) {
+                    signatures.add(rest.substring(colon + 1).trim().toLowerCase());
+                }
+            }
+        }
+        if (timestamp < 0 || signatures.isEmpty()) return false;
+        long now = clock.instant().getEpochSecond();
+        if (Math.abs(now - timestamp) > SIGNATURE_MAX_AGE.getSeconds()) return false;
+        byte[] computed;
         try {
-            var mac = Mac.getInstance("HmacSHA512");
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8),"HmacSHA512"));
-            return MessageDigest.isEqual(mac.doFinal(raw),HexFormat.of().parseHex(signature));
-        } catch (IllegalArgumentException ex) { return false; }
-        catch (GeneralSecurityException ex) { throw new IllegalStateException(ex); }
+            computed = hmacTimestamped(timestamp, raw, signingSecret);
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return signatures.stream().anyMatch(sig -> matchesHex(computed, sig));
+    }
+
+    public static String formatPaystackSignatureHeader(long timestamp, byte[] raw, String signingSecret) {
+        try {
+            var hex = HexFormat.of().formatHex(hmacTimestamped(timestamp, raw, signingSecret));
+            return "t=" + timestamp + ",v1=whk_geezee:" + hex;
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static boolean matchesHex(byte[] computed, String hexSignature) {
+        if (!hexSignature.matches("[0-9a-f]{128}")) return false;
+        try {
+            return MessageDigest.isEqual(computed, HexFormat.of().parseHex(hexSignature));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static byte[] hmacTimestamped(long timestamp, byte[] raw, String signingSecret)
+            throws GeneralSecurityException {
+        var mac = Mac.getInstance("HmacSHA512");
+        mac.init(new SecretKeySpec(signingSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+        mac.update(Long.toString(timestamp).getBytes(StandardCharsets.UTF_8));
+        mac.update((byte) '.');
+        mac.update(raw);
+        return mac.doFinal();
     }
 }

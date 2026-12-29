@@ -25,8 +25,8 @@ cd ../.. && npm run db:migrate:aws   # Flyway via Maven (prod by default)
 From **API repo root**:
 
 ```bash
-RUN_MIGRATE=true npm run aws:deploy:infra
-npm run aws:deploy:api
+npm run aws:deploy:infra          # optional: RUN_MIGRATE=true after CDK
+npm run aws:deploy:api            # runs Flyway before Lambda (SKIP_MIGRATE=true to skip)
 ```
 
 `aws:deploy:api` on **prod** also runs `aws:deploy:api-domain` (unless `SKIP_API_DOMAIN=true`), which points **`https://api.geezeehairs.com`** at the Lambda HTTP API. Set Amplify `NEXT_PUBLIC_API_URL` and Paystack’s live webhook to that origin (see stack output `PaystackWebhookUrl`). Re-run `npm run aws:deploy:api-domain` after a full Serverless remove/recreate if the API id changes.

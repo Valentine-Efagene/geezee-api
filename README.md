@@ -24,8 +24,8 @@ Port **30002** with local profile. Web (sibling repo): `cd ../web && npm run dev
 ## Deploy
 
 ```bash
-npm run aws:deploy:infra          # STAGE=prod by default; RUN_MIGRATE=true applies Flyway to RDS
-npm run aws:deploy:api
+npm run aws:deploy:infra          # STAGE=prod by default; RUN_MIGRATE=true applies Flyway after CDK
+npm run aws:deploy:api            # Flyway against RDS, then build + Serverless deploy (SKIP_MIGRATE=true to skip)
 npm run db:migrate:aws            # Flyway only (Secrets Manager + mvn flyway:migrate)
 ```
 

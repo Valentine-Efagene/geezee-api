@@ -14,16 +14,18 @@ Runs CDK infra, then Serverless only when DEPLOY_API=true (default: false).
 
 Prefer:
   npm run aws:deploy:infra              # RDS, media, SSM
-  npm run aws:deploy:api                # Lambda only
+  npm run aws:deploy:api                # Flyway + Lambda (default)
 
 Environment:
-  DEPLOY_API     true — also run Serverless after CDK
-  RUN_MIGRATE    passed to aws:deploy:infra
-  STAGE          prod (default) | dev
+  DEPLOY_API       true — also run Serverless after CDK
+  RUN_MIGRATE      true — run Flyway after CDK (infra deploy only)
+  SKIP_MIGRATE     true — skip Flyway before Lambda deploy
+  STAGE            prod (default) | dev
 
 Examples:
-  RUN_MIGRATE=true npm run aws:deploy:infra
   npm run aws:deploy:api
+  SKIP_MIGRATE=true npm run aws:deploy:api
+  RUN_MIGRATE=true npm run aws:deploy:infra
   DEPLOY_API=true npm run aws:deploy
 EOF
 }

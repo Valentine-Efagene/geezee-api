@@ -8,8 +8,8 @@ Two repos only: **api** (this Spring app) and **web** (Next.js).
 ## Deploy
 
 ```bash
-STAGE=prod npm run aws:deploy:infra    # optional: RUN_MIGRATE=true
-STAGE=prod npm run aws:deploy:api
+STAGE=prod npm run aws:deploy:infra    # optional: RUN_MIGRATE=true after CDK
+STAGE=prod npm run aws:deploy:api      # Flyway, then Lambda (SKIP_MIGRATE=true to skip)
 npm run sls:info
 ```
 

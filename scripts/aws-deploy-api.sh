@@ -6,6 +6,13 @@ cd "$ROOT"
 
 export STAGE="${STAGE:-prod}"
 
+if [[ "${SKIP_MIGRATE:-false}" != "true" ]]; then
+  echo "Flyway migrate (stage=${STAGE}) before Lambda deploy…"
+  bash "${ROOT}/scripts/flyway-migrate-aws.sh"
+else
+  echo "Skipping Flyway (SKIP_MIGRATE=true)…"
+fi
+
 if [[ -x ./mvnw ]]; then
   ./mvnw -q clean package -DskipTests
 elif command -v mvn >/dev/null 2>&1; then

@@ -75,12 +75,12 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/home", "/collections", "/products", "/products/*",
                                 "/settings/checkout", "/settings/store", "/geo/*/states", "/geo/*/*/cities",
-                                "/health/live", "/health/ready", "/orders/by-reference/*").permitAll()
+                                "/health/live", "/health/ready", "/orders/by-reference/*", "/rider/handoff/*").permitAll()
                         .requestMatchers("/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
                                 "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/track",
-                                "/webhooks/paystack", "/products/*/waitlist").permitAll()
+                                "/rider/handoff/*/confirm", "/webhooks/paystack", "/products/*/waitlist").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .build();

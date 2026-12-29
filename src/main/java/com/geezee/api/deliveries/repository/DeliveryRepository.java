@@ -40,6 +40,42 @@ public class DeliveryRepository {
                 """, orderId, status.code(), courier.riderName(), courier.riderPhone(), courier.company(), courier.trackingNumber());
     }
 
+    public Handoff handoff(String orderId) {
+        return jdbc.one("""
+                select delivery_code,rider_handoff_token_hash,handoff_confirm_attempts
+                from order_deliveries where order_id=?
+                """, (r, n) -> new Handoff(r.getString("delivery_code"), r.getString("rider_handoff_token_hash"),
+                r.getInt("handoff_confirm_attempts")), orderId);
+    }
+
+    public void saveHandoff(String orderId, String deliveryCode, String tokenHash) {
+        jdbc.update("""
+                update order_deliveries
+                set delivery_code=?,rider_handoff_token_hash=?,handoff_confirm_attempts=0,updated_at=now()
+                where order_id=?
+                """, deliveryCode, tokenHash, orderId);
+    }
+
+    public String orderIdForTokenHash(String tokenHash) {
+        return jdbc.scalar("select order_id from order_deliveries where rider_handoff_token_hash=? limit 1",
+                String.class, tokenHash);
+    }
+
+    public int incrementHandoffAttempts(String orderId) {
+        return jdbc.update("""
+                update order_deliveries set handoff_confirm_attempts=handoff_confirm_attempts+1,updated_at=now()
+                where order_id=?
+                """, orderId);
+    }
+
+    public void clearHandoff(String orderId) {
+        jdbc.update("""
+                update order_deliveries
+                set delivery_code=null,rider_handoff_token_hash=null,handoff_confirm_attempts=0,updated_at=now()
+                where order_id=?
+                """, orderId);
+    }
+
     public void addEvent(String orderId, DeliveryStatus status, String note, String userId) {
         jdbc.update("""
                 insert into order_delivery_events(id,order_id,status,note,recorded_by_user_id)

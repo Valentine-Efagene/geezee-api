@@ -6,6 +6,7 @@ import com.geezee.api.deliveries.domain.DeliveryRows.Update;
 import com.geezee.api.deliveries.domain.DeliveryStatus;
 import com.geezee.api.deliveries.repository.DeliveryRepository;
 import com.geezee.api.deliveries.web.DeliveryResponses.*;
+import com.geezee.api.deliveries.domain.DeliveryRows.Handoff;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.orders.repository.OrderRepository;
@@ -32,14 +33,16 @@ public class DeliveriesService {
 
     public DeliveriesService(DeliveryRepository deliveries, OrderRepository orders, TransactionalEmailService email,
                              ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx) {
-        this.deliveries = deliveries; this.orders = orders; this.email = email; this.settings = settings;
-        this.config = config; this.tx = tx;
+        this.deliveries = deliveries; this.orders = orders; this.email = email;
+        this.settings = settings; this.config = config; this.tx = tx;
     }
+
+    private record UpdateOutcome(boolean tellCustomer, String riderTokenPlain) {}
 
     /** Any status may follow any other, so a mistake can be put right. */
     public Saved update(String orderId, Update input, String userId) {
         var update = checked(input);
-        boolean tellCustomer = Boolean.TRUE.equals(tx.execute(status -> {
+        UpdateOutcome outcome = tx.execute(status -> {
             var order = orders.lock(orderId);
             if (order == null) throw new NotFoundException("Order not found");
             if (!"paid".equals(order.status()))
@@ -48,13 +51,24 @@ public class DeliveriesService {
                 throw new BadRequestException("This order is for pickup, so there is no address to deliver to");
             var before = deliveries.find(orderId);
             deliveries.save(orderId, update.status(), update.courier());
-            // Correcting the rider's details alone is not news. A note is, even if the status stays the same.
-            if (before != null && before.status() == update.status() && update.note() == null) return false;
-            deliveries.addEvent(orderId, update.status(), update.note(), userId);
-            return true;
-        }));
-        // After the commit: a slow or failed email must not hold up or undo the update.
-        return new Saved(details(orderId), tellCustomer ? notifyCustomer(orders.find(orderId), update) : null);
+            String riderTokenPlain = null;
+            if (update.status() == DeliveryStatus.OUT_FOR_DELIVERY
+                    && (before == null || before.status() != DeliveryStatus.OUT_FOR_DELIVERY)) {
+                riderTokenPlain = DeliveryHandoffSupport.newRiderToken();
+                deliveries.saveHandoff(orderId, DeliveryHandoffSupport.newDeliveryCode(),
+                        DeliveryHandoffSupport.hashRiderToken(riderTokenPlain));
+            }
+            if (update.status() == DeliveryStatus.DELIVERED || update.status() == DeliveryStatus.PICKED_UP) {
+                deliveries.clearHandoff(orderId);
+            }
+            boolean tellCustomer = before == null || before.status() != update.status() || update.note() != null;
+            if (tellCustomer) deliveries.addEvent(orderId, update.status(), update.note(), userId);
+            return new UpdateOutcome(tellCustomer, riderTokenPlain);
+        });
+        Boolean emailed = outcome.tellCustomer() ? notifyCustomer(orders.find(orderId), update) : null;
+        String riderHandoffUrl = outcome.riderTokenPlain() == null ? null
+                : config.storeUrl() + "/r/" + outcome.riderTokenPlain();
+        return new Saved(details(orderId), emailed, riderHandoffUrl);
     }
 
     public Details details(String orderId) {
@@ -65,7 +79,11 @@ public class DeliveriesService {
 
     public Tracking tracking(String orderId) {
         var delivery = deliveries.find(orderId);
-        return delivery == null ? null : new Tracking(delivery.status().code(),
+        if (delivery == null) return null;
+        Handoff handoff = deliveries.handoff(orderId);
+        String code = delivery.status() == DeliveryStatus.OUT_FOR_DELIVERY && handoff != null
+                ? handoff.deliveryCode() : null;
+        return new Tracking(delivery.status().code(), delivery.status().headline, code,
                 delivery.status().inTransit() ? courier(delivery.courier()) : null, events(orderId));
     }
 

@@ -18,6 +18,6 @@ public final class OrderResponses {
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
             boolean pickup, String pickupAddress, Tracking tracking) {}
 
-    public record TrackedOrder(String orderNumber, String status, String createdAt, List<OrderItem> items,
-            boolean pickup, String pickupAddress, Tracking tracking) {}
+    public record TrackedOrder(String orderNumber, String status, String createdAt, String paidAt, String deliverySummary,
+            List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking) {}
 }

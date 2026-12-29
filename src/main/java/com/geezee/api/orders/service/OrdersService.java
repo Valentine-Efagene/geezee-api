@@ -30,6 +30,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -193,8 +195,13 @@ public class OrdersService {
         if ("placed".equals(order.status())) order = reconcile(order, reference(order));
         var tracking = deliveries.tracking(order.id());
         boolean pickup = pickup(order, tracking);
-        return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), items(order.id()),
-                pickup, pickup ? pickupAddress() : null, tracking);
+        var location = locations.find(order.deliveryLocationId());
+        String summary = location == null ? null
+                : Stream.of(location.state(), location.city()).filter(s -> s != null && !s.isBlank())
+                        .collect(Collectors.joining(", "));
+        String paidAt = order.paidAt() == null ? null : ApiTime.iso(order.paidAt());
+        return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
+                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking);
     }
 
     public List<PublicOrder> mine(String user) {

@@ -9,6 +9,8 @@ public final class DeliveryRows {
 
     public record Delivery(DeliveryStatus status, Courier courier) {}
 
+    public record Handoff(String deliveryCode, String riderHandoffTokenHash, int confirmAttempts) {}
+
     public record Event(DeliveryStatus status, String note, Instant createdAt) {}
 
     public record Update(DeliveryStatus status, Courier courier, String note) {}

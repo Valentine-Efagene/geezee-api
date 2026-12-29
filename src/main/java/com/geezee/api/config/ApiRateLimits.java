@@ -33,6 +33,7 @@ public class ApiRateLimits implements HandlerInterceptor {
                 case "/checkout" -> max = 20;
                 case "/orders/{id}/payment" -> max = 30;
                 case "/orders/track" -> { max = 20; seconds = 900; }
+                case "/rider/handoff/{token}/confirm" -> { max = 20; seconds = 900; }
                 case "/products/{slug}/waitlist" -> { max = 10; seconds = 900; }
                 default -> { }
             }

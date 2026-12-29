@@ -1,0 +1,87 @@
+package com.geezee.api.deliveries.service;
+
+import com.geezee.api.deliveries.domain.DeliveryRows.Courier;
+import com.geezee.api.deliveries.domain.DeliveryRows.Handoff;
+import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.deliveries.repository.DeliveryRepository;
+import com.geezee.api.deliveries.web.DeliveryResponses.RiderConfirm;
+import com.geezee.api.deliveries.web.DeliveryResponses.RiderHandoff;
+import com.geezee.api.location.service.DeliveryLocationService;
+import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.web.ApiStatusException;
+import com.geezee.api.web.NotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+public class RiderHandoffService {
+    private static final int MAX_CONFIRM_ATTEMPTS = 12;
+
+    private final DeliveryRepository deliveries;
+    private final OrderRepository orders;
+    private final DeliveryLocationService locations;
+    private final DeliveriesService deliveryUpdates;
+    private final TransactionTemplate tx;
+
+    public RiderHandoffService(DeliveryRepository deliveries, OrderRepository orders, DeliveryLocationService locations,
+                               DeliveriesService deliveryUpdates, TransactionTemplate tx) {
+        this.deliveries = deliveries;
+        this.orders = orders;
+        this.locations = locations;
+        this.deliveryUpdates = deliveryUpdates;
+        this.tx = tx;
+    }
+
+    public RiderHandoff view(String token) {
+        var orderId = orderForToken(token);
+        var order = orders.find(orderId);
+        if (order == null) throw new NotFoundException("Link not found");
+        var delivery = deliveries.find(orderId);
+        if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY)
+            throw new ApiStatusException(HttpStatus.GONE, "This delivery link is no longer active");
+        var location = locations.find(order.deliveryLocationId());
+        String area = location == null ? ""
+                : joined(", ", location.state(), location.city());
+        return new RiderHandoff(OrdersService.orderNumber(orderId), area,
+                delivery.status().code());
+    }
+
+    public RiderConfirm confirm(String token, String code) {
+        var orderId = orderForToken(token);
+        return tx.execute(status -> {
+            var delivery = deliveries.find(orderId);
+            var handoff = deliveries.handoff(orderId);
+            if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY || handoff == null
+                    || handoff.riderHandoffTokenHash() == null)
+                throw new ApiStatusException(HttpStatus.GONE, "This delivery link is no longer active");
+            if (handoff.confirmAttempts() >= MAX_CONFIRM_ATTEMPTS)
+                throw new ApiStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "Too many wrong codes. Ask the shop to send a new link.");
+            if (!DeliveryHandoffSupport.deliveryCodeMatches(handoff.deliveryCode(), code)) {
+                deliveries.incrementHandoffAttempts(orderId);
+                throw new ApiStatusException(HttpStatus.UNAUTHORIZED, "That code does not match. Check with the customer.");
+            }
+            deliveries.clearHandoff(orderId);
+            var courier = delivery.courier();
+            deliveryUpdates.update(orderId, new com.geezee.api.deliveries.domain.DeliveryRows.Update(
+                    DeliveryStatus.DELIVERED,
+                    courier == null ? new Courier(null, null, null, null) : courier,
+                    "Confirmed with the customer’s delivery code"), null);
+            return new RiderConfirm(true, "Delivery recorded. You can close this page.");
+        });
+    }
+
+    private String orderForToken(String token) {
+        if (token == null || token.isBlank()) throw new NotFoundException("Link not found");
+        String orderId = deliveries.orderIdForTokenHash(DeliveryHandoffSupport.hashRiderToken(token.trim()));
+        if (orderId == null) throw new NotFoundException("Link not found");
+        return orderId;
+    }
+
+    private static String joined(String separator, String... parts) {
+        return java.util.stream.Stream.of(parts).filter(s -> s != null && !s.isBlank())
+                .collect(java.util.stream.Collectors.joining(separator));
+    }
+}

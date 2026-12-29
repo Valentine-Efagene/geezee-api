@@ -3,6 +3,7 @@ package com.geezee.api.catalog.service;
 import com.geezee.api.catalog.domain.CatalogRows.*;
 import com.geezee.api.catalog.repository.CatalogRepository;
 import com.geezee.api.catalog.web.CatalogResponses.*;
+import com.geezee.api.orders.service.UnpaidOrders;
 import com.geezee.api.web.NotFoundException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,11 +17,13 @@ public class CatalogService {
     private static final String HERO_IMAGE =
             "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1600&q=80";
     private final CatalogRepository catalog;
-    public CatalogService(CatalogRepository catalog) { this.catalog = catalog; }
+    private final UnpaidOrders unpaid;
+    public CatalogService(CatalogRepository catalog, UnpaidOrders unpaid) { this.catalog = catalog; this.unpaid = unpaid; }
 
     public record ProductListQuery(String texture, String colour, String laceType, String collection, String sort, String availability) {}
 
     public Home getHome() {
+        unpaid.releaseWhileBrowsing();
         var featured = catalog.featured();
         var newSeason = catalog.newSeason();
         return new Home("Made for the slay", HERO_IMAGE, attachListMeta(featured), attachListMeta(newSeason),
@@ -32,6 +35,7 @@ public class CatalogService {
     public List<CollectionView> listCollections() { return catalog.collections().stream().map(CollectionView::from).toList(); }
 
     public List<ProductCard> listProducts(ProductListQuery query) {
+        unpaid.releaseWhileBrowsing();
         var collection = filter(query.collection());
         var ids = collection == null ? null : catalog.productIdsForCollection(collection);
         if (ids != null && ids.isEmpty()) return List.of();
@@ -48,6 +52,7 @@ public class CatalogService {
     private static String filter(String value) { return value == null || value.isBlank() ? null : value.trim(); }
 
     public ProductDetail getProductBySlug(String slug) {
+        unpaid.releaseWhileBrowsing();
         var p = catalog.find(slug);
         if (p == null) throw new NotFoundException("Product not found");
         return new ProductDetail(p.id(), p.slug(), p.name(), p.description(), p.careGuide(), p.deliveryInfo(), p.texture(),

@@ -6,6 +6,7 @@ import com.geezee.api.admin.templates.web.DocumentTemplatePatch;
 import com.geezee.api.admin.templates.web.EmailTemplatePatch;
 import com.geezee.api.admin.templates.web.TemplateResponses.*;
 import com.geezee.api.config.GeezeeProperties;
+import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.ApiTime;
 import com.geezee.api.web.BadRequestException;
 import com.geezee.api.web.NotFoundException;
@@ -24,9 +25,10 @@ public class TemplateService {
     private static final Set<String> RAW = Set.of("contentHtml","contentText","logoUrl","storeUrl","dashboardLink","orderItemsHtml");
     private final TemplateRepository templates;
     private final GeezeeProperties config;
+    private final ShopSettingsService settings;
 
-    public TemplateService(TemplateRepository templates, GeezeeProperties config) {
-        this.templates = templates; this.config = config;
+    public TemplateService(TemplateRepository templates, GeezeeProperties config, ShopSettingsService settings) {
+        this.templates = templates; this.config = config; this.settings = settings;
     }
 
     public List<EmailListItem> listEmails() {
@@ -89,7 +91,8 @@ public class TemplateService {
         vars.put("brandTagline", "Premium hair, made simple");
         vars.put("storeUrl", store);
         vars.put("logoUrl", config.email().logoUrl().isBlank() ? store + "/logo.png" : config.email().logoUrl().trim());
-        vars.put("supportEmail", config.email().support());
+        String contact = settings.getStoreContact().contactEmail();
+        vars.put("supportEmail", contact != null ? contact : config.email().support());
         vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
         vars.putAll(overrides);
         if ("layout".equals(row.kind())) return renderLayout(row, vars, null);

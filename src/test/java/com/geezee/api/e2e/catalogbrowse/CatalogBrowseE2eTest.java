@@ -35,10 +35,10 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
     @Test @Order(3) @DisplayName("Lace filter returns matching products")
     void lace() { assertEquals(List.of("dear-straight"), slugs("?lace=5x5")); }
 
-    @Test @Order(4) @DisplayName("Availability filter separates published from coming soon")
+    @Test @Order(4) @DisplayName("Availability filter separates what can be bought now from coming soon, without sold-out pieces")
     void availability() {
         assertEquals(List.of("soon"), slugs("?availability=coming_soon"));
-        assertEquals(3, slugs("?availability=published").size());
+        assertEquals(List.of("cheap-wavy", "dear-straight"), slugs("?availability=published").stream().sorted().toList());
     }
 
     @Test @Order(5) @DisplayName("Colour and collection filters combine")

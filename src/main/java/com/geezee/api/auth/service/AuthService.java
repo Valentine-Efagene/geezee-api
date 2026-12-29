@@ -6,6 +6,7 @@ import com.geezee.api.auth.web.TokenResponse;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.users.domain.User;
+import com.geezee.api.users.domain.UserRole;
 import com.geezee.api.users.repository.UserRepository;
 import com.geezee.api.users.service.UsersService;
 import com.geezee.api.web.ApiStatusException;
@@ -37,7 +38,8 @@ public class AuthService {
 
     @Transactional
     public SignUpResponse signUp(String address, String name, String password) {
-        boolean needs = config.auth().requireEmailVerification();
+        // An admin address must always be confirmed. Otherwise anyone who knows it could sign up first and run the shop.
+        boolean needs = config.auth().requireEmailVerification() || users.isAdminEmail(address);
         var user = users.create(address, name.isEmpty() ? null : name, hash(password), !needs);
         if (user == null) {
             throw new ApiStatusException(HttpStatus.CONFLICT,
@@ -53,7 +55,7 @@ public class AuthService {
         if (user == null) { hash(password); throw invalid("Invalid email or password"); }
         var hash = user.passwordHash();
         if (!PasswordHash.verify(password, hash)) throw invalid("Invalid email or password");
-        if (config.auth().requireEmailVerification() && user.emailVerifiedAt() == null)
+        if ((config.auth().requireEmailVerification() || user.role() == UserRole.ADMIN) && user.emailVerifiedAt() == null)
             throw new ApiStatusException(HttpStatus.UNAUTHORIZED,
                     "Your email is not confirmed yet. Enter the code we sent you, or resend a new code.",
                     "EMAIL_NOT_VERIFIED");

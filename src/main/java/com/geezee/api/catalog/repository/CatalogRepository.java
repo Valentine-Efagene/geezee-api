@@ -48,7 +48,8 @@ public class CatalogRepository {
         if ("coming_soon".equals(query.availability())) {
             sql.append(" AND status = 'coming_soon'");
         } else if ("published".equals(query.availability())) {
-            sql.append(" AND status = 'published'");
+            // Shown to shoppers as "In stock", so sold-out pieces are left out.
+            sql.append(" AND status = 'published' AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.stock > 0)");
         } else {
             sql.append(" AND status IN ('published', 'coming_soon')");
         }

@@ -8,9 +8,9 @@ _Written by [`StoreSettingsE2eTest.java`](./StoreSettingsE2eTest.java) on every 
 
 | Field | Value |
 | ----- | ----- |
-| **Result** | ✅ **PASS** (7 of 7 steps) |
-| **Date** | 2026-12-23 |
-| **Duration** | 296 ms |
+| **Result** | ✅ **PASS** (10 of 10 steps) |
+| **Date** | 2026-12-25 |
+| **Duration** | 583 ms |
 | **Command** | `npm run test:e2e -- StoreSettingsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -31,8 +31,11 @@ flowchart TD
     S5["✅ 5 Bad values are refused, including script links"]:::pass
     S6["✅ 6 A new delivery fee applies to the next checkout"]:::pass
     S7["✅ 7 States and their areas load for the checkout form"]:::pass
+    S8["✅ 8 Each state can have its own delivery fee, and the rest use the default"]:::pass
+    S9["✅ 9 Changing state before paying charges the new state's fee and holds one piece, not two"]:::pass
+    S10["✅ 10 A state can deliver free or go back to the default, and a bad fee saves nothing"]:::pass
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10
 ```
 
 ## Per-step checklist
@@ -40,9 +43,12 @@ flowchart TD
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
 | 1 | Service reports healthy with its database | ✅ | 9 ms | `GET /health/live → 200`<br/>`GET /health/ready → 200` |
-| 2 | Saved contact details appear on the storefront | ✅ | 169 ms | `POST /auth/sign-up → 201`<br/>`PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
-| 3 | Private settings stay out of the public response | ✅ | 5 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
-| 4 | Clearing a field removes it | ✅ | 4 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
-| 5 | Bad values are refused, including script links | ✅ | 10 ms | `PATCH /admin/settings → 400` |
-| 6 | A new delivery fee applies to the next checkout | ✅ | 32 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
-| 7 | States and their areas load for the checkout form | ✅ | 22 ms | `GET /geo/NG/states → 200`<br/>`GET /geo/NG/LA/cities → 200`<br/>`GET /geo/NG/XX/cities → 400` |
+| 2 | Saved contact details appear on the storefront | ✅ | 60 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
+| 3 | Private settings stay out of the public response | ✅ | 9 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
+| 4 | Clearing a field removes it | ✅ | 9 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
+| 5 | Bad values are refused, including script links | ✅ | 19 ms | `PATCH /admin/settings → 400` |
+| 6 | A new delivery fee applies to the next checkout | ✅ | 61 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
+| 7 | States and their areas load for the checkout form | ✅ | 73 ms | `GET /geo/NG/states → 200`<br/>`GET /geo/NG/LA/cities → 200`<br/>`GET /geo/NG/XX/cities → 400` |
+| 8 | Each state can have its own delivery fee, and the rest use the default | ✅ | 89 ms | `PATCH /admin/settings → 200`<br/>`GET /geo/NG/states → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
+| 9 | Changing state before paying charges the new state's fee and holds one piece, not two | ✅ | 109 ms | `POST /checkout → 201`<br/>`PATCH /admin/settings → 200` |
+| 10 | A state can deliver free or go back to the default, and a bad fee saves nothing | ✅ | 85 ms | `PATCH /admin/settings → 200`<br/>`POST /checkout → 201`<br/>`PATCH /admin/settings → 400`<br/>`GET /settings/checkout → 200`<br/>`GET /geo/NG/states → 200` |

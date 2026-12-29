@@ -1,0 +1,40 @@
+package com.geezee.api.orders.service;
+
+import com.geezee.api.orders.repository.OrderRepository;
+import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Puts the stock of abandoned checkouts back on sale. The API runs on Lambda, with nothing to run a timer, so this
+ * happens as people browse and check out. Paying later still works: a payment revives a cancelled order.
+ */
+@Service
+public class UnpaidOrders {
+    private static final Logger LOG = LoggerFactory.getLogger(UnpaidOrders.class);
+    static final int HOLD_MINUTES = 120;
+    private static final long BROWSING_INTERVAL_MS = 60_000;
+    private final OrderRepository orders;
+    private final TransactionTemplate tx;
+    private final AtomicLong lastRun = new AtomicLong();
+
+    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx) { this.orders = orders; this.tx = tx; }
+
+    /** At most once a minute, and never a reason for a page to fail. */
+    public void releaseWhileBrowsing() {
+        long now = System.currentTimeMillis(), previous = lastRun.get();
+        if (now - previous < BROWSING_INTERVAL_MS || !lastRun.compareAndSet(previous, now)) return;
+        try { release(); }
+        catch (RuntimeException ex) { LOG.warn("Could not release unpaid orders", ex); }
+    }
+
+    public void release() {
+        // One transaction each, so stock rows are always locked in the same order as at checkout.
+        for (var id : orders.unpaidFor(HOLD_MINUTES)) tx.executeWithoutResult(status -> {
+            if (!orders.cancelUnpaidFor(id, HOLD_MINUTES)) return;
+            for (var item : orders.quantitiesToRestock(id)) orders.restock(item);
+        });
+    }
+}

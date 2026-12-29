@@ -1,5 +1,6 @@
 package com.geezee.api.settings.service;
 
+import com.geezee.api.geo.service.GeoService;
 import com.geezee.api.settings.domain.SettingsChange;
 import com.geezee.api.settings.domain.ShopSettings;
 import com.geezee.api.settings.repository.ShopSettingsRepository;
@@ -7,11 +8,15 @@ import com.geezee.api.settings.web.SettingsResponses.*;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ShopSettingsService {
+    /** The shop delivers within Nigeria only. */
+    private static final String COUNTRY = "NG";
     private final ShopSettingsRepository settings;
-    public ShopSettingsService(ShopSettingsRepository settings) { this.settings = settings; }
+    private final GeoService geo;
+    public ShopSettingsService(ShopSettingsRepository settings, GeoService geo) { this.settings = settings; this.geo = geo; }
 
     public Checkout getCheckoutSettings() {
         var row = getRow();
@@ -25,13 +30,17 @@ public class ShopSettingsService {
         var contact = toStoreContact(row);
         return new AdminSettings(contact.contactEmail(), contact.contactPhone(), contact.whatsappNumber(), contact.whatsappUrl(),
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
-                row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()));
+                row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
+                geo.listStates(COUNTRY).items().stream().map(s -> new StateFee(s.code(), s.name(), s.deliveryFeeKobo())).toList());
     }
 
+    @Transactional
     public AdminSettings patch(List<SettingsChange> changes) {
         settings.ensureRow();
         var normalized = changes.stream().map(ShopSettingsService::normalizeChange).toList();
         settings.update(normalized);
+        for (var change : normalized)
+            if (change instanceof SettingsChange.StateDeliveryFee fee) geo.setDeliveryFee(COUNTRY, fee.stateCode(), fee.kobo());
         return getAdminSettings();
     }
 

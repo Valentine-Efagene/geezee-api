@@ -25,9 +25,12 @@ public class UsersService {
     public User findByEmail(String email) { return users.findByEmail(email.trim().toLowerCase(Locale.ROOT)); }
 
     public User create(String email, String name, String hash, boolean verified) {
-        var role = Arrays.stream(config.auth().adminEmails().split(","))
-                .map(String::trim).anyMatch(email::equalsIgnoreCase) ? UserRole.ADMIN : UserRole.USER;
+        var role = isAdminEmail(email) ? UserRole.ADMIN : UserRole.USER;
         return users.insert(UUID.randomUUID().toString(), email, name, hash, role, verified);
+    }
+
+    public boolean isAdminEmail(String email) {
+        return Arrays.stream(config.auth().adminEmails().split(",")).map(String::trim).anyMatch(email::equalsIgnoreCase);
     }
 
     public static UserProfile profile(User user) {

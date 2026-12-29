@@ -103,6 +103,27 @@
         "note": "Please keep your phone close.",
         "trackingUrl": "https://example.com/track?order=3F9A12BC"
       }
+    },
+    {
+      "code": "new_order",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "New order (to you)",
+      "description": "Sent to the shop's contact email each time an order is paid.",
+      "subject": "New order {{orderNumber}}: {{totalFormatted}}",
+      "textBody": "{{customerName}} paid {{totalFormatted}} for order {{orderNumber}}.\n\n{{orderItems}}\n\nDeliver to: {{deliveryAddress}}\nPhone: {{customerPhone}}\nEmail: {{customerEmail}}\n\nOpen the order: {{orderUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\"><strong>{{customerName}}</strong> paid <strong>{{totalFormatted}}</strong> for order {{orderNumber}}.</p>\n<p style=\"margin:16px 0 4px;font-size:13px;font-weight:600;color:#78716c;\">Deliver to</p>\n<p style=\"margin:0;\">{{deliveryAddress}}</p>\n<p style=\"margin:16px 0 4px;font-size:13px;font-weight:600;color:#78716c;\">Contact</p>\n<p style=\"margin:0;\">{{customerPhone}}<br>{{customerEmail}}</p>\n{{orderItemsHtml}}\n<p style=\"margin:16px 0 0;\"><a href=\"{{orderUrl}}\" style=\"color:#1c1917;\">Open the order</a></p>",
+      "sampleVariables": {
+        "orderNumber": "3F9A12BC",
+        "totalFormatted": "₦128,500",
+        "customerName": "Jane Doe",
+        "customerPhone": "+2348030000000",
+        "customerEmail": "jane@example.com",
+        "deliveryAddress": "12 Admiralty Way, Lekki, Lagos",
+        "orderItems": "Silk straight — 22\" × 1",
+        "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>",
+        "orderUrl": "https://example.com/admin/orders/3f9a12bc"
+      }
     }
   ],
   "document": [

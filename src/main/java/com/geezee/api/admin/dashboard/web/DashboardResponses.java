@@ -8,7 +8,7 @@ public final class DashboardResponses {
 
     public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, long toFulfil, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth) {}
 
-    public record LowStock(String variantId, String sku, String label, int stock, String productName) {}
+    public record LowStock(String variantId, String productId, String sku, String label, int stock, String productName) {}
 
     public record TopProduct(String productName, long unitsSold, BigDecimal revenueKobo) {}
 

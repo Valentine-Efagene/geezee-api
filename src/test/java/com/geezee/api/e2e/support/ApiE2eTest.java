@@ -120,7 +120,19 @@ public abstract class ApiE2eTest {
         return post("/auth/sign-up", Map.of("email", email, "password", PASSWORD, "givenName", "Ada", "familyName", "Obi"))
                 .expect(201).body().path("tokens");
     }
-    protected String adminToken() { return signUp(ADMIN).path("accessToken").asText(); }
+    /** Admin addresses must always confirm the emailed code. */
+    protected String adminToken() {
+        signUp(ADMIN);
+        var code = emailedCode(ADMIN);
+        providers.mails.clear();
+        return post("/auth/confirm-email", Map.of("email", ADMIN, "code", code)).expect(200).body().path("accessToken").asText();
+    }
+    protected String emailedCode(String to) {
+        var mail = providers.mails.stream().filter(m -> m.to().equals(to)).reduce((a, b) -> b).orElseThrow();
+        var code = java.util.regex.Pattern.compile("\\b\\d{6}\\b").matcher(mail.text());
+        assertTrue(code.find(), "email has a code");
+        return code.group();
+    }
 
     protected static Map<String, Object> variant(String sku, int priceKobo, int stock) {
         return map("sku", sku, "label", sku.toUpperCase(Locale.ROOT), "length", "18\"", "density", "200%",

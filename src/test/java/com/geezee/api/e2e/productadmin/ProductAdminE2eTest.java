@@ -126,7 +126,22 @@ class ProductAdminE2eTest extends ApiE2eTest {
         post("/admin/products", product("soon-d", "coming_soon"), admin).expect(201);
     }
 
-    @Test @Order(14) @DisplayName("An unsold product can be deleted")
+    @Test @Order(14) @DisplayName("Saving a product does not put pieces sold in the meantime back on sale")
+    void keepsSalesMadeWhileEditing() {
+        var made = post("/admin/products", product("busy", "published", variant("busy-18", 5_000_000, 5)), admin).expect(201).body();
+        var path = "/admin/products/" + made.path("id").asText();
+        var variantId = made.path("variants").get(0).path("id").asText();
+        var opened = with(variant("busy-18", 5_000_000, 5), "id", variantId, "expectedStock", 5);
+        post("/checkout", order(variantId, 2)).expect(201);
+        patch(path, map("name", "Busy bob", "variants", List.of(opened)), admin).expect(200);
+        assertEquals(3, stock(variantId));
+        var refused = patch(path, map("variants", List.of(with(opened, "stock", 10))), admin).expect(409);
+        assertTrue(refused.message().contains("changed to 3"), refused.message());
+        patch(path, map("variants", List.of(with(opened, "stock", 10, "expectedStock", 3))), admin).expect(200);
+        assertEquals(10, stock(variantId));
+    }
+
+    @Test @Order(15) @DisplayName("An unsold product can be deleted")
     void deletes() {
         var draft = post("/admin/products", product("mistake", "draft"), admin).expect(201).body().path("id").asText();
         delete("/admin/products/" + draft, admin).expect(200);

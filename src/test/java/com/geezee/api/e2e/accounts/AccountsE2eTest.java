@@ -90,7 +90,19 @@ class AccountsE2eTest extends ApiE2eTest {
         }
     }
 
-    @Test @Order(11) @DisplayName("Repeated sign-in attempts on one account are throttled")
+    @Test @Order(11) @DisplayName("Knowing the owner's address is not enough to become admin")
+    void adminMustConfirm() {
+        clearRateLimits();
+        var signedUp = post("/auth/sign-up", Map.of("email", ADMIN, "password", PASSWORD)).expect(201).body();
+        assertTrue(signedUp.path("needsConfirmation").asBoolean(), signedUp.toString());
+        assertTrue(signedUp.path("tokens").isMissingNode() || signedUp.path("tokens").isNull(), "no session yet");
+        post("/auth/token", Map.of("email", ADMIN, "password", PASSWORD)).expect(401);
+        post("/auth/confirm-email", Map.of("email", ADMIN, "code", "000000")).expect(401);
+        var tokens = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
+        get("/admin/dashboard", tokens.path("accessToken").asText()).expect(200);
+    }
+
+    @Test @Order(12) @DisplayName("Repeated sign-in attempts on one account are throttled")
     void throttles() {
         clearRateLimits();
         for (int i = 0; i < 5; i++) post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(401);

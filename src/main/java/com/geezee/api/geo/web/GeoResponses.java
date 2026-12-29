@@ -5,7 +5,8 @@ import java.util.List;
 public final class GeoResponses {
     private GeoResponses() {}
 
-    public record State(String code, String name, Double latitude, Double longitude) {}
+    /** {@code deliveryFeeKobo} is null when the state uses the default fee. */
+    public record State(String code, String name, Double latitude, Double longitude, Integer deliveryFeeKobo) {}
 
     public record States(String countryCode, List<State> items) {}
 

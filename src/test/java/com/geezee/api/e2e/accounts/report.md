@@ -8,9 +8,9 @@ _Written by [`AccountsE2eTest.java`](./AccountsE2eTest.java) on every run. Do no
 
 | Field | Value |
 | ----- | ----- |
-| **Result** | ✅ **PASS** (11 of 11 steps) |
-| **Date** | 2026-12-23 |
-| **Duration** | 777 ms |
+| **Result** | ✅ **PASS** (12 of 12 steps) |
+| **Date** | 2026-12-25 |
+| **Duration** | 1.1 s |
 | **Command** | `npm run test:e2e -- AccountsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -34,23 +34,25 @@ flowchart TD
     S8["✅ 8 Changing the password needs the old one and ends other sessions"]:::pass
     S9["✅ 9 Signing out revokes the refresh token"]:::pass
     S10["✅ 10 Admin API refuses guests, forged tokens and customers"]:::pass
-    S11["✅ 11 Repeated sign-in attempts on one account are throttled"]:::pass
+    S11["✅ 11 Knowing the owner's address is not enough to become admin"]:::pass
+    S12["✅ 12 Repeated sign-in attempts on one account are throttled"]:::pass
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11 --> S12
 ```
 
 ## Per-step checklist
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Sign-up creates a session and a customer role | ✅ | 41 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
-| 2 | Same email again is refused, whatever its case | ✅ | 46 ms | `POST /auth/sign-up → 409` |
-| 3 | Short password and malformed email are refused | ✅ | 6 ms | `POST /auth/sign-up → 400` |
-| 4 | Wrong password and unknown email give the same 401 | ✅ | 68 ms | `POST /auth/token → 401` |
-| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 18 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
-| 6 | Forgot password emails a code that works once | ✅ | 118 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
-| 7 | Forgot password does not reveal unknown emails | ✅ | 2 ms | `POST /auth/forgot-password → 200` |
-| 8 | Changing the password needs the old one and ends other sessions | ✅ | 148 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
-| 9 | Signing out revokes the refresh token | ✅ | 69 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
-| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 16 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
-| 11 | Repeated sign-in attempts on one account are throttled | ✅ | 201 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |
+| 1 | Sign-up creates a session and a customer role | ✅ | 50 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
+| 2 | Same email again is refused, whatever its case | ✅ | 38 ms | `POST /auth/sign-up → 409` |
+| 3 | Short password and malformed email are refused | ✅ | 8 ms | `POST /auth/sign-up → 400` |
+| 4 | Wrong password and unknown email give the same 401 | ✅ | 109 ms | `POST /auth/token → 401` |
+| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 44 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
+| 6 | Forgot password emails a code that works once | ✅ | 199 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
+| 7 | Forgot password does not reveal unknown emails | ✅ | 3 ms | `POST /auth/forgot-password → 200` |
+| 8 | Changing the password needs the old one and ends other sessions | ✅ | 191 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
+| 9 | Signing out revokes the refresh token | ✅ | 77 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
+| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 27 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
+| 11 | Knowing the owner's address is not enough to become admin | ✅ | 107 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/token → 401`<br/>`POST /auth/confirm-email → 401`<br/>`POST /auth/confirm-email → 200`<br/>`GET /admin/dashboard → 200` |
+| 12 | Repeated sign-in attempts on one account are throttled | ✅ | 199 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |

@@ -18,7 +18,11 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         PatchField<String> twitterUrl,
         PatchField<String> businessAddress,
         PatchField<String> pickupAddress,
-        PatchField<String> geonamesUsername) {
+        PatchField<String> geonamesUsername,
+        PatchField<List<StateFee>> stateDeliveryFees) {
+
+    /** States left out of the list keep the fee they have. */
+    public record StateFee(String code, PatchField<Integer> feeKobo) {}
 
     public List<SettingsChange> changes() {
         var changes = new ArrayList<SettingsChange>();
@@ -37,6 +41,15 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         add(changes, BUSINESS_ADDRESS, businessAddress, "businessAddress", 1000);
         add(changes, PICKUP_ADDRESS, pickupAddress, "pickupAddress", 1000);
         add(changes, GEONAMES_USERNAME, geonamesUsername, "geonamesUsername", 64);
+        if (stateDeliveryFees != null) {
+            if (stateDeliveryFees.value() == null) throw new BadRequestException("Invalid stateDeliveryFees");
+            for (var fee : stateDeliveryFees.value()) {
+                if (fee == null || fee.code() == null || fee.feeKobo() == null
+                        || fee.feeKobo().value() != null && fee.feeKobo().value() < 0)
+                    throw new BadRequestException("Invalid stateDeliveryFees");
+                changes.add(new SettingsChange.StateDeliveryFee(fee.code(), fee.feeKobo().value()));
+            }
+        }
         return changes;
     }
 

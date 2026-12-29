@@ -186,13 +186,22 @@ public class AdminCatalogService {
         }
         for (var old : stored)
             if (!rows.contains(old)) deleteRows(() -> catalog.deleteVariant(product, old.id()));
+        var stock = catalog.lockStock(product);
         int chosen = 0;
         for (int i = edits.size() - 1; i >= 0; i--) if (Boolean.TRUE.equals(edits.get(i).isDefault())) chosen = i;
         for (int i = 0; i < edits.size(); i++) {
             if (rows.get(i) == null) addVariantRow(product, edits.get(i), i == chosen);
-            else try { catalog.replaceVariant(rows.get(i).id(), product, edits.get(i), i == chosen); }
+            else try { catalog.replaceVariant(rows.get(i).id(), product, keepSales(edits.get(i), stock.get(rows.get(i).id())), i == chosen); }
             catch (DuplicateKeyException ex) { throw skuTaken(); }
         }
+    }
+
+    /** Leaves stock alone unless the owner changed it, and asks again if it was sold in the meantime. */
+    private static VariantEdit keepSales(VariantEdit edit, int now) {
+        if (edit.expectedStock() == null || edit.expectedStock() == now || edit.stock() == null) return edit;
+        if (edit.stock().equals(edit.expectedStock())) return edit.withStock(now);
+        throw new ApiStatusException(HttpStatus.CONFLICT, "Stock for " + edit.label() + " changed to " + now
+                + " while you were editing. Reload the page and enter the new stock again.");
     }
 
     private String addVariantRow(String product, VariantEdit edit, boolean isDefault) {

@@ -111,6 +111,17 @@ public class OrderRepository {
         jdbc.update("update orders set status='cancelled',updated_at=now() where id=?", id);
     }
 
+    /** Counted from the last change, so someone still trying to pay keeps their pieces. */
+    public List<String> unpaidFor(int minutes) {
+        return jdbc.rows("select id from orders where status='placed' and updated_at<now()-make_interval(mins=>?) order by created_at limit 50",
+                (r, n) -> r.getString("id"), minutes);
+    }
+
+    public boolean cancelUnpaidFor(String id, int minutes) {
+        return jdbc.update("update orders set status='cancelled',updated_at=now() where id=? and status='placed' and updated_at<now()-make_interval(mins=>?)",
+                id, minutes) == 1;
+    }
+
     /** Lets the same bag be ordered again. */
     public void releaseCheckoutKey(String id) {
         jdbc.update("update orders set checkout_idempotency_key=null,updated_at=now() where id=?", id);

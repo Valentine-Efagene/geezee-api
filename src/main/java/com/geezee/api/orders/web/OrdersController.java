@@ -2,6 +2,7 @@ package com.geezee.api.orders.web;
 
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.orders.service.UnpaidOrders;
 import com.geezee.api.orders.web.OrderResponses.*;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -12,11 +13,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 class OrdersController {
     private final OrdersService orders;
-    OrdersController(OrdersService orders) { this.orders = orders; }
+    private final UnpaidOrders unpaid;
+    OrdersController(OrdersService orders, UnpaidOrders unpaid) { this.orders = orders; this.unpaid = unpaid; }
 
     @PostMapping("/checkout")
     @ResponseStatus(HttpStatus.CREATED)
     Checkout checkout(@Valid @RequestBody CheckoutRequest body, @AuthenticationPrincipal SessionUser user) {
+        unpaid.release();
         return orders.checkout(body.command(), user);
     }
 

@@ -13,7 +13,11 @@ public class GeoService {
     public States listStates(String countryCode) {
         var code = countryCode.trim().toUpperCase();
         return new States(code, geo.states(code).stream()
-                .map(state -> new State(state.code(), state.name(), state.latitude(), state.longitude())).toList());
+                .map(state -> new State(state.code(), state.name(), state.latitude(), state.longitude(), state.deliveryFeeKobo())).toList());
+    }
+
+    public void setDeliveryFee(String countryCode, String stateCode, Integer kobo) {
+        if (!geo.setDeliveryFee(countryCode, stateCode, kobo)) throw new BadRequestException("Unknown state \"" + stateCode + "\"");
     }
 
     public Cities listCities(String countryCode, String stateCode) {

@@ -9,6 +9,7 @@ import com.geezee.api.catalog.domain.CatalogRows.Variant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.RowMapper;
 
 @Repository
@@ -137,6 +138,14 @@ public class AdminCatalogRepository {
 
     public int updateMedia(String id, String product, MediaEdit edit) {
         return update("product_media", mediaFields(edit), "id=? and product_id=?", false, id, product);
+    }
+
+    /** Stock by variant id. The rows stay locked, so a checkout cannot sell between this and the save. */
+    public Map<String,Integer> lockStock(String product) {
+        var stock = new LinkedHashMap<String,Integer>();
+        jdbc.rows("select id,stock from product_variants where product_id=? order by id for update",
+                (r, n) -> stock.put(r.getString("id"), r.getInt("stock")), product);
+        return stock;
     }
 
     private static Fields productFields(ProductEdit edit, String status, boolean published) {

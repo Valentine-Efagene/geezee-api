@@ -2,6 +2,7 @@ package com.geezee.api.orders.service;
 
 import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.deliveries.domain.DeliveryStatus;
 import com.geezee.api.deliveries.service.DeliveriesService;
 import com.geezee.api.deliveries.web.DeliveryResponses.Tracking;
@@ -49,14 +50,16 @@ public class OrdersService {
     private final LedgerService ledger;
     private final TransactionalEmailService email;
     private final DeliveriesService deliveries;
+    private final GeezeeProperties config;
     private final TransactionTemplate tx;
 
     public OrdersService(OrderRepository orders, PaymentInboxRepository inbox, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
-                         TransactionalEmailService email, DeliveriesService deliveries, TransactionTemplate tx) {
+                         TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
+                         TransactionTemplate tx) {
         this.orders = orders; this.inbox = inbox; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
-        this.deliveries = deliveries; this.tx = tx;
+        this.deliveries = deliveries; this.config = config; this.tx = tx;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -76,7 +79,7 @@ public class OrdersService {
         if (!key.isEmpty()) {
             orders.lockCheckoutKey(key);
             var existing = orders.findByCheckoutKey(key);
-            if (existing != null && existing.pickup() != input.pickup() && replaceable(existing.id(), userId)) {
+            if (existing != null && deliveryFeeDiffers(existing, input, shop.defaultDeliveryFeeKobo()) && replaceable(existing.id(), userId)) {
                 // The total changes with the delivery fee, and a payment link already open still charges the old one.
                 // So this becomes a new order. Paying the old link revives the old order, like any cancelled one.
                 orders.cancel(existing.id());
@@ -112,7 +115,7 @@ public class OrdersService {
             if (subtotal > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
             variants.add(new SelectedVariant(variant, line.quantity()));
         }
-        int fee = input.pickup() ? 0 : shop.defaultDeliveryFeeKobo();
+        int fee = deliveryFee(input, shop.defaultDeliveryFeeKobo());
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
         String location = input.pickup() ? null : locations.create(input.delivery()), id = UUID.randomUUID().toString();
         String reference = newReference();
@@ -123,6 +126,21 @@ public class OrdersService {
             if (!orders.reserveStock(item.variant().id(), item.quantity())) throw stock(item.variant());
         for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity());
         return checkoutResponse(order);
+    }
+
+    private int deliveryFee(CheckoutCommand input, int defaultFee) {
+        if (input.pickup()) return 0;
+        var stateFee = locations.state(input.delivery()).deliveryFeeKobo();
+        return stateFee == null ? defaultFee : stateFee;
+    }
+
+    /** Only a new choice by the shopper counts: an order keeps the fee it was placed with if the shop changes its fees. */
+    private boolean deliveryFeeDiffers(Order existing, CheckoutCommand input, int defaultFee) {
+        if (existing.pickup() != input.pickup()) return true;
+        if (input.pickup() || !"placed".equals(existing.status())) return false;
+        var location = locations.find(existing.deliveryLocationId());
+        return location != null && !locations.state(input.delivery()).name().equals(location.state())
+                && deliveryFee(input, defaultFee) != existing.deliveryFeeKobo();
     }
 
     /** Locks the order, so a payment cannot land while it is being replaced. */
@@ -228,6 +246,8 @@ public class OrdersService {
         if (committedOrder != null) {
             try { confirmation(committedOrder); }
             catch (RuntimeException ex) { LOG.warn("Order confirmation failed", ex); }
+            try { tellOwner(committedOrder); }
+            catch (RuntimeException ex) { LOG.warn("New order email to the owner failed", ex); }
         }
     }
 
@@ -271,7 +291,7 @@ public class OrdersService {
     private void confirmation(String id) {
         var order = orders.find(id);
         if (order == null) return;
-        var formatter = new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(Locale.US));
+        var formatter = nairaFormat();
         email.sendTemplateSafe("order_confirmation", order.customerEmail(), Map.of(
                 "greeting", greeting(order),
                 "orderNumber", orderNumber(id), "orderDate", ApiTime.iso(order.createdAt()).substring(0, 10),
@@ -280,6 +300,30 @@ public class OrdersService {
                         + ". We will email you when it is ready."
                         : DeliveryLocationService.line(locations.find(order.deliveryLocationId())),
                 "orderItemsHtml", itemsHtml(orders.items(id), formatter)));
+    }
+
+    /** Goes to the shop's contact email, or to the admins while there is none. */
+    private void tellOwner(String id) {
+        var order = orders.find(id);
+        if (order == null) return;
+        String contact = settings.getStoreContact().contactEmail();
+        var formatter = nairaFormat();
+        var items = orders.items(id);
+        var variables = Map.of(
+                "orderNumber", orderNumber(id),
+                "totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0),
+                "customerName", order.customerName(), "customerPhone", order.customerPhone(), "customerEmail", order.customerEmail(),
+                "deliveryAddress", order.pickup() ? "Pickup" : DeliveryLocationService.line(locations.find(order.deliveryLocationId())),
+                "orderItems", items.stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity())
+                        .collect(java.util.stream.Collectors.joining("\n")),
+                "orderItemsHtml", itemsHtml(items, formatter),
+                "orderUrl", config.storeUrl() + "/admin/orders/" + id);
+        for (String to : (contact != null ? contact : config.auth().adminEmails()).split(","))
+            if (!to.isBlank()) email.sendTemplateSafe("new_order", to.trim(), variables);
+    }
+
+    private static java.text.DecimalFormat nairaFormat() {
+        return new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(Locale.US));
     }
 
     public static String greeting(Order order) {

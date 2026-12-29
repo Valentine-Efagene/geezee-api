@@ -60,11 +60,13 @@ public final class AdminCatalogRequests {
             PatchField<String> density,
             PatchField<Integer> priceKobo,
             PatchField<Integer> stock,
-            PatchField<Boolean> isDefault) {
+            PatchField<Boolean> isDefault,
+            PatchField<Integer> expectedStock) {
         public VariantEdit edit(boolean create) {
             return new VariantEdit(id == null ? null : id.value(), text(sku, "sku", 1, 80, create), text(label, "label", 1, 120, create),
                     text(length, "length", 0, 32, false), text(density, "density", 0, 32, false),
-                    nonnegative(priceKobo, "priceKobo", create), nonnegative(stock, "stock", false), bool(isDefault, "isDefault"));
+                    nonnegative(priceKobo, "priceKobo", create), nonnegative(stock, "stock", false), bool(isDefault, "isDefault"),
+                    nonnegative(expectedStock, "expectedStock", false));
         }
     }
 

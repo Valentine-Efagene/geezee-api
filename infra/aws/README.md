@@ -6,6 +6,7 @@ Region: **`us-east-1`**. **CDK deploys shared infrastructure only.** The HTTP AP
 |-------|-----|----------|
 | Infra | `Geezee-{stage}` | **RDS PostgreSQL** `db.t4g.micro` (always on), JWT ref, media S3 + CloudFront, SSM params |
 | Email | `GeezeeEmail-dev` | SES + Route53 (`mail.geezeehairs.com`) |
+| API domain | `GeezeeApiDomain-{stage}` | `api.geezeehairs.com` → Serverless HTTP API (ACM + API Gateway + Route53) |
 
 ## Database
 
@@ -27,6 +28,8 @@ From **API repo root**:
 RUN_MIGRATE=true npm run aws:deploy:infra
 npm run aws:deploy:api
 ```
+
+`aws:deploy:api` on **prod** also runs `aws:deploy:api-domain` (unless `SKIP_API_DOMAIN=true`), which points **`https://api.geezeehairs.com`** at the Lambda HTTP API. Set Amplify `NEXT_PUBLIC_API_URL` and Paystack’s live webhook to that origin (see stack output `PaystackWebhookUrl`). Re-run `npm run aws:deploy:api-domain` after a full Serverless remove/recreate if the API id changes.
 
 Prerequisites: default VPC in `us-east-1`, Secrets Manager secret **`geezee/{stage}/jwt`** (JWT signing key).
 

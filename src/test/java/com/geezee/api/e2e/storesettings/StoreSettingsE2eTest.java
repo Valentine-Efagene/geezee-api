@@ -11,6 +11,7 @@ import org.junit.jupiter.api.*;
 @ApiJourney(title = "Store settings and delivery areas", purpose = "The owner's contact details and delivery fee reach the storefront, and checkout offers only served areas.")
 class StoreSettingsE2eTest extends ApiE2eTest {
     private String admin;
+    private String wig;
 
     @Test @Order(1) @DisplayName("Service reports healthy with its database")
     void healthy() {
@@ -61,5 +62,60 @@ class StoreSettingsE2eTest extends ApiE2eTest {
         assertEquals(List.of("Lagos", "Oyo"), get("/geo/NG/states").expect(200).body().path("items").findValuesAsText("name"));
         assertEquals(List.of("Ikeja", "Lekki"), get("/geo/NG/LA/cities").expect(200).body().path("items").findValuesAsText("name"));
         get("/geo/NG/XX/cities").expect(400);
+    }
+
+    @Test @Order(8) @DisplayName("Each state can have its own delivery fee, and the rest use the default")
+    void stateFees() {
+        var saved = patch("/admin/settings", map("stateDeliveryFees", List.of(map("code", "LA", "feeKobo", 200_000))), admin).expect(200).body();
+        assertEquals(200_000, saved.path("stateDeliveryFees").get(0).path("feeKobo").asInt());
+        assertTrue(saved.path("stateDeliveryFees").get(1).path("feeKobo").isNull());
+        assertEquals(200_000, get("/geo/NG/states").expect(200).body().path("items").get(0).path("deliveryFeeKobo").asInt());
+        wig = post("/admin/products", product("bob", "published", variant("bob-18", 1_000_000, 3)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+        assertEquals(1_200_000, total(to("Lagos", "Lekki")));
+        assertEquals(1_500_000, total(to("Oyo", "Ibadan")));
+    }
+
+    @Test @Order(9) @DisplayName("Changing state before paying charges the new state's fee and holds one piece, not two")
+    void changesState() {
+        int before = stock(wig);
+        var body = to("Lagos", "Lekki");
+        var first = post("/checkout", body).expect(201).body();
+        body.put("delivery", address("Oyo", "Ibadan"));
+        var second = post("/checkout", body).expect(201).body();
+        assertEquals(1_500_000, second.path("totalKobo").asInt());
+        assertNotEquals(first.path("orderId").asText(), second.path("orderId").asText());
+        assertEquals("cancelled", orderStatus(first.path("orderId").asText()));
+        assertEquals(before - 1, stock(wig));
+
+        // The shop changing its fee does not change an order already placed.
+        patch("/admin/settings", map("stateDeliveryFees", List.of(map("code", "OY", "feeKobo", 900_000))), admin).expect(200);
+        var again = post("/checkout", body).expect(201).body();
+        assertEquals(second.path("orderId").asText(), again.path("orderId").asText());
+        assertEquals(1_500_000, again.path("totalKobo").asInt());
+    }
+
+    @Test @Order(10) @DisplayName("A state can deliver free or go back to the default, and a bad fee saves nothing")
+    void clearsStateFee() {
+        db.update("update product_variants set stock=5 where id=?", wig);
+        patch("/admin/settings", map("stateDeliveryFees", List.of(map("code", "LA", "feeKobo", 0), map("code", "OY", "feeKobo", null))), admin).expect(200);
+        assertEquals(1_000_000, total(to("Lagos", "Lekki")));
+        assertEquals(1_500_000, total(to("Oyo", "Ibadan")));
+        for (var bad : List.of(map("code", "LA", "feeKobo", -1), map("code", "LA", "feeKobo", 10.5), map("code", "LA"), map("code", "XX", "feeKobo", 1)))
+            patch("/admin/settings", map("defaultDeliveryFeeKobo", 1, "stateDeliveryFees", List.of(bad)), admin).expect(400);
+        assertEquals(500_000, get("/settings/checkout").expect(200).body().path("defaultDeliveryFeeKobo").asInt());
+        assertEquals(0, get("/geo/NG/states").expect(200).body().path("items").get(0).path("deliveryFeeKobo").asInt());
+    }
+
+    private int total(Map<String, Object> order) { return post("/checkout", order).expect(201).body().path("totalKobo").asInt(); }
+
+    private Map<String, Object> to(String state, String city) {
+        var body = order(wig, 1);
+        body.put("delivery", address(state, city));
+        return body;
+    }
+
+    private static Map<String, Object> address(String state, String city) {
+        return map("country", "Nigeria", "state", state, "city", city, "address", "12 Main Road");
     }
 }

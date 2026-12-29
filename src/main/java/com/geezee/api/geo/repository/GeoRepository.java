@@ -16,16 +16,15 @@ public class GeoRepository {
 
     public List<Subdivision> states(String code) {
         return jdbc.rows("""
-                SELECT code, name, latitude, longitude FROM geo_subdivisions
+                SELECT id, code, name, latitude, longitude, delivery_fee_kobo FROM geo_subdivisions
                 WHERE country_code = ? AND is_active = true
                 ORDER BY sort_order ASC, name ASC
-                """, (rs, row) -> new Subdivision(null, rs.getString("code"), rs.getString("name"),
-                rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class)), code);
+                """, GeoRepository::subdivision, code);
     }
 
     public Subdivision findByCode(String countryCode, String code) {
         return jdbc.one("""
-                SELECT id, code, name, latitude, longitude FROM geo_subdivisions
+                SELECT id, code, name, latitude, longitude, delivery_fee_kobo FROM geo_subdivisions
                 WHERE country_code = ? AND code = ? AND is_active = true
                 LIMIT 1
                 """, GeoRepository::subdivision, countryCode, code);
@@ -33,10 +32,16 @@ public class GeoRepository {
 
     public Subdivision findByName(String countryCode, String name) {
         return jdbc.one("""
-                SELECT id, code, name, latitude, longitude FROM geo_subdivisions
+                SELECT id, code, name, latitude, longitude, delivery_fee_kobo FROM geo_subdivisions
                 WHERE country_code = ? AND is_active = true AND lower(name) = lower(?)
                 LIMIT 1
                 """, GeoRepository::subdivision, countryCode, name);
+    }
+
+    /** Null puts the state back on the shop's default fee. */
+    public boolean setDeliveryFee(String countryCode, String code, Integer kobo) {
+        return jdbc.update("UPDATE geo_subdivisions SET delivery_fee_kobo = ? WHERE country_code = ? AND code = ? AND is_active = true",
+                kobo, countryCode, code) == 1;
     }
 
     public List<Locality> localities(String id) {
@@ -50,6 +55,7 @@ public class GeoRepository {
 
     private static Subdivision subdivision(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new Subdivision(rs.getString("id"), rs.getString("code"), rs.getString("name"),
-                rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class));
+                rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class),
+                rs.getObject("delivery_fee_kobo", Integer.class));
     }
 }

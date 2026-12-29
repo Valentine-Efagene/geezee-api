@@ -4,6 +4,7 @@ import com.geezee.api.persistence.JdbcSupport;
 import org.springframework.stereotype.Repository;
 import com.geezee.api.location.domain.DeliveryLocation;
 import com.geezee.api.location.domain.DeliveryLocation.Country;
+import com.geezee.api.location.domain.DeliveryLocation.State;
 
 @Repository
 public class DeliveryLocationRepository {
@@ -21,12 +22,12 @@ public class DeliveryLocationRepository {
                 """, (r, n) -> new Country(r.getString("code"), r.getString("name")), country, country, country);
     }
 
-    public String findState(String code, String state) {
-        return jdbc.scalar("""
-                select name from geo_subdivisions
+    public State findState(String code, String state) {
+        return jdbc.one("""
+                select name,delivery_fee_kobo from geo_subdivisions
                 where country_code=? and is_active and (code=? or lower(name)=lower(?))
                 order by (code=?) desc limit 1
-                """, String.class, code, state, state, state);
+                """, (r, n) -> new State(r.getString("name"), r.getObject("delivery_fee_kobo", Integer.class)), code, state, state, state);
     }
 
     public void insert(DeliveryLocation loc) {

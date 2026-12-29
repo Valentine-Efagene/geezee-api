@@ -94,9 +94,8 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
 
     @Test @Order(9) @DisplayName("Confirmation email lists the items, total and address")
     void confirms() {
-        assertEquals(1, providers.mails.size());
-        var mail = providers.mails.get(0);
-        assertEquals("ada.new@example.test", mail.to());
+        var mail = providers.mails.stream().filter(m -> m.to().equals("ada.new@example.test")).findFirst().orElseThrow();
+        assertEquals(2, providers.mails.size(), "one to the customer, one to the owner");
         for (var text : List.of("Wig plenty", "PLENTY-18", "103,500", "1 Ring Road")) assertTrue(mail.html().contains(text), "email mentions " + text);
     }
 
@@ -206,5 +205,37 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
             for (var part : List.of("GZ", "GZ-", "G", ref.substring(0, ref.length() - 1)))
                 get("/orders/by-reference/" + part + "?phone=" + phone.replace("+", "%2B")).expect(404);
         get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200);
+    }
+
+    @Test @Order(21) @DisplayName("The owner is emailed each paid order, with everything needed to send it")
+    void tellsOwner() {
+        clearRateLimits();
+        providers.mails.clear();
+        var placed = place(order(plenty, 2));
+        assertTrue(providers.mails.isEmpty(), "nothing until it is paid");
+        webhook("charge.success", "success", placed.path("paystackReference").asText(), 2L * PRICE + DELIVERY_FEE, 9101, null).expect(200);
+        var mail = providers.mails.stream().filter(m -> m.to().equals(ADMIN)).findFirst().orElseThrow();
+        assertTrue(mail.subject().contains("203,500"), mail.subject());
+        for (var text : List.of("Ada Obi", "+2348031234567", "ada@example.test", "12 Admiralty Way", "PLENTY-18", "http://shop.test/admin/orders/" + placed.path("orderId").asText()))
+            assertTrue(mail.html().contains(text) && mail.text().contains(text), "email mentions " + text);
+        patch("/admin/settings", Map.of("contactEmail", "hello@geezee.test"), admin).expect(200);
+        var next = place(order(plenty, 1));
+        webhook("charge.success", "success", next.path("paystackReference").asText(), TOTAL, 9102, null).expect(200);
+        assertTrue(providers.mails.stream().anyMatch(m -> m.to().equals("hello@geezee.test")), "contact email, once there is one");
+        assertTrue(providers.mails.get(providers.mails.size() - 1).html().contains("hello@geezee.test"), "footer shows the shop's own email");
+    }
+
+    @Test @Order(22) @DisplayName("Stock held by an abandoned checkout goes back on sale after two hours")
+    void releasesAbandoned() {
+        clearRateLimits();
+        var last = variantOf(post("/admin/products", product("last-one", "published", variant("last-18", PRICE, 1)), admin).expect(201));
+        var abandoned = place(order(last, 1));
+        String id = abandoned.path("orderId").asText();
+        db.update("update orders set updated_at=now()-interval '119 minutes' where id=?", id);
+        post("/checkout", order(last, 1)).expect(409);
+        db.update("update orders set updated_at=now()-interval '121 minutes' where id=?", id);
+        post("/checkout", order(last, 1)).expect(201);
+        assertEquals("cancelled", orderStatus(id));
+        assertEquals(0, stock(last));
     }
 }

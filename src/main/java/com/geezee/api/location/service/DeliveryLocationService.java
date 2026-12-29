@@ -3,6 +3,8 @@ package com.geezee.api.location.service;
 import com.geezee.api.location.domain.DeliveryAddress;
 import com.geezee.api.location.domain.DeliveryAddress.Coordinate;
 import com.geezee.api.location.domain.DeliveryLocation;
+import com.geezee.api.location.domain.DeliveryLocation.Country;
+import com.geezee.api.location.domain.DeliveryLocation.State;
 import com.geezee.api.location.repository.DeliveryLocationRepository;
 import com.geezee.api.web.BadRequestException;
 import java.util.ArrayList;
@@ -19,6 +21,17 @@ public class DeliveryLocationService {
         String city = dto.city().trim(), address = dto.address().trim();
         if (city.isEmpty()) throw new BadRequestException("Select a delivery city or area");
         if (address.isEmpty()) throw new BadRequestException("Enter a street address");
+        var place = place(dto);
+        String id = UUID.randomUUID().toString();
+        locations.insert(new DeliveryLocation(id, place.country().code(), place.country().name(), city, place.state().name(), address,
+                coordinate(dto.latitude(), "latitude"), coordinate(dto.longitude(), "longitude")));
+        return id;
+    }
+
+    /** The state being delivered to, named as it is stored on the order. Its fee is null when it uses the default. */
+    public State state(DeliveryAddress dto) { return place(dto).state(); }
+
+    private Place place(DeliveryAddress dto) {
         // A checkout retry can reuse an existing order without creating a new location.
         String country = required(dto.country(), "country"), state = required(dto.state(), "state");
         if (country.isEmpty() || state.isEmpty())
@@ -26,14 +39,13 @@ public class DeliveryLocationService {
         var countryRow = locations.findCountry(country);
         if (countryRow == null) throw new BadRequestException("Invalid country \"" + country + "\"");
         String code = countryRow.code();
-        String stateName = locations.findState(code, state);
-        if (stateName == null) throw new BadRequestException("Invalid state or region \"" + state + "\" for country " + code);
-        if ("NG".equals(code) && "abuja".equalsIgnoreCase(stateName)) stateName = "FCT";
-        String id = UUID.randomUUID().toString();
-        locations.insert(new DeliveryLocation(id, code, countryRow.name(), city, stateName, address,
-                coordinate(dto.latitude(), "latitude"), coordinate(dto.longitude(), "longitude")));
-        return id;
+        var found = locations.findState(code, state);
+        if (found == null) throw new BadRequestException("Invalid state or region \"" + state + "\" for country " + code);
+        if ("NG".equals(code) && "abuja".equalsIgnoreCase(found.name())) found = new State("FCT", found.deliveryFeeKobo());
+        return new Place(countryRow, found);
     }
+
+    private record Place(Country country, State state) {}
 
     public DeliveryLocation find(String id) { return locations.find(id); }
 

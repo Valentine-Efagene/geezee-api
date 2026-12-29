@@ -22,7 +22,7 @@ public class DashboardService {
     public Snapshot snapshot() {
         var stats = dashboard.stats();
         var low = dashboard.lowStock().stream()
-                .map(p -> new LowStock(p.variantId(), p.sku(), p.label(), p.stock(), p.productName())).toList();
+                .map(p -> new LowStock(p.variantId(), p.productId(), p.sku(), p.label(), p.stock(), p.productName())).toList();
         var recent = dashboard.recentOrders().stream().map(o -> {
             var items = dashboard.items(o.id()).stream().map(i -> i.productName() + " (" + i.variantLabel()
                     + ") ×" + i.quantity()).collect(Collectors.joining(", "));

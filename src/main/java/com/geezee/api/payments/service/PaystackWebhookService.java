@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.payments.repository.PaymentInboxRepository;
 import com.geezee.api.web.ApiStatusException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +15,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,13 +28,18 @@ public class PaystackWebhookService {
 
     private final GeezeeProperties config;
     private final OrdersService orders;
+    private final RefundWebhookService refunds;
+    private final PaymentInboxRepository inbox;
     private final ObjectMapper json;
     private final Clock clock = Clock.systemUTC();
 
     @Autowired
-    public PaystackWebhookService(GeezeeProperties config, OrdersService orders, ObjectMapper json) {
+    public PaystackWebhookService(GeezeeProperties config, OrdersService orders, RefundWebhookService refunds,
+            PaymentInboxRepository inbox, ObjectMapper json) {
         this.config = config;
         this.orders = orders;
+        this.refunds = refunds;
+        this.inbox = inbox;
         this.json = json;
     }
 
@@ -51,12 +58,19 @@ public class PaystackWebhookService {
             return;
         }
         if (event == null || !event.isObject()) return;
+        String kind = event.path("event").asText();
+        if (kind.isBlank()) return;
         var payload = event.path("data");
+        String id = eventId(kind, payload);
+        if (id.isEmpty()) return;
+        String key = kind + ":" + id;
+        if (!inbox.record(key)) return;
+        if (kind.startsWith("refund.")) {
+            refunds.receive(kind, payload);
+            return;
+        }
         String ref = payload.path("reference").asText("");
         if (ref.isEmpty()) return;
-        String kind = event.path("event").asText();
-        String id = payload.path("id").asText("unknown");
-        String key = kind + ":" + id;
         if ("charge.success".equals(kind) && "success".equals(payload.path("status").asText())) {
             long amount;
             try {
@@ -64,8 +78,15 @@ public class PaystackWebhookService {
             } catch (RuntimeException ex) {
                 return;
             }
-            orders.paid(key, ref, amount, id);
-        } else if ("charge.failed".equals(kind)) orders.cancel(key, ref);
+            orders.paid(ref, amount, id);
+        } else if ("charge.failed".equals(kind)) orders.cancel(ref);
+    }
+
+    private static String eventId(String kind, JsonNode payload) {
+        String top = payload.path("id").asText("");
+        if (!top.isEmpty()) return top;
+        if (kind.startsWith("refund.")) return payload.path("transaction").path("id").asText("");
+        return payload.path("reference").asText("");
     }
 
     private static String trim(String value) {
@@ -91,7 +112,7 @@ public class PaystackWebhookService {
                 var rest = segment.substring(3);
                 int colon = rest.indexOf(':');
                 if (colon >= 0 && colon < rest.length() - 1) {
-                    signatures.add(rest.substring(colon + 1).trim().toLowerCase());
+                    signatures.add(rest.substring(colon + 1).trim().toLowerCase(Locale.ROOT));
                 }
             }
         }

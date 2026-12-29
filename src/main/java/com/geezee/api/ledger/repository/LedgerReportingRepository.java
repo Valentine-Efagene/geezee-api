@@ -21,7 +21,7 @@ public class LedgerReportingRepository {
     public RefundStats refundStats(ReportQuery query) {
         var sql = period("""
                 select count(*) refund_count,coalesce(sum(withheld_product_kobo),0) withheld_restocking_kobo
-                from order_refunds where true
+                from order_refunds where status='processed'
                 """, "created_at", query);
         return jdbc.one(sql.sql.toString(), (r, n) -> new RefundStats(r.getLong("refund_count"),
                 r.getLong("withheld_restocking_kobo")), sql.args.toArray());
@@ -66,13 +66,15 @@ public class LedgerReportingRepository {
 
     public List<RefundRow> refunds(ReportQuery query) {
         var sql = period("""
-                select r.id,r.order_id,r.product_refund_kobo,r.shipping_refund_kobo,r.note,r.created_at,o.customer_name
+                select r.id,r.order_id,r.product_refund_kobo,r.shipping_refund_kobo,r.withheld_product_kobo,r.net_refund_kobo,
+                  r.method::text,r.status::text,r.paystack_refund_id,r.note,r.created_at,o.customer_name
                 from order_refunds r join orders o on o.id=r.order_id where true
                 """, "r.created_at", query);
         sql.sql.append(" order by r.created_at desc limit 200");
         return jdbc.rows(sql.sql.toString(), (r, n) -> new RefundRow(r.getString("id"), r.getString("order_id"),
-                r.getInt("product_refund_kobo"), r.getInt("shipping_refund_kobo"), r.getString("note"),
-                JdbcSupport.instant(r, "created_at"), r.getString("customer_name")), sql.args.toArray());
+                r.getInt("product_refund_kobo"), r.getInt("shipping_refund_kobo"), r.getInt("withheld_product_kobo"),
+                r.getInt("net_refund_kobo"), r.getString("method"), r.getString("status"), r.getString("paystack_refund_id"),
+                r.getString("note"), JdbcSupport.instant(r, "created_at"), r.getString("customer_name")), sql.args.toArray());
     }
 
     public List<JournalEntry> orderJournal(String id) {

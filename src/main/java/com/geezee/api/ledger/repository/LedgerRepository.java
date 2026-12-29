@@ -21,7 +21,8 @@ public class LedgerRepository {
     public RefundTotals refundTotals(String id) {
         return jdbc.one("""
                 select coalesce(sum(product_refund_kobo),0)::int product_refunded_kobo,
-                    coalesce(sum(shipping_refund_kobo),0)::int shipping_refunded_kobo from order_refunds where order_id=?
+                    coalesce(sum(shipping_refund_kobo),0)::int shipping_refunded_kobo from order_refunds
+                where order_id=? and status='processed'
                 """, (r, n) -> new RefundTotals(r.getInt("product_refunded_kobo"),
                 r.getInt("shipping_refunded_kobo")), id);
     }
@@ -29,10 +30,17 @@ public class LedgerRepository {
     public void insertRefund(Refund refund) {
         jdbc.update("""
                 insert into order_refunds(id,order_id,product_refund_kobo,shipping_refund_kobo,withheld_product_kobo,
-                  deduction_kind,deduction_value,journal_entry_id,recorded_by_user_id,note)
-                values (?,?,?,?,?,cast(? as refund_deduction_kind),?,?,?,?)
+                  deduction_kind,deduction_value,journal_entry_id,recorded_by_user_id,note,method,status,net_refund_kobo,
+                  paystack_refund_id,paystack_error)
+                values (?,?,?,?,?,cast(? as refund_deduction_kind),?,?,?,?,cast(? as refund_method),cast(? as refund_status),
+                  ?,?,?)
                 """, refund.id(), refund.orderId(), refund.product(), refund.shipping(), refund.withheld(),
-                refund.kind(), refund.value(), refund.journalId(), refund.actor(), refund.note());
+                refund.kind(), refund.value(), refund.journalId(), refund.actor(), refund.note(), refund.method(),
+                refund.status(), refund.netRefundKobo(), refund.paystackRefundId(), refund.paystackError());
+    }
+
+    public void linkRefundJournal(String refundId, String journalEntryId) {
+        jdbc.update("update order_refunds set journal_entry_id=? where id=?", journalEntryId, refundId);
     }
 
     public boolean journalExists(String reference) {

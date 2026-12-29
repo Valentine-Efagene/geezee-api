@@ -33,7 +33,8 @@ public class LedgerReportingService {
 
     public List<RefundReport> refunds(ReportQuery query) {
         return ledger.refunds(query).stream().map(r -> new RefundReport(r.id(), r.orderId(), r.productRefundKobo(),
-                r.shippingRefundKobo(), r.note(), ApiTime.iso(r.createdAt()), r.customerName(), OrdersService.orderNumber(r.orderId()))).toList();
+                r.shippingRefundKobo(), r.withheldProductKobo(), r.netRefundKobo(), r.method(), r.status(), r.paystackRefundId(),
+                r.note(), ApiTime.iso(r.createdAt()), r.customerName(), OrdersService.orderNumber(r.orderId()))).toList();
     }
 
     private List<Journal> attachLines(List<JournalEntry> entries, boolean lineId) {

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.payments.domain.PaystackTypes.*;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.web.ApiStatusException;
 import java.time.Duration;
@@ -69,6 +71,38 @@ public class PaystackClient {
         } catch (RestClientException ex) { return null; }
     }
 
+    public RefundResponse refund(String transactionReference, int amountKobo, String customerNote, String merchantNote) {
+        ensureConfigured();
+        try {
+            var rsp = http.post().uri("/refund").body(new RefundRequest(transactionReference, amountKobo, "NGN", customerNote, merchantNote))
+                    .retrieve().body(JsonNode.class);
+            if (rsp == null) throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund failed");
+            var data = rsp.path("data");
+            String message = rsp.path("message").asText(rsp.path("data").path("message").asText("Paystack refund failed"));
+            if (!rsp.path("status").asBoolean()) throw new PaystackRefundException(message);
+            return new RefundResponse(data.path("id").asText(""), data.path("status").asText(""), message);
+        } catch (PaystackRefundException ex) {
+            throw ex;
+        } catch (RestClientResponseException ex) {
+            throw new PaystackRefundException(extractMessage(ex));
+        } catch (RestClientException ex) {
+            throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund failed");
+        }
+    }
+
+    public static final class PaystackRefundException extends RuntimeException {
+        public PaystackRefundException(String message) { super(message); }
+    }
+
+    private static String extractMessage(RestClientResponseException ex) {
+        try {
+            var node = new ObjectMapper().readTree(ex.getResponseBodyAsString());
+            var message = node.path("message").asText("");
+            if (!message.isBlank()) return message;
+        } catch (IOException ignored) { /* body was not JSON */ }
+        return "Paystack refund failed";
+    }
+
     public List<Settlement> settlements(int requestedPageSize, int maxPages) {
         ensureConfigured();
         var result = new ArrayList<Settlement>();
@@ -97,6 +131,9 @@ public class PaystackClient {
 
     private record InitializeRequest(String email, int amount, String reference, String currency,
             @JsonProperty("callback_url") String callbackUrl, Metadata metadata) {}
+
+    private record RefundRequest(String transaction, int amount, String currency, @JsonProperty("customer_note") String customerNote,
+            @JsonProperty("merchant_note") String merchantNote) {}
 
     private void ensureConfigured() {
         if (config.paystack().secret().isBlank()) {

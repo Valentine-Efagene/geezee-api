@@ -11,7 +11,8 @@ public final class LedgerRows {
 
     public record RefundTotals(int product, int shipping) {}
 
-    public record Refund(String id, String orderId, int product, int shipping, int withheld, String kind, Long value, String journalId, String actor, String note) {}
+    public record Refund(String id, String orderId, int product, int shipping, int withheld, String kind, Long value, String journalId,
+            String actor, String note, String method, String status, int netRefundKobo, String paystackRefundId, String paystackError) {}
 
     public record JournalLine(String account, int debit, int credit) {}
 
@@ -31,7 +32,8 @@ public final class LedgerRows {
 
     public record JournalLineView(String id, int debitKobo, int creditKobo, String accountCode, String accountName) {}
 
-    public record RefundRow(String id, String orderId, int productRefundKobo, int shippingRefundKobo, String note, Instant createdAt, String customerName) {}
+    public record RefundRow(String id, String orderId, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo,
+            int netRefundKobo, String method, String status, String paystackRefundId, String note, Instant createdAt, String customerName) {}
 
     public record ReportQuery(Instant from, Instant to, int limit, String kind, String account) {}
 }

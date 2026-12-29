@@ -24,6 +24,9 @@ public final class FakeProviders {
     public final Map<String, JsonNode> initialized = new ConcurrentHashMap<>();
     public final Map<String, Transaction> transactions = new ConcurrentHashMap<>();
     public final List<Map<String, Object>> settlements = new CopyOnWriteArrayList<>();
+    public final List<Map<String, Object>> refundsIssued = new CopyOnWriteArrayList<>();
+    public volatile boolean refundReject;
+    public volatile String refundRejectMessage = "Paystack refused the refund";
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public volatile boolean mailDown;
 
@@ -39,6 +42,7 @@ public final class FakeProviders {
         server.createContext("/transaction/verify/", this::verify);
         server.createContext("/settlement", x -> reply(x, 200, Map.of("status", true, "data", settlements,
                 "meta", Map.of("pageCount", 1))));
+        server.createContext("/refund", this::refund);
         server.createContext("/v2/email/outbound-emails", this::email);
         server.start();
     }
@@ -46,7 +50,8 @@ public final class FakeProviders {
     public String url() { return "http://127.0.0.1:" + server.getAddress().getPort(); }
 
     public void reset() {
-        initialized.clear(); transactions.clear(); settlements.clear(); mails.clear(); mailDown = false;
+        initialized.clear(); transactions.clear(); settlements.clear(); refundsIssued.clear(); mails.clear();
+        mailDown = false; refundReject = false;
     }
 
     /** Paystack refuses a reference it has seen before, whatever became of the first attempt. */
@@ -58,6 +63,22 @@ public final class FakeProviders {
             return;
         }
         reply(x, 200, Map.of("status", true, "data", Map.of("authorization_url", url() + "/pay/" + reference, "reference", reference)));
+    }
+
+    private void refund(HttpExchange x) throws IOException {
+        var body = json.readTree(x.getRequestBody());
+        if (refundReject) {
+            reply(x, 400, Map.of("status", false, "message", refundRejectMessage));
+            return;
+        }
+        long id = refundsIssued.size() + 900L;
+        var row = new java.util.LinkedHashMap<String, Object>();
+        row.put("transaction", body.path("transaction").asText());
+        row.put("amount", body.path("amount").asLong());
+        row.put("currency", body.path("currency").asText("NGN"));
+        refundsIssued.add(row);
+        reply(x, 200, Map.of("status", true, "message", "Refund initiated", "data",
+                Map.of("id", id, "status", "pending", "amount", body.path("amount").asLong())));
     }
 
     private void verify(HttpExchange x) throws IOException {

@@ -1,10 +1,10 @@
 package com.geezee.api.admin.finance.service;
 
-import com.geezee.api.admin.finance.domain.RefundCommand;
 import com.geezee.api.admin.finance.web.SettlementSyncResponse;
 import com.geezee.api.ledger.service.LedgerService;
-import com.geezee.api.ledger.web.LedgerResponses.RefundResult;
+import com.geezee.api.ledger.web.LedgerResponses.AdminRefundResult;
 import com.geezee.api.payments.service.PaystackClient;
+import com.geezee.api.payments.service.RefundService;
 import com.geezee.api.web.BadRequestException;
 import org.springframework.stereotype.Service;
 
@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 public class AdminFinanceService {
     private final LedgerService ledger;
     private final PaystackClient paystack;
-    public AdminFinanceService(LedgerService ledger, PaystackClient paystack) { this.ledger = ledger; this.paystack = paystack; }
+    private final RefundService refunds;
+    public AdminFinanceService(LedgerService ledger, PaystackClient paystack, RefundService refunds) {
+        this.ledger = ledger; this.paystack = paystack; this.refunds = refunds;
+    }
 
     public SettlementSyncResponse sync() {
         var rows = paystack.settlements(50, 40);
@@ -28,21 +31,8 @@ public class AdminFinanceService {
         return new SettlementSyncResponse(rows.size(), posted, duplicate, skipped);
     }
 
-    public RefundResult refund(RefundCommand body, String actor) {
-        var product = body.product();
-        var shipping = body.shipping();
-        var fixed = body.fixed();
-        var percent = body.percent();
-        if (product != null && (percent != null || fixed != null))
-            throw new BadRequestException("Use productRefundKobo or a deduction helper, not both");
-        if (percent != null && fixed != null) throw new BadRequestException("Use only one product deduction mode");
-        if (product == null && percent == null && fixed == null && (shipping == null || shipping == 0))
-            throw new BadRequestException("Specify product refund, deduction, or shipping refund");
-        // Not a conditional expression: Java would unbox both sides and fail on the null one.
-        Number value = fixed;
-        if (percent != null) value = percent;
-        return ledger.refund(body.orderId(), actor, product, shipping == null ? 0 : shipping,
-                percent != null ? "percent" : fixed != null ? "fixed" : "none", value, body.note());
+    public AdminRefundResult refund(com.geezee.api.admin.finance.domain.RefundCommand body, String actor) {
+        return refunds.create(body, actor);
     }
 
     private static int amount(String s) {

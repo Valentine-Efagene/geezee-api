@@ -19,5 +19,6 @@ public final class AdminOrderResponses {
 
     public record Line(String productName, String variantLabel, int quantity, int unitPriceKobo, long lineTotalKobo) {}
 
-    public record Refund(String id, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo, String note, String createdAt) {}
+    public record Refund(String id, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo, int netRefundKobo,
+            String method, String status, String paystackRefundId, String note, String createdAt) {}
 }

@@ -22,7 +22,7 @@ public class AdminOrdersRepository {
                   o.subtotal_kobo-coalesce(r.product,0) product_remaining_kobo,
                   o.delivery_fee_kobo-coalesce(r.shipping,0) shipping_remaining_kobo
                 from orders o left join lateral(select sum(product_refund_kobo) product,sum(shipping_refund_kobo) shipping
-                    from order_refunds where order_id=o.id) r on true
+                    from order_refunds where order_id=o.id and status='processed') r on true
                 where o.status='paid' order by o.paid_at desc,o.updated_at desc limit 200
                 """, (r, n) -> new PaidOrder(r.getString("id"), r.getString("customer_name"),
                 r.getString("customer_email"), r.getString("customer_phone"), r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"),
@@ -33,10 +33,12 @@ public class AdminOrdersRepository {
 
     public List<OrderRefund> refunds(String id) {
         return jdbc.rows("""
-                select id,product_refund_kobo,shipping_refund_kobo,withheld_product_kobo,note,created_at
+                select id,product_refund_kobo,shipping_refund_kobo,withheld_product_kobo,net_refund_kobo,method::text,status::text,
+                  paystack_refund_id,note,created_at
                 from order_refunds where order_id=? order by created_at desc
                 """, (r, n) -> new OrderRefund(r.getString("id"), r.getInt("product_refund_kobo"),
-                r.getInt("shipping_refund_kobo"), r.getInt("withheld_product_kobo"), r.getString("note"),
+                r.getInt("shipping_refund_kobo"), r.getInt("withheld_product_kobo"), r.getInt("net_refund_kobo"),
+                r.getString("method"), r.getString("status"), r.getString("paystack_refund_id"), r.getString("note"),
                 JdbcSupport.instant(r, "created_at")), id);
     }
 }

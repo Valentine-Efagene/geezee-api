@@ -1,5 +1,6 @@
 package com.geezee.api.ledger.web;
 
+import com.geezee.api.payments.domain.RefundSplit;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
@@ -13,6 +14,17 @@ public final class LedgerResponses {
 
     public record RefundResult(String refundId) {}
 
+    public record PostedRefund(String refundId, RefundSplit split, String journalEntryId) {}
+
+    public record AdminRefundResult(String refundId, String method, String status, int productRefundKobo, int shippingRefundKobo,
+            int withheldProductKobo, int netRefundKobo, String paystackRefundId) {
+        public static AdminRefundResult from(PostedRefund posted, String method, String status) {
+            var split = posted.split();
+            return new AdminRefundResult(posted.refundId(), method, status, split.productRefundKobo(), split.shippingRefundKobo(),
+                    split.withheldProductKobo(), split.netRefundKobo(), null);
+        }
+    }
+
     public record AccountBalance(String code, String name, String type, BigDecimal balanceKobo) {}
 
     public record Summary(long grossProductRevenueKobo, long grossShippingRevenueKobo, long productRefundsKobo, long shippingRefundsKobo,
@@ -25,6 +37,7 @@ public final class LedgerResponses {
     public record JournalLine(@JsonInclude(JsonInclude.Include.NON_NULL) String id,
             int debitKobo, int creditKobo, String accountCode, String accountName) {}
 
-    public record RefundReport(String id, String orderId, int productRefundKobo, int shippingRefundKobo, String note, String createdAt,
+    public record RefundReport(String id, String orderId, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo,
+            int netRefundKobo, String method, String status, String paystackRefundId, String note, String createdAt,
             String customerName, String orderNumber) {}
 }

@@ -31,7 +31,7 @@ class AdminFinanceController {
 
     @PostMapping("/refunds")
     @ResponseStatus(HttpStatus.CREATED)
-    RefundResult refund(@Valid @RequestBody RefundRequest body, @AuthenticationPrincipal SessionUser user) {
+    AdminRefundResult refund(@Valid @RequestBody RefundRequest body, @AuthenticationPrincipal SessionUser user) {
         return finance.refund(body.command(), user.id());
     }
 }

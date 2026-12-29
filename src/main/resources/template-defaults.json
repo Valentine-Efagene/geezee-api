@@ -105,6 +105,22 @@
       }
     },
     {
+      "code": "refund_processed",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Refund processed",
+      "description": "Sent to the customer when a Paystack refund completes.",
+      "subject": "Refund for order {{orderNumber}}",
+      "textBody": "{{greeting}}\n\nWe have processed a refund of {{refundFormatted}} for order {{orderNumber}} on {{processedAt}}.",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\">We have processed a refund of <strong>{{refundFormatted}}</strong> for order <strong>{{orderNumber}}</strong> on {{processedAt}}.</p>\n<p style=\"margin:0;color:#78716c;font-size:14px;\">It may take a few business days to appear on your statement, depending on your bank.</p>",
+      "sampleVariables": {
+        "greeting": "Hi Ada,",
+        "orderNumber": "GZ-1042",
+        "refundFormatted": "₦90,000",
+        "processedAt": "2026-01-02"
+      }
+    },
+    {
       "code": "new_order",
       "kind": "message",
       "layoutCode": "layout_standard",

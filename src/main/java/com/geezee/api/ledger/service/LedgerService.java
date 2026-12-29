@@ -3,7 +3,9 @@ package com.geezee.api.ledger.service;
 import com.geezee.api.ledger.domain.LedgerRows.*;
 import com.geezee.api.ledger.repository.LedgerRepository;
 import com.geezee.api.ledger.web.LedgerResponses.RefundContext;
-import com.geezee.api.ledger.web.LedgerResponses.RefundResult;
+import com.geezee.api.ledger.web.LedgerResponses.PostedRefund;
+import com.geezee.api.payments.domain.RefundRecord;
+import com.geezee.api.payments.domain.RefundSplit;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.web.BadRequestException;
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ public class LedgerService {
 
     public RefundContext context(String id) { return context(id, false); }
 
-    private RefundContext context(String id, boolean lock) {
+    public RefundContext context(String id, boolean lock) {
         var order = ledger.paidAmounts(id, lock);
         if (order == null) throw new BadRequestException("Order not found or not paid");
         var totals = ledger.refundTotals(id);
@@ -50,32 +52,39 @@ public class LedgerService {
     }
 
     @Transactional
-    public RefundResult refund(String id, String actor, Integer explicit, int shipping, String kind, Number value, String note) {
-        var context = context(id,true);
-        int remaining = context.productRemainingKobo();
-        int withheld = 0, product;
-        if (explicit != null) {
-            if (explicit < 0 || explicit > remaining) throw new BadRequestException("Invalid product refund amount");
-            product = explicit; kind = "none"; value = null;
-        } else if ("none".equals(kind)) {
-            product = 0; // Shipping only.
-        } else {
-            if ("percent".equals(kind)) withheld = (int) Math.floor((double) remaining * value.doubleValue() / 100);
-            if ("fixed".equals(kind)) withheld = Math.min(remaining,value.intValue());
-            product = remaining - withheld;
-        }
-        if (shipping > context.shippingRemainingKobo()) throw new BadRequestException("Shipping refund exceeds remaining shipping");
-        if ((long) product + shipping <= 0) throw new BadRequestException("Refund must be greater than zero");
-        String refund = UUID.randomUUID().toString();
+    public PostedRefund postRefund(RefundSplit split, String orderId, String actor, String note, String deductionKind,
+            Number deductionValue) {
+        String refundId = UUID.randomUUID().toString();
+        String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo());
+        ledger.insertRefund(new Refund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(),
+                split.withheldProductKobo(), deductionKind,
+                deductionValue == null ? split.deductionValue() : Math.round(deductionValue.doubleValue()), entry, actor,
+                note == null || note.isBlank() ? null : note.trim(), "manual_transfer", "processed", split.netRefundKobo(), null, null));
+        return new PostedRefund(refundId, split, entry);
+    }
+
+    @Transactional
+    public String postStoredRefund(RefundRecord record) {
+        if (record.journalEntryId() != null) return record.journalEntryId();
+        String entry = postLedgerRefund(record.id(), record.orderId(), record.productRefundKobo(), record.shippingRefundKobo());
+        ledger.linkRefundJournal(record.id(), entry);
+        return entry;
+    }
+
+    @Transactional
+    public void insertExternalPaystackRefund(String refundId, String orderId, RefundSplit split, String paystackRefundId) {
+        String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo());
+        ledger.insertRefund(new Refund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(), split.withheldProductKobo(),
+                "none", null, entry, null, null, "paystack", "processed", split.netRefundKobo(), paystackRefundId, null));
+    }
+
+    private String postLedgerRefund(String refundId, String orderId, int product, int shipping) {
         var lines = new ArrayList<JournalLine>();
-        if (product > 0) lines.add(new JournalLine("4900",product,0));
-        if (shipping > 0) lines.add(new JournalLine("4910",shipping,0));
-        lines.add(new JournalLine("1200",0,Math.addExact(product,shipping)));
-        String entry = post("order-refund:" + refund,"order_refund","Order refund " + shortId(id),
-                new RefundMetadata(id, refund),lines);
-        ledger.insertRefund(new Refund(refund, id, product, shipping, withheld, kind,
-                value == null ? null : Math.round(value.doubleValue()), entry, actor, note == null || note.isBlank() ? null : note.trim()));
-        return new RefundResult(refund);
+        if (product > 0) lines.add(new JournalLine("4900", product, 0));
+        if (shipping > 0) lines.add(new JournalLine("4910", shipping, 0));
+        lines.add(new JournalLine("1200", 0, Math.addExact(product, shipping)));
+        return post("order-refund:" + refundId, "order_refund", "Order refund " + shortId(orderId),
+                new RefundMetadata(orderId, refundId), lines);
     }
 
 

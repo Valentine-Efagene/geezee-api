@@ -17,7 +17,6 @@ import com.geezee.api.orders.domain.CheckoutCommand;
 import com.geezee.api.orders.domain.OrderRows.*;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.*;
-import com.geezee.api.payments.repository.PaymentInboxRepository;
 import com.geezee.api.payments.service.PaystackClient;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.users.domain.User;
@@ -50,7 +49,6 @@ public class OrdersService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_REFERENCE_ATTEMPTS = 4;
     private final OrderRepository orders;
-    private final PaymentInboxRepository inbox;
     private final DeliveryLocationService locations;
     private final ShopSettingsService settings;
     private final PaystackClient paystack;
@@ -62,11 +60,11 @@ public class OrdersService {
     private final UsersService users;
     private final CustomerAddressService addresses;
 
-    public OrdersService(OrderRepository orders, PaymentInboxRepository inbox, DeliveryLocationService locations,
+    public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
                          TransactionTemplate tx, UsersService users, CustomerAddressService addresses) {
-        this.orders = orders; this.inbox = inbox; this.locations = locations; this.settings = settings;
+        this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
@@ -340,12 +338,12 @@ public class OrdersService {
         if ("paid".equals(order.status())) return order;
         var verified = paystack.verify(reference);
         if (verified != null && "success".equals(verified.status()) && verified.amount() != null && verified.transaction() != null) {
-            paid("verify:" + verified.transaction(), reference, verified.amount(), verified.transaction());
+            paid(reference, verified.amount(), verified.transaction());
         }
         return orders.find(order.id());
     }
 
-    public void paid(String event, String reference, long amount, String transaction) {
+    public void paid(String reference, long amount, String transaction) {
         String committedOrder = tx.execute(status -> {
             var order = orders.resolve(reference, true);
             if (order == null) {
@@ -353,9 +351,9 @@ public class OrdersService {
                 return null;
             }
             if ("paid".equals(order.status())) {
-                if (transaction.equals(order.paystackTransactionId())) inbox.record(event);
-                else LOG.error("Order {} was paid twice: {} and {}. Refund one in Paystack.",
-                        order.id(), order.paystackTransactionId(), transaction);
+                if (!transaction.equals(order.paystackTransactionId()))
+                    LOG.error("Order {} was paid twice: {} and {}. Refund one in Paystack.",
+                            order.id(), order.paystackTransactionId(), transaction);
                 return null;
             }
             if (order.totalKobo() != amount) {
@@ -363,7 +361,6 @@ public class OrdersService {
                         transaction, amount, order.id(), order.totalKobo());
                 return null;
             }
-            if (!inbox.record(event)) return null;
             // A declined card cancels the order and frees its stock, but the shopper can still pay on the same page.
             if ("cancelled".equals(order.status()))
                 for (var item : orders.quantitiesToRestock(order.id()))
@@ -383,13 +380,12 @@ public class OrdersService {
     }
 
     @Transactional
-    public void cancel(String event, String reference) {
+    public void cancel(String reference) {
         var order = orders.resolve(reference, true);
         if (order == null) return;
-        if ("cancelled".equals(order.status())) { inbox.record(event); return; }
+        if ("cancelled".equals(order.status())) return;
         // A decline on a link the shopper has since replaced must not cancel the attempt in progress.
         if (!"placed".equals(order.status()) || !reference.equals(reference(order)) && !reference.equals(order.id())) return;
-        if (!inbox.record(event)) return;
         orders.cancel(order.id());
         for (var item : orders.quantitiesToRestock(order.id())) orders.restock(item);
     }

@@ -38,7 +38,7 @@ public class AdminOrdersService {
                     o.deliveryFeeKobo(), o.totalKobo(), ApiTime.iso(o.paidAt()), ApiTime.iso(o.createdAt()),
                     o.productRefundedKobo(), o.shippingRefundedKobo(), o.productRemainingKobo(), o.shippingRemainingKobo(),
                     OrdersService.orderNumber(o.id()), summary, o.productRemainingKobo() + o.shippingRemainingKobo(),
-                    o.productRefundedKobo() > 0 || o.shippingRefundedKobo() > 0 ? "partial_refund" : "paid");
+                    refundPaymentStatus(o.productRemainingKobo(), o.shippingRemainingKobo(), o.productRefundedKobo(), o.shippingRefundedKobo()));
         }).toList();
     }
 
@@ -50,7 +50,8 @@ public class AdminOrdersService {
         var items = orders.items(id).stream().map(i -> new Line(i.productName(), i.variantLabel(), i.quantity(),
                 i.unitPriceKobo(), (long) i.quantity() * i.unitPriceKobo())).toList();
         var refunds = admin.refunds(id).stream().map(r -> new Refund(r.id(), r.productRefundKobo(), r.shippingRefundKobo(),
-                r.withheldProductKobo(), r.note(), ApiTime.iso(r.createdAt()))).toList();
+                r.withheldProductKobo(), r.netRefundKobo(), r.method(), r.status(), r.paystackRefundId(), r.note(),
+                ApiTime.iso(r.createdAt()))).toList();
         Caps caps = null;
         if (paid) {
             var context = ledger.context(id);
@@ -61,5 +62,11 @@ public class AdminOrdersService {
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
                 delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id));
+    }
+
+    private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {
+        if (productRemaining == 0 && shippingRemaining == 0) return "refunded";
+        if (productRefunded > 0 || shippingRefunded > 0) return "partial_refund";
+        return "paid";
     }
 }

@@ -13,7 +13,9 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
     private static final int PRICE = 10_000_000, TOTAL = PRICE + DELIVERY_FEE;
     private String admin, orderId, unpaid;
 
-    private Response refund(Object... fields) { return post("/admin/finance/refunds", with(map("orderId", orderId), fields), admin); }
+    private Response refund(Object... fields) {
+        return post("/admin/finance/refunds", with(with(map("orderId", orderId), "method", "MANUAL_TRANSFER"), fields), admin);
+    }
     private com.fasterxml.jackson.databind.JsonNode order() { return get("/admin/orders/" + orderId, admin).expect(200).body(); }
 
     @Test @Order(1) @DisplayName("A paid order shows in finance with nothing refunded")
@@ -37,7 +39,7 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
         refund("productRefundKobo", PRICE + 1).expect(400);
         refund("shippingRefundKobo", DELIVERY_FEE + 1).expect(400);
         refund("productRefundKobo", -5).expect(400);
-        post("/admin/finance/refunds", map("orderId", unpaid, "productRefundKobo", 100), admin).expect(400);
+        post("/admin/finance/refunds", map("orderId", unpaid, "productRefundKobo", 100, "method", "MANUAL_TRANSFER"), admin).expect(400);
     }
 
     @Test @Order(3) @DisplayName("A 10% restocking fee refunds the other 90%")
@@ -104,5 +106,54 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
         var d = get("/admin/dashboard", admin).expect(200).body();
         assertEquals(1, d.path("awaitingPayment").path("count").asInt());
         assertEquals(2, d.path("recentOrders").size());
+    }
+
+    @Test @Order(11) @DisplayName("Paystack refunds book the ledger when processed")
+    void paystackRefund() {
+        admin = adminToken();
+        var variant = post("/admin/products", product("paystack-wig", "published", variant("pw-18", PRICE, 5)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+        var placed = post("/checkout", order(variant, 1)).expect(201).body();
+        var paidOrderId = placed.path("orderId").asText();
+        var reference = placed.path("paystackReference").asText();
+        webhook("charge.success", "success", reference, TOTAL, 801, null).expect(200);
+        var created = post("/admin/finance/refunds", map("orderId", paidOrderId, "shippingRefundKobo", DELIVERY_FEE, "method", "PAYSTACK"), admin)
+                .expect(201).body();
+        assertEquals(0, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
+        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(created.path("paystackRefundId").asText()),
+                "status", "processed", "amount", DELIVERY_FEE, "transaction", map("reference", reference)))).expect(200);
+        assertEquals(1, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
+        assertEquals(DELIVERY_FEE, providers.refundsIssued.get(0).get("amount"));
+    }
+
+    @Test @Order(12) @DisplayName("A 10% Paystack restocking refund sends 90% of product to Paystack")
+    void paystackRestocking() {
+        admin = adminToken();
+        var variant = post("/admin/products", product("restock-wig", "published", variant("rs-18", PRICE, 5)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+        var placed = post("/checkout", order(variant, 1)).expect(201).body();
+        var paidOrderId = placed.path("orderId").asText();
+        webhook("charge.success", "success", placed.path("paystackReference").asText(), TOTAL, 802, null).expect(200);
+        post("/admin/finance/refunds", map("orderId", paidOrderId, "productDeductionPercent", 10, "shippingRefundKobo", 0,
+                "method", "PAYSTACK"), admin).expect(201);
+        assertEquals(9_000_000, (long) providers.refundsIssued.get(providers.refundsIssued.size() - 1).get("amount"));
+    }
+
+    @Test @Order(13) @DisplayName("Repeated Paystack webhook events are ignored")
+    void duplicateRefundWebhook() {
+        admin = adminToken();
+        var variant = post("/admin/products", product("dup-wig", "published", variant("dw-18", PRICE, 5)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+        var placed = post("/checkout", order(variant, 1)).expect(201).body();
+        var reference = placed.path("paystackReference").asText();
+        webhook("charge.success", "success", reference, TOTAL, 803, null).expect(200);
+        var created = post("/admin/finance/refunds", map("orderId", placed.path("orderId").asText(), "productRefundKobo", 1_000_000,
+                "method", "PAYSTACK"), admin).expect(201).body();
+        var payload = map("event", "refund.processed", "data", map("id", Long.parseLong(created.path("paystackRefundId").asText()),
+                "status", "processed", "amount", 1_000_000, "transaction", map("reference", reference)));
+        int journalsBefore = get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size();
+        signedWebhook(payload).expect(200);
+        signedWebhook(payload).expect(200);
+        assertEquals(journalsBefore + 1, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
     }
 }

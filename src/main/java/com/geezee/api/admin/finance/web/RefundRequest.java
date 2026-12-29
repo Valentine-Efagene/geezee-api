@@ -9,7 +9,8 @@ import static com.geezee.api.web.RequestFields.required;
 
 public record RefundRequest(@Text @NotNull @Pattern(regexp = "(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}") String orderId,
         PatchField<Integer> productRefundKobo, PatchField<Integer> shippingRefundKobo,
-        PatchField<Integer> productDeductionKobo, PatchField<Double> productDeductionPercent, PatchField<String> note) {
+        PatchField<Integer> productDeductionKobo, PatchField<Double> productDeductionPercent, PatchField<String> note,
+        PatchField<String> method) {
 
     public RefundCommand command() {
         var product = optionalAmount(productRefundKobo, "productRefundKobo");
@@ -19,7 +20,8 @@ public record RefundRequest(@Text @NotNull @Pattern(regexp = "(?i)[a-f0-9]{8}(?:
         if (productDeductionPercent != null && (percent == null || percent < 0 || percent > 100))
             throw new BadRequestException("Invalid productDeductionPercent");
         String text = note == null ? null : required(note.value(), "note", 0, 2000);
-        return new RefundCommand(orderId, product, shipping, fixed, percent, text);
+        String refundMethod = method == null ? null : method.value();
+        return new RefundCommand(orderId, product, shipping, fixed, percent, text, refundMethod);
     }
 
     private static Integer optionalAmount(PatchField<Integer> field, String name) {

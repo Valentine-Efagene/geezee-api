@@ -6,4 +6,6 @@ public final class PaystackTypes {
     public record Verification(String status, Long amount, String transaction) {}
 
     public record Settlement(String id, String processed, String fees, String effective) {}
+
+    public record RefundResponse(String id, String status, String message) {}
 }

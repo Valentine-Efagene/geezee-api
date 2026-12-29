@@ -114,7 +114,7 @@ export class GeezeeStack extends cdk.Stack {
     const mediaUploadOrigins =
       mediaCorsOrigins ??
       (stage === 'prod'
-        ? ['https://geezee.example']
+        ? ['https://geezeehairs.com', 'https://www.geezeehairs.com']
         : [
             'http://localhost:3000',
             'https://dev.d25g2ul96gjuuh.amplifyapp.com',

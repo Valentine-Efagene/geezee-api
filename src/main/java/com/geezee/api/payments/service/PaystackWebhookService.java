@@ -16,6 +16,7 @@ import java.util.HexFormat;
 import java.util.List;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -26,17 +27,13 @@ public class PaystackWebhookService {
     private final GeezeeProperties config;
     private final OrdersService orders;
     private final ObjectMapper json;
-    private final Clock clock;
+    private final Clock clock = Clock.systemUTC();
 
+    @Autowired
     public PaystackWebhookService(GeezeeProperties config, OrdersService orders, ObjectMapper json) {
-        this(config, orders, json, Clock.systemUTC());
-    }
-
-    PaystackWebhookService(GeezeeProperties config, OrdersService orders, ObjectMapper json, Clock clock) {
         this.config = config;
         this.orders = orders;
         this.json = json;
-        this.clock = clock;
     }
 
     public void receive(byte[] raw, String paystackSignature) {

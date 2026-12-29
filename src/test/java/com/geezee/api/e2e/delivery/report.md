@@ -9,8 +9,8 @@ _Written by [`DeliveryE2eTest.java`](./DeliveryE2eTest.java) on every run. Do no
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (10 of 10 steps) |
-| **Date** | 2026-12-25 |
-| **Duration** | 942 ms |
+| **Date** | 2026-12-29 |
+| **Duration** | 661 ms |
 | **Command** | `npm run test:e2e -- DeliveryE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -42,13 +42,13 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A paid order waits to be delivered, an unpaid one does not | ✅ | 244 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /orders/track → 200` |
-| 2 | Only the owner can update a delivery, and only for a paid order | ✅ | 125 ms | `POST /auth/sign-up → 201`<br/>`PUT /admin/orders/{id}/delivery → 401`<br/>`PUT /admin/orders/{id}/delivery → 403`<br/>`GET /admin/deliveries → 403`<br/>`PUT /admin/orders/{id}/delivery → 409`<br/>`PUT /admin/orders/nope/delivery → 404`<br/>`PUT /admin/orders/{id}/delivery → 400` |
-| 3 | An order cannot go out without someone to deliver it | ✅ | 32 ms | `PUT /admin/orders/{id}/delivery → 400`<br/>`POST /orders/track → 200` |
-| 4 | Each new status is emailed to the customer, with the rider once it is on its way | ✅ | 103 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
-| 5 | Changing only the rider's details does not email or add to the history | ✅ | 23 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
-| 6 | Tracking needs the order number and the phone used at checkout | ✅ | 42 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404` |
-| 7 | The update is kept when the email cannot be sent | ✅ | 74 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/dashboard → 200` |
-| 8 | A delivered order leaves the waiting list and hides the rider's phone | ✅ | 70 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`GET /admin/deliveries → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/orders/{id} → 200` |
-| 9 | A mistake can be put right, and a full refund stops the delivery | ✅ | 80 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /admin/finance/refunds → 201` |
-| 10 | Guessing order numbers is cut off | ✅ | 62 ms | `POST /orders/track → 404`<br/>`POST /orders/track → 429` |
+| 1 | A paid order waits to be delivered, an unpaid one does not | ✅ | 154 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /orders/track → 200` |
+| 2 | Only the owner can update a delivery, and only for a paid order | ✅ | 103 ms | `POST /auth/sign-up → 201`<br/>`PUT /admin/orders/{id}/delivery → 401`<br/>`PUT /admin/orders/{id}/delivery → 403`<br/>`GET /admin/deliveries → 403`<br/>`PUT /admin/orders/{id}/delivery → 409`<br/>`PUT /admin/orders/nope/delivery → 404`<br/>`PUT /admin/orders/{id}/delivery → 400` |
+| 3 | An order cannot go out without someone to deliver it | ✅ | 25 ms | `PUT /admin/orders/{id}/delivery → 400`<br/>`POST /orders/track → 200` |
+| 4 | Each new status is emailed to the customer, with the rider once it is on its way | ✅ | 72 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 5 | Changing only the rider's details does not email or add to the history | ✅ | 11 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 6 | Tracking needs the order number and the phone used at checkout | ✅ | 16 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404` |
+| 7 | The update is kept when the email cannot be sent | ✅ | 30 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/dashboard → 200` |
+| 8 | A delivered order leaves the waiting list and hides the rider's phone | ✅ | 77 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`GET /admin/deliveries → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/orders/{id} → 200` |
+| 9 | A mistake can be put right, and a full refund stops the delivery | ✅ | 71 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 10 | Guessing order numbers is cut off | ✅ | 52 ms | `POST /orders/track → 404`<br/>`POST /orders/track → 429` |

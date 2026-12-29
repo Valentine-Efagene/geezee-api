@@ -30,7 +30,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     SignUpResponse signUp(@Valid @RequestBody SignUp body) {
         var name = (optionalName(body.givenName(), "givenName") + " " + optionalName(body.familyName(), "familyName")).trim();
-        return auth.signUp(body.email().toLowerCase(Locale.ROOT), name, body.password());
+        return auth.signUp(body.email().toLowerCase(Locale.ROOT), name, body.phone(), body.password());
     }
 
     @PostMapping("/auth/token")

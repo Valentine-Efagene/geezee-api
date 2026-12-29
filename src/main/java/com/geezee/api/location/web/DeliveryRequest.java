@@ -10,10 +10,13 @@ public record DeliveryRequest(@Text String country,
         @Text String state,
         @Text @NotNull @Size(min = 1) String city,
         @Text @NotNull @Size(min = 1) String address,
-        PatchField<Double> latitude, PatchField<Double> longitude) {
+        PatchField<Double> latitude, PatchField<Double> longitude,
+        @Text String recipientFirstName, @Text String recipientLastName,
+        @Text String phone, @Text String whatsappNumber, @Text String landmark) {
 
     public DeliveryAddress toAddress() {
-        return new DeliveryAddress(country, state, city, address, coordinate(latitude), coordinate(longitude));
+        return new DeliveryAddress(country, state, city, address, coordinate(latitude), coordinate(longitude),
+                recipientFirstName, recipientLastName, phone, whatsappNumber, landmark);
     }
 
     private static Coordinate coordinate(PatchField<Double> field) {

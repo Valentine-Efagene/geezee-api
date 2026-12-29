@@ -21,17 +21,20 @@ class AccountsE2eTest extends ApiE2eTest {
         var me = get("/me", access).expect(200);
         assertTrue(me.text().contains(EMAIL), me.text());
         assertTrue(me.text().contains("\"role\":\"user\""), me.text());
+        assertEquals("+2348031234567", me.body().path("phone").asText());
     }
 
     @Test @Order(2) @DisplayName("Same email again is refused, whatever its case")
     void refusesDuplicate() {
-        post("/auth/sign-up", Map.of("email", "ADA@example.test", "password", PASSWORD)).expect(409);
+        post("/auth/sign-up", Map.of("email", "ADA@example.test", "password", PASSWORD, "phone", "08031234567")).expect(409);
     }
 
     @Test @Order(3) @DisplayName("Short password and malformed email are refused")
     void validates() {
-        post("/auth/sign-up", Map.of("email", "new@example.test", "password", "short")).expect(400);
-        post("/auth/sign-up", Map.of("email", "not-an-email", "password", PASSWORD)).expect(400);
+        post("/auth/sign-up", Map.of("email", "new@example.test", "password", "short", "phone", "08031234567")).expect(400);
+        post("/auth/sign-up", Map.of("email", "not-an-email", "password", PASSWORD, "phone", "08031234567")).expect(400);
+        post("/auth/sign-up", Map.of("email", "nophone@example.test", "password", PASSWORD)).expect(400);
+        post("/auth/sign-up", Map.of("email", "badphone@example.test", "password", PASSWORD, "phone", "12345")).expect(400);
     }
 
     @Test @Order(4) @DisplayName("Wrong password and unknown email give the same 401")
@@ -93,7 +96,7 @@ class AccountsE2eTest extends ApiE2eTest {
     @Test @Order(11) @DisplayName("Knowing the owner's address is not enough to become admin")
     void adminMustConfirm() {
         clearRateLimits();
-        var signedUp = post("/auth/sign-up", Map.of("email", ADMIN, "password", PASSWORD)).expect(201).body();
+        var signedUp = post("/auth/sign-up", Map.of("email", ADMIN, "password", PASSWORD, "phone", "08031234567")).expect(201).body();
         assertTrue(signedUp.path("needsConfirmation").asBoolean(), signedUp.toString());
         assertTrue(signedUp.path("tokens").isMissingNode() || signedUp.path("tokens").isNull(), "no session yet");
         post("/auth/token", Map.of("email", ADMIN, "password", PASSWORD)).expect(401);
@@ -107,5 +110,24 @@ class AccountsE2eTest extends ApiE2eTest {
         clearRateLimits();
         for (int i = 0; i < 5; i++) post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(401);
         post("/auth/token", Map.of("email", EMAIL, "password", "wrong-password")).expect(429);
+    }
+
+    @Test @Order(13) @DisplayName("Phone is stored in E.164 and can be changed later")
+    void updatesPhone() {
+        clearRateLimits();
+        var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
+        access = tokens.path("accessToken").asText();
+        var updated = patch("/me", Map.of("phone", "2348099999999", "name", "Ada Obi"), access).expect(200).body();
+        assertEquals("+2348099999999", updated.path("phone").asText());
+        assertEquals("Ada Obi", updated.path("name").asText());
+        patch("/me", Map.of("phone", "123"), access).expect(400);
+    }
+
+    @Test @Order(14) @DisplayName("An older account with no phone can still sign in")
+    void existingWithoutPhone() {
+        db.update("update users set phone=null where email=?", EMAIL);
+        clearRateLimits();
+        var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
+        assertTrue(get("/me", tokens.path("accessToken").asText()).expect(200).body().path("phone").isNull());
     }
 }

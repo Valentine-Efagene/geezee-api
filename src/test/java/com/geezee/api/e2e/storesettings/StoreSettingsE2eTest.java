@@ -22,6 +22,11 @@ class StoreSettingsE2eTest extends ApiE2eTest {
     @Test @Order(2) @DisplayName("Saved contact details appear on the storefront")
     void savesContact() {
         admin = adminToken();
+        var defaults = get("/settings/store").expect(200).body();
+        assertEquals("Geezeehairs@gmail.com", defaults.path("contactEmail").asText());
+        assertEquals("https://www.instagram.com/geezeehairs/", defaults.path("instagramUrl").asText());
+        assertTrue(defaults.path("contactPhone").isNull());
+        assertTrue(defaults.path("whatsappNumber").isNull());
         patch("/admin/settings", map("whatsappNumber", "+2348031234567", "contactEmail", "hi@geezee.test", "instagramUrl", "https://instagram.com/geezee"), admin).expect(200);
         var store = get("/settings/store").expect(200).body();
         assertEquals("https://wa.me/2348031234567", store.path("whatsappUrl").asText());
@@ -37,7 +42,7 @@ class StoreSettingsE2eTest extends ApiE2eTest {
     @Test @Order(4) @DisplayName("Clearing a field removes it")
     void clears() {
         patch("/admin/settings", map("instagramUrl", ""), admin).expect(200);
-        assertTrue(get("/settings/store").expect(200).body().path("instagramUrl").isNull());
+        assertEquals("https://www.instagram.com/geezeehairs/", get("/settings/store").expect(200).body().path("instagramUrl").asText());
     }
 
     @Test @Order(5) @DisplayName("Bad values are refused, including script links")

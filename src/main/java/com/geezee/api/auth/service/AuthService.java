@@ -10,6 +10,7 @@ import com.geezee.api.users.domain.UserRole;
 import com.geezee.api.users.repository.UserRepository;
 import com.geezee.api.users.service.UsersService;
 import com.geezee.api.web.ApiStatusException;
+import com.geezee.api.web.NigerianPhone;
 import com.geezee.api.web.OkResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -38,10 +39,10 @@ public class AuthService {
     }
 
     @Transactional
-    public SignUpResponse signUp(String address, String name, String password) {
+    public SignUpResponse signUp(String address, String name, String phone, String password) {
         // An admin address must always be confirmed. Otherwise anyone who knows it could sign up first and run the shop.
         boolean needs = config.auth().requireEmailVerification() || users.isAdminEmail(address);
-        var user = users.create(address, name.isEmpty() ? null : name, hash(password), !needs);
+        var user = users.create(address, name.isEmpty() ? null : name, NigerianPhone.require(phone), hash(password), !needs);
         if (user == null) {
             throw new ApiStatusException(HttpStatus.CONFLICT,
                     "An account with this email already exists");

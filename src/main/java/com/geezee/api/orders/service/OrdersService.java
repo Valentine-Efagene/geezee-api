@@ -1,5 +1,7 @@
 package com.geezee.api.orders.service;
 
+import com.geezee.api.addresses.domain.CustomerAddress;
+import com.geezee.api.addresses.service.CustomerAddressService;
 import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.config.GeezeeProperties;
@@ -7,6 +9,7 @@ import com.geezee.api.deliveries.domain.DeliveryStatus;
 import com.geezee.api.deliveries.service.DeliveriesService;
 import com.geezee.api.deliveries.web.DeliveryResponses.Tracking;
 import com.geezee.api.ledger.service.LedgerService;
+import com.geezee.api.location.domain.DeliveryAddress;
 import com.geezee.api.location.domain.DeliveryLocation;
 import com.geezee.api.location.service.DeliveryLocationService;
 import com.geezee.api.notifications.service.TransactionalEmailService;
@@ -17,6 +20,8 @@ import com.geezee.api.orders.web.OrderResponses.*;
 import com.geezee.api.payments.repository.PaymentInboxRepository;
 import com.geezee.api.payments.service.PaystackClient;
 import com.geezee.api.settings.service.ShopSettingsService;
+import com.geezee.api.users.domain.User;
+import com.geezee.api.users.service.UsersService;
 import com.geezee.api.web.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -54,22 +59,27 @@ public class OrdersService {
     private final DeliveriesService deliveries;
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
+    private final UsersService users;
+    private final CustomerAddressService addresses;
 
     public OrdersService(OrderRepository orders, PaymentInboxRepository inbox, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
-                         TransactionTemplate tx) {
+                         TransactionTemplate tx, UsersService users, CustomerAddressService addresses) {
         this.orders = orders; this.inbox = inbox; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
+        this.users = users; this.addresses = addresses;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
 
     @Transactional
-    public Checkout checkout(CheckoutCommand input, SessionUser user) {
-        String phone = normalizePhone(input.customerPhone());
-        String address = input.customerEmail();
+    public Checkout checkout(CheckoutCommand raw, SessionUser user) {
+        var resolved = resolve(raw, user);
+        var input = resolved.command();
+        String phone = resolved.phone();
+        String address = resolved.email();
         String userId = user == null ? null : user.id();
         String key = input.idempotencyKey();
         if (!input.pickup()) {
@@ -93,7 +103,7 @@ public class OrdersService {
                 // Signing in part-way through checkout claims the guest order; any other change of owner is refused.
                 boolean sameOwner = existing.userId() == null || existing.userId().equals(userId);
                 if (sameOwner && existing.pickup() == input.pickup() && "placed".equals(existing.status())) {
-                    var corrected = orders.updateContact(existing.id(), userId, input.customerName(), phone, address,
+                    var corrected = orders.updateContact(existing.id(), userId, resolved.name(), phone, address,
                             input.pickup() ? null : locations.create(input.delivery()));
                     if (corrected != null) return checkoutResponse(corrected);
                 }
@@ -121,13 +131,124 @@ public class OrdersService {
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
         String location = input.pickup() ? null : locations.create(input.delivery()), id = UUID.randomUUID().toString();
         String reference = newReference();
-        var order = orders.insert(new NewOrder(id, userId, reference, input.customerName(), phone, address, input.pickup(), location,
+        var order = orders.insert(new NewOrder(id, userId, reference, resolved.name(), phone, address, input.pickup(), location,
                 (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key));
+        if (resolved.saveAddress() && userId != null && input.delivery() != null)
+            addresses.saveFromCheckout(userId, input.delivery().recipientFirstName(), input.delivery().recipientLastName(),
+                    input.delivery().phone() == null ? phone : input.delivery().phone(), input.delivery().whatsappNumber(),
+                    input.delivery().state(), input.delivery().city(), input.delivery().address(), input.delivery().landmark());
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
         for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
             if (!orders.reserveStock(item.variant().id(), item.quantity())) throw stock(item.variant());
         for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity());
         return checkoutResponse(order);
+    }
+
+    private record Resolved(CheckoutCommand command, String name, String phone, String email, boolean saveAddress) {}
+
+    private Resolved resolve(CheckoutCommand input, SessionUser session) {
+        User account = session == null ? null : users.findById(session.id());
+        CustomerAddress saved = null;
+        DeliveryAddress delivery = input.delivery();
+        if (!input.pickup() && input.addressId() != null) {
+            if (account == null) throw new BadRequestException("Sign in to use a saved address");
+            saved = addresses.require(account.id(), input.addressId());
+            delivery = fromSaved(saved);
+        }
+        if (!input.pickup() && delivery == null) throw new BadRequestException("Invalid delivery");
+        if (input.saveAddress() && account == null) throw new BadRequestException("Sign in to save this address");
+
+        String email = first(input.customerEmail(), account == null ? null : account.email());
+        String name = first(input.customerName(), account == null ? null : account.name(), recipientName(delivery, saved));
+        if (!blank(input.customerPhone()) && nigerianOrNull(input.customerPhone()) == null)
+            throw new BadRequestException("Enter a valid Nigerian phone number");
+        if (delivery != null && !blank(delivery.phone()) && nigerianOrNull(delivery.phone()) == null)
+            throw new BadRequestException("Enter a valid Nigerian phone number");
+        String phone = nigerianOrNull(input.customerPhone());
+        if (phone == null && delivery != null) phone = nigerianOrNull(delivery.phone());
+        if (phone == null && saved != null) phone = nigerianOrNull(saved.phone());
+        if (phone == null && account != null) phone = nigerianOrNull(account.phone());
+
+        if (session == null) {
+            if (blank(input.customerName()) || blank(input.customerPhone()) || blank(input.customerEmail()))
+                throw new BadRequestException("Enter your name, email and phone number");
+            phone = NigerianPhone.require(input.customerPhone());
+            name = input.customerName().trim();
+            email = input.customerEmail();
+        } else {
+            if (blank(name)) throw new BadRequestException("Enter your name");
+            if (blank(email)) throw new BadRequestException("Enter your email");
+            if (phone == null)
+                throw new ApiStatusException(HttpStatus.BAD_REQUEST,
+                        "Add a phone number to your profile or delivery address before checkout", "PHONE_REQUIRED");
+        }
+
+        if (delivery != null) delivery = snapshot(delivery, name, phone);
+        if (input.saveAddress() && delivery != null) {
+            if (blank(delivery.recipientFirstName()) || blank(delivery.recipientLastName()))
+                throw new BadRequestException("Enter the recipient's first and last name to save this address");
+            if (blank(delivery.state())) throw new BadRequestException("Invalid state");
+        }
+        var command = new CheckoutCommand(name, phone, email, input.idempotencyKey(), input.pickup(), input.addressId(),
+                input.saveAddress(), delivery, input.lines());
+        return new Resolved(command, name, phone, email, input.saveAddress() && input.addressId() == null);
+    }
+
+    private static DeliveryAddress fromSaved(CustomerAddress saved) {
+        return new DeliveryAddress("Nigeria", saved.state(), saved.city(), saved.address(), null, null,
+                saved.recipientFirstName(), saved.recipientLastName(), saved.phone(), saved.whatsappNumber(), saved.landmark());
+    }
+
+    private static DeliveryAddress snapshot(DeliveryAddress delivery, String name, String phone) {
+        String first = blank(delivery.recipientFirstName()) ? firstName(name) : delivery.recipientFirstName().trim();
+        String last = blank(delivery.recipientLastName()) ? lastName(name) : delivery.recipientLastName().trim();
+        String contact = nigerianOrNull(delivery.phone());
+        if (contact == null) contact = phone;
+        String whatsapp = nigerianOrNull(delivery.whatsappNumber());
+        return new DeliveryAddress(delivery.country(), delivery.state(), delivery.city(), delivery.address(),
+                delivery.latitude(), delivery.longitude(), first, last, contact, whatsapp, blank(delivery.landmark()) ? null : delivery.landmark().trim());
+    }
+
+    private static void requireContact(Order order) {
+        if (blank(order.customerName()) || blank(order.customerEmail()) || nigerianOrNull(order.customerPhone()) == null
+                && blank(order.customerPhone()))
+            throw new ApiStatusException(HttpStatus.BAD_REQUEST,
+                    "Add your name, email and phone number before paying", "CONTACT_REQUIRED");
+        if (blank(order.customerPhone()))
+            throw new ApiStatusException(HttpStatus.BAD_REQUEST,
+                    "Add a phone number to your profile or delivery address before checkout", "PHONE_REQUIRED");
+    }
+
+    private static String nigerianOrNull(String phone) {
+        if (phone == null || phone.isBlank()) return null;
+        String normalized = NigerianPhone.normalize(phone);
+        return normalized;
+    }
+
+    private static String recipientName(DeliveryAddress delivery, CustomerAddress saved) {
+        if (saved != null) return (saved.recipientFirstName() + " " + saved.recipientLastName()).trim();
+        if (delivery == null) return null;
+        String joined = ((delivery.recipientFirstName() == null ? "" : delivery.recipientFirstName()) + " "
+                + (delivery.recipientLastName() == null ? "" : delivery.recipientLastName())).trim();
+        return joined.isEmpty() ? null : joined;
+    }
+
+    private static String first(String... values) {
+        for (String value : values) if (!blank(value)) return value.trim();
+        return null;
+    }
+
+    private static boolean blank(String value) { return value == null || value.isBlank(); }
+
+    private static String firstName(String name) {
+        if (blank(name)) return "Customer";
+        return name.trim().split(" ", 2)[0];
+    }
+
+    private static String lastName(String name) {
+        if (blank(name)) return "Customer";
+        var parts = name.trim().split(" ", 2);
+        return parts.length < 2 ? parts[0] : parts[1];
     }
 
     private int deliveryFee(CheckoutCommand input, int defaultFee) {
@@ -155,6 +276,7 @@ public class OrdersService {
         var order = orders.find(id);
         if (order == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
                 order.paymentAccessToken().getBytes(StandardCharsets.UTF_8))) throw notFound();
+        requireContact(order);
         if ("cancelled".equals(order.status())) order = reconcile(order, reference(order));
         for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
             if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
@@ -180,7 +302,8 @@ public class OrdersService {
 
     public PublicOrder byReference(String reference, String phone) {
         var order = orders.resolve(reference, false);
-        if (order == null || phone == null || !normalizePhone(order.customerPhone()).equals(normalizePhone(phone))) throw notFound();
+        if (order == null || phone == null || !NigerianPhone.same(order.customerPhone(), phone)
+                && !normalizePhone(order.customerPhone()).equals(normalizePhone(phone))) throw notFound();
         // Check the link the shopper came back from, which a retry may since have replaced.
         return publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
     }
@@ -190,7 +313,8 @@ public class OrdersService {
         String number = orderNumber.trim().replaceFirst("^#", "");
         if (!number.matches("(?i)[0-9a-f]{8}")) throw notFound();
         var order = orders.findByNumber(number).stream()
-                .filter(o -> normalizePhone(o.customerPhone()).equals(normalizePhone(phone)))
+                .filter(o -> NigerianPhone.same(o.customerPhone(), phone)
+                        || normalizePhone(o.customerPhone()).equals(normalizePhone(phone)))
                 .findFirst().orElseThrow(OrdersService::notFound);
         if ("placed".equals(order.status())) order = reconcile(order, reference(order));
         var tracking = deliveries.tracking(order.id());
@@ -280,8 +404,8 @@ public class OrdersService {
     private PublicOrder publicOrder(Order order) {
         var tracking = deliveries.tracking(order.id());
         boolean pickup = pickup(order, tracking);
-        return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.subtotalKobo(),
-                order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
+        return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.customerPhone(),
+                order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(locations.find(order.deliveryLocationId())), items(order.id()),
                 pickup, pickup ? pickupAddress() : null, tracking);
     }
@@ -292,7 +416,8 @@ public class OrdersService {
     }
 
     public static Delivery delivery(DeliveryLocation loc) {
-        return loc == null ? null : new Delivery(loc.state(), loc.city(), loc.address(), DeliveryLocationService.line(loc));
+        return loc == null ? null : new Delivery(loc.state(), loc.city(), loc.address(), DeliveryLocationService.line(loc),
+                loc.recipientFirstName(), loc.recipientLastName(), loc.phone(), loc.whatsappNumber(), loc.landmark());
     }
 
     private void confirmation(String id) {
@@ -313,7 +438,7 @@ public class OrdersService {
     private void tellOwner(String id) {
         var order = orders.find(id);
         if (order == null) return;
-        String contact = settings.getStoreContact().contactEmail();
+        String contact = settings.storedContactEmail();
         var formatter = nairaFormat();
         var items = orders.items(id);
         var variables = Map.of(
@@ -348,6 +473,8 @@ public class OrdersService {
     }
 
     public static String normalizePhone(String phone) {
+        String nigerian = NigerianPhone.normalize(phone);
+        if (nigerian != null) return nigerian;
         var digits = phone.replaceAll("\\D","");
         if (digits.startsWith("234")) return "+" + digits;
         if (digits.startsWith("0") && digits.length() == 11) return "+234" + digits.substring(1);

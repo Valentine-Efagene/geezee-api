@@ -15,7 +15,8 @@ custom:
       checkoutCallbackBaseUrl: http://localhost:3000
       storeFrontUrl: http://localhost:3000
       adminEmails: efagenevalentine@gmail.com
-      emailReplyTo: efagenevalentine@gmail.com
+      emailReplyTo: Geezeehairs@gmail.com
+      supportEmail: Geezeehairs@gmail.com
       emailEnabled: 'true'
       authLogEmailCodes: 'true'
       enableSwagger: 'true'
@@ -29,7 +30,8 @@ custom:
       checkoutCallbackBaseUrl: https://geezeehairs.com
       storeFrontUrl: https://geezeehairs.com
       adminEmails: efagenevalentine@gmail.com
-      emailReplyTo: efagenevalentine@gmail.com
+      emailReplyTo: Geezeehairs@gmail.com
+      supportEmail: Geezeehairs@gmail.com
       emailEnabled: 'true'
       authLogEmailCodes: 'false'
       enableSwagger: 'true'
@@ -69,6 +71,7 @@ provider:
     EMAIL_ENABLED: ${self:custom.cfg.emailEnabled}
     EMAIL_FROM: ${ssm:/geezee/${self:custom.stage}/email/from-address}
     EMAIL_REPLY_TO: ${self:custom.cfg.emailReplyTo}
+    SUPPORT_EMAIL: ${self:custom.cfg.supportEmail}
     ADMIN_EMAILS: ${self:custom.cfg.adminEmails}
   iam:
     role:

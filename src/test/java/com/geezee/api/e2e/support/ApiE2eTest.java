@@ -73,7 +73,7 @@ public abstract class ApiE2eTest {
         assertEquals(DATABASE, db.queryForObject("select current_database()", String.class), "refusing to wipe another database");
         db.execute("""
                 truncate orders, order_items, order_refunds, journal_entries, journal_lines, locations, products, product_variants,
-                  product_media, product_collections, product_waitlist, collections, users, refresh_tokens, payment_webhook_inbox,
+                  product_media, product_collections, product_waitlist, collections, customer_addresses, users, refresh_tokens, payment_webhook_inbox,
                   shop_settings, geo_countries, geo_subdivisions, geo_localities cascade
                 """);
         db.execute("""
@@ -119,7 +119,7 @@ public abstract class ApiE2eTest {
     // --- Actors and fixtures ------------------------------------------------------------------------------------
 
     protected JsonNode signUp(String email) {
-        return post("/auth/sign-up", Map.of("email", email, "password", PASSWORD, "givenName", "Ada", "familyName", "Obi"))
+        return post("/auth/sign-up", Map.of("email", email, "password", PASSWORD, "phone", "08031234567", "givenName", "Ada", "familyName", "Obi"))
                 .expect(201).body().path("tokens");
     }
     /** Admin addresses must always confirm the emailed code. */

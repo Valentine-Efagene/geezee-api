@@ -13,6 +13,8 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Refunds and finance](refundsfinance/RefundsFinanceE2eTest.java) | [report](refundsfinance/report.md) |
 | [Waitlist](waitlist/WaitlistE2eTest.java) | [report](waitlist/report.md) |
 | [Store settings and delivery areas](storesettings/StoreSettingsE2eTest.java) | [report](storesettings/report.md) |
+| [Saved delivery addresses](addresses/AddressesE2eTest.java) | [report](addresses/report.md) |
+| [Nigeria LGA names](geolocalities/GeoLocalitiesE2eTest.java) | [report](geolocalities/report.md) |
 
 ## Run
 

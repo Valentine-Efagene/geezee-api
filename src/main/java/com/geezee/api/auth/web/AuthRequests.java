@@ -10,6 +10,7 @@ public final class AuthRequests {
 
     public record SignUp(@Text @NotNull @Size(min = 3, max = 320) @Pattern(regexp = EMAIL) String email,
                          @Text @NotNull @Size(min = 12, max = 128) String password,
+                         @Text @NotNull @Size(min = 7, max = 32) String phone,
                          PatchField<String> givenName, PatchField<String> familyName) {}
 
     public record SignIn(@Text @NotNull @Size(min = 3, max = 320) @Pattern(regexp = EMAIL) String email,

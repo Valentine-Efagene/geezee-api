@@ -1,0 +1,36 @@
+# Nigeria LGA names — API e2e report
+
+Each local government appears once with a clean name, and old spellings on orders still resolve.
+
+_Written by [`GeoLocalitiesE2eTest.java`](./GeoLocalitiesE2eTest.java) on every run. Do not edit by hand: change the test and re-run._
+
+## Last run status
+
+| Field | Value |
+| ----- | ----- |
+| **Result** | ✅ **PASS** (1 of 1 steps) |
+| **Date** | 2026-12-29 |
+| **Duration** | 39 ms |
+| **Command** | `npm run test:e2e -- GeoLocalitiesE2eTest` |
+| **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
+
+**Legend:** ✅ passed · ❌ failed · ⏳ not run
+
+## Journey flow
+
+```mermaid
+flowchart TD
+    classDef pass fill:#d1fae5,stroke:#059669,color:#064e3b
+    classDef fail fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    S1["✅ 1 Duplicate Lagos LGAs collapse to one clean name and old order cities are remapped"]:::pass
+
+    S1
+```
+
+## Per-step checklist
+
+| # | Step | Result | Time | Requests |
+| --- | ---- | ------ | ---- | -------- |
+| 1 | Duplicate Lagos LGAs collapse to one clean name and old order cities are remapped | ✅ | 13 ms | `GET /geo/NG/LA/cities → 200` |

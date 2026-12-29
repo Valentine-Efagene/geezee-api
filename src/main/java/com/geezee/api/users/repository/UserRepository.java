@@ -15,7 +15,7 @@ public class UserRepository {
     }
 
     private static final RowMapper<User> USER = (row, index) -> new User(row.getString("id"), row.getString("email"),
-            row.getString("name"), UserRole.fromValue(row.getString("role")), row.getString("password_hash"),
+            row.getString("name"), row.getString("phone"), UserRole.fromValue(row.getString("role")), row.getString("password_hash"),
             JdbcSupport.instant(row, "email_verified_at"), row.getString("email_verification_code_hash"),
             row.getString("password_reset_code_hash"), JdbcSupport.instant(row, "created_at"));
 
@@ -23,12 +23,18 @@ public class UserRepository {
     public User findByEmail(String email) { return jdbc.one("select * from users where email = ?", USER, email); }
     public User lockByEmail(String email) { return jdbc.one("select * from users where email=? for update", USER, email); }
 
-    public User insert(String id, String email, String name, String hash, UserRole role, boolean verified) {
+    public User insert(String id, String email, String name, String phone, String hash, UserRole role, boolean verified) {
         return jdbc.one("""
-                insert into users(id, email, password_hash, name, role, email_verified_at)
-                values (?, ?, ?, ?, cast(? as user_role), case when ? then now() end)
+                insert into users(id, email, password_hash, name, phone, role, email_verified_at)
+                values (?, ?, ?, ?, ?, cast(? as user_role), case when ? then now() end)
                 on conflict (email) do nothing returning *
-                """, USER, id, email, hash, name, role.value(), verified);
+                """, USER, id, email, hash, name, phone, role.value(), verified);
+    }
+
+    public User updateProfile(String id, String name, String phone) {
+        return jdbc.one("""
+                update users set name=?, phone=?, updated_at=now() where id=? returning *
+                """, USER, name, phone, id);
     }
 
     public boolean replacePassword(String hash, String id, String previousHash) {

@@ -2,6 +2,7 @@ package com.geezee.api.notifications.service;
 
 import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.config.GeezeeProperties;
+import com.geezee.api.settings.service.ShopSettingsService;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.Map;
@@ -15,9 +16,10 @@ import software.amazon.awssdk.services.sesv2.model.*;
 public class TransactionalEmailService {
     private final GeezeeProperties config;
     private final TemplateService templates;
+    private final ShopSettingsService settings;
     private SesV2Client client;
-    public TransactionalEmailService(GeezeeProperties config, TemplateService templates) {
-        this.config = config; this.templates = templates;
+    public TransactionalEmailService(GeezeeProperties config, TemplateService templates, ShopSettingsService settings) {
+        this.config = config; this.templates = templates; this.settings = settings;
     }
 
     public void sendTemplateSafe(String code, String to, Map<String,String> variables) {
@@ -35,13 +37,22 @@ public class TransactionalEmailService {
                     .content(EmailContent.builder().simple(Message.builder().subject(content(subject))
                             .body(Body.builder().text(content(rendered.text())).html(content(html)).build())
                             .build()).build());
-            if (!config.email().replyTo().isBlank()) request.replyToAddresses(config.email().replyTo());
+            String replyTo = replyTo();
+            if (replyTo != null) request.replyToAddresses(replyTo);
             client().sendEmail(request.build());
             return true;
         } catch (RuntimeException ex) {
             LoggerFactory.getLogger(TransactionalEmailService.class).warn("Template email failed: {}", code, ex);
             return false;
         }
+    }
+
+    private String replyTo() {
+        String contact = settings.getStoreContact().contactEmail();
+        if (contact != null && !contact.isBlank()) return contact.trim();
+        if (config.email().replyTo() != null && !config.email().replyTo().isBlank()) return config.email().replyTo().trim();
+        if (config.email().support() != null && !config.email().support().isBlank()) return config.email().support().trim();
+        return null;
     }
 
     private synchronized SesV2Client client() {

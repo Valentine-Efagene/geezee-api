@@ -9,8 +9,8 @@ _Written by [`CatalogBrowseE2eTest.java`](./CatalogBrowseE2eTest.java) on every 
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (11 of 11 steps) |
-| **Date** | 2026-12-25 |
-| **Duration** | 553 ms |
+| **Date** | 2026-12-29 |
+| **Duration** | 215 ms |
 | **Command** | `npm run test:e2e -- CatalogBrowseE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -43,14 +43,14 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Listing shows published and coming-soon products, never drafts | ✅ | 34 ms | `GET /products → 200`<br/>`GET /products/secret → 404` |
-| 2 | Texture filter returns matching products | ✅ | 9 ms | `GET /products → 200` |
-| 3 | Lace filter returns matching products | ✅ | 7 ms | `GET /products → 200` |
-| 4 | Availability filter separates what can be bought now from coming soon, without sold-out pieces | ✅ | 16 ms | `GET /products → 200` |
-| 5 | Colour and collection filters combine | ✅ | 34 ms | `GET /products → 200` |
+| 1 | Listing shows published and coming-soon products, never drafts | ✅ | 11 ms | `GET /products → 200`<br/>`GET /products/secret → 404` |
+| 2 | Texture filter returns matching products | ✅ | 3 ms | `GET /products → 200` |
+| 3 | Lace filter returns matching products | ✅ | 4 ms | `GET /products → 200` |
+| 4 | Availability filter separates what can be bought now from coming soon, without sold-out pieces | ✅ | 9 ms | `GET /products → 200` |
+| 5 | Colour and collection filters combine | ✅ | 12 ms | `GET /products → 200` |
 | 6 | Unknown filter values return an empty list | ✅ | 15 ms | `GET /products → 200` |
-| 7 | Price sort works both ways, with unpriced pieces last | ✅ | 24 ms | `GET /products → 200` |
-| 8 | Price sort with no matches returns an empty list | ✅ | 5 ms | `GET /products → 200` |
-| 9 | Cards carry price range and stock | ✅ | 11 ms | `GET /products → 200` |
-| 10 | Product page data has its variants and collections | ✅ | 28 ms | `GET /products/dear-straight → 200`<br/>`GET /products/no-such-piece → 404` |
-| 11 | Home and collections load for guests | ✅ | 38 ms | `GET /home → 200`<br/>`GET /collections → 200` |
+| 7 | Price sort works both ways, with unpriced pieces last | ✅ | 6 ms | `GET /products → 200` |
+| 8 | Price sort with no matches returns an empty list | ✅ | 2 ms | `GET /products → 200` |
+| 9 | Cards carry price range and stock | ✅ | 2 ms | `GET /products → 200` |
+| 10 | Product page data has its variants and collections | ✅ | 4 ms | `GET /products/dear-straight → 200`<br/>`GET /products/no-such-piece → 404` |
+| 11 | Home and collections load for guests | ✅ | 11 ms | `GET /home → 200`<br/>`GET /collections → 200` |

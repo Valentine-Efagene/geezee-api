@@ -50,7 +50,7 @@ geezee:
     from: ${EMAIL_FROM:Geezee <noreply@mail.geezeehairs.com>}
     reply-to: ${EMAIL_REPLY_TO:}
     logo-url: ${EMAIL_LOGO_URL:}
-    support: ${SUPPORT_EMAIL:hello@geezee.shop}
+    support: ${SUPPORT_EMAIL:Geezeehairs@gmail.com}
 
 springdoc:
   api-docs:

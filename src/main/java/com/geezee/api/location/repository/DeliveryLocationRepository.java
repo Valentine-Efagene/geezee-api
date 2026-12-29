@@ -31,13 +31,19 @@ public class DeliveryLocationRepository {
     }
 
     public void insert(DeliveryLocation loc) {
-        jdbc.update("insert into locations(id,country_code,country_name,city,state,address,latitude,longitude) values(?,?,?,?,?,?,?,?)",
-                loc.id(), loc.countryCode(), loc.countryName(), loc.city(), loc.state(), loc.address(), loc.latitude(), loc.longitude());
+        jdbc.update("""
+                insert into locations(id,country_code,country_name,city,state,address,latitude,longitude,
+                    recipient_first_name,recipient_last_name,phone,whatsapp_number,landmark)
+                values(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, loc.id(), loc.countryCode(), loc.countryName(), loc.city(), loc.state(), loc.address(), loc.latitude(), loc.longitude(),
+                loc.recipientFirstName(), loc.recipientLastName(), loc.phone(), loc.whatsappNumber(), loc.landmark());
     }
 
     public DeliveryLocation find(String id) {
         return jdbc.one("select * from locations where id=?", (r, n) -> new DeliveryLocation(r.getString("id"),
                 r.getString("country_code"), r.getString("country_name"), r.getString("city"), r.getString("state"),
-                r.getString("address"), r.getObject("latitude", Double.class), r.getObject("longitude", Double.class)), id);
+                r.getString("address"), r.getObject("latitude", Double.class), r.getObject("longitude", Double.class),
+                r.getString("recipient_first_name"), r.getString("recipient_last_name"), r.getString("phone"),
+                r.getString("whatsapp_number"), r.getString("landmark")), id);
     }
 }

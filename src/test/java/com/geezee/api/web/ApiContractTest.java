@@ -93,9 +93,9 @@ class ApiContractTest {
                 {"needsConfirmation":true}
                 """), json.valueToTree(new SignUpResponse(true, null)));
         assertEquals(json.readTree("""
-                {"accessToken":"a","refreshToken":"r","expiresIn":900,"user":{"id":"1","email":"a@b.c","name":null,"role":"admin"}}
+                {"accessToken":"a","refreshToken":"r","expiresIn":900,"user":{"id":"1","email":"a@b.c","name":null,"phone":null,"role":"admin"}}
                 """), json.readTree(json.writeValueAsString(
-                        new TokenResponse("a", "r", 900, new UserProfile("1", "a@b.c", null, UserRole.ADMIN)))));
+                        new TokenResponse("a", "r", 900, new UserProfile("1", "a@b.c", null, null, UserRole.ADMIN)))));
         var empty = new Checks(null);
         var up = new Checks(new Database("up", null));
         assertEquals(json.readTree("""

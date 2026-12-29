@@ -24,7 +24,9 @@ public class DeliveryLocationService {
         var place = place(dto);
         String id = UUID.randomUUID().toString();
         locations.insert(new DeliveryLocation(id, place.country().code(), place.country().name(), city, place.state().name(), address,
-                coordinate(dto.latitude(), "latitude"), coordinate(dto.longitude(), "longitude")));
+                coordinate(dto.latitude(), "latitude"), coordinate(dto.longitude(), "longitude"),
+                blankToNull(dto.recipientFirstName()), blankToNull(dto.recipientLastName()), blankToNull(dto.phone()),
+                blankToNull(dto.whatsappNumber()), blankToNull(dto.landmark())));
         return id;
     }
 
@@ -54,6 +56,8 @@ public class DeliveryLocationService {
         var parts = new ArrayList<String>();
         String address = clean(location.address());
         if (!address.isEmpty()) parts.add(address);
+        String landmark = clean(location.landmark());
+        if (!landmark.isEmpty()) parts.add(landmark);
         for (Object value : new Object[] {location.city(), location.state(),
                 location.countryName() == null ? location.countryCode() : location.countryName()}) {
             String s = clean(value);
@@ -63,6 +67,12 @@ public class DeliveryLocationService {
     }
 
     private static String clean(Object value) { return value == null ? "" : value.toString().trim(); }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
 
     private static String required(String value, String field) {
         if (value == null || value.isEmpty()) throw new BadRequestException("Invalid " + field);

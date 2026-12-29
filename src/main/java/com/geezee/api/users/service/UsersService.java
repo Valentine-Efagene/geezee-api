@@ -24,9 +24,13 @@ public class UsersService {
     public User findById(String id) { return users.findById(id); }
     public User findByEmail(String email) { return users.findByEmail(email.trim().toLowerCase(Locale.ROOT)); }
 
-    public User create(String email, String name, String hash, boolean verified) {
+    public User create(String email, String name, String phone, String hash, boolean verified) {
         var role = isAdminEmail(email) ? UserRole.ADMIN : UserRole.USER;
-        return users.insert(UUID.randomUUID().toString(), email, name, hash, role, verified);
+        return users.insert(UUID.randomUUID().toString(), email, name, phone, hash, role, verified);
+    }
+
+    public User updateProfile(String id, String name, String phone) {
+        return users.updateProfile(id, name, phone);
     }
 
     public boolean isAdminEmail(String email) {
@@ -34,10 +38,10 @@ public class UsersService {
     }
 
     public static UserProfile profile(User user) {
-        return new UserProfile(user.id(), user.email(), user.name(), user.role());
+        return new UserProfile(user.id(), user.email(), user.name(), user.phone(), user.role());
     }
 
     public static SessionUser session(User user) {
-        return new SessionUser(user.id(), user.email(), user.name(), user.role(), user.createdAt());
+        return new SessionUser(user.id(), user.email(), user.name(), user.phone(), user.role(), user.createdAt());
     }
 }

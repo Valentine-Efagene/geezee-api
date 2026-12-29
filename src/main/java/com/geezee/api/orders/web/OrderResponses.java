@@ -10,11 +10,12 @@ public final class OrderResponses {
 
     public record Payment(String checkoutUrl) {}
 
-    public record Delivery(String state, String city, String address, String line) {}
+    public record Delivery(String state, String city, String address, String line, String recipientFirstName, String recipientLastName,
+            String phone, String whatsappNumber, String landmark) {}
 
     public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo) {}
 
-    public record PublicOrder(String id, String status, String customerName, String customerEmail, int subtotalKobo,
+    public record PublicOrder(String id, String status, String customerName, String customerEmail, String customerPhone, int subtotalKobo,
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
             boolean pickup, String pickupAddress, Tracking tracking) {}
 

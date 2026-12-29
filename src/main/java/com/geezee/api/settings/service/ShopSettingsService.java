@@ -1,5 +1,6 @@
 package com.geezee.api.settings.service;
 
+import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.geo.service.GeoService;
 import com.geezee.api.settings.domain.SettingsChange;
 import com.geezee.api.settings.domain.ShopSettings;
@@ -14,20 +15,27 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShopSettingsService {
     /** The shop delivers within Nigeria only. */
     private static final String COUNTRY = "NG";
+    static final String DEFAULT_INSTAGRAM = "https://www.instagram.com/geezeehairs/";
     private final ShopSettingsRepository settings;
     private final GeoService geo;
-    public ShopSettingsService(ShopSettingsRepository settings, GeoService geo) { this.settings = settings; this.geo = geo; }
+    private final GeezeeProperties config;
+    public ShopSettingsService(ShopSettingsRepository settings, GeoService geo, GeezeeProperties config) {
+        this.settings = settings; this.geo = geo; this.config = config;
+    }
 
     public Checkout getCheckoutSettings() {
         var row = getRow();
         return new Checkout(row.defaultDeliveryFeeKobo(), blankToNull(row.pickupAddress()));
     }
 
-    public StoreContact getStoreContact() { return toStoreContact(getRow()); }
+    public StoreContact getStoreContact() { return toStoreContact(getRow(), true); }
+
+    /** The address saved in admin, with no config fallback. Null until the owner sets one. */
+    public String storedContactEmail() { return blankToNull(getRow().contactEmail()); }
 
     public AdminSettings getAdminSettings() {
         var row = getRow();
-        var contact = toStoreContact(row);
+        var contact = toStoreContact(row, false);
         return new AdminSettings(contact.contactEmail(), contact.contactPhone(), contact.whatsappNumber(), contact.whatsappUrl(),
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
                 row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
@@ -56,10 +64,14 @@ public class ShopSettingsService {
         return row == null ? new ShopSettings(0, null, null, null, null, null, null, null, null, null, null, null) : row;
     }
 
-    private static StoreContact toStoreContact(ShopSettings row) {
+    private StoreContact toStoreContact(ShopSettings row, boolean publicDefaults) {
         var number = blankToNull(row.whatsappNumber());
-        return new StoreContact(blankToNull(row.contactEmail()), blankToNull(row.contactPhone()), number, whatsappUrl(number),
-                blankToNull(row.instagramUrl()), blankToNull(row.tiktokUrl()), blankToNull(row.facebookUrl()),
+        String email = blankToNull(row.contactEmail());
+        if (email == null && publicDefaults) email = blankToNull(config.email().support());
+        String instagram = blankToNull(row.instagramUrl());
+        if (instagram == null && publicDefaults) instagram = DEFAULT_INSTAGRAM;
+        return new StoreContact(email, blankToNull(row.contactPhone()), number, whatsappUrl(number),
+                instagram, blankToNull(row.tiktokUrl()), blankToNull(row.facebookUrl()),
                 blankToNull(row.twitterUrl()), blankToNull(row.businessAddress()),
                 row.updatedAt() == null ? Instant.now().toString() : row.updatedAt());
     }

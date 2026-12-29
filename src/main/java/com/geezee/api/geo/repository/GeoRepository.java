@@ -53,6 +53,14 @@ public class GeoRepository {
                 rs.getDouble("latitude"), rs.getDouble("longitude")), id);
     }
 
+    public String findLocality(String subdivisionId, String name) {
+        return jdbc.one("""
+                SELECT name FROM geo_localities
+                WHERE subdivision_id = ? AND is_active = true AND lower(name) = lower(?)
+                LIMIT 1
+                """, (rs, row) -> rs.getString("name"), subdivisionId, name);
+    }
+
     private static Subdivision subdivision(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new Subdivision(rs.getString("id"), rs.getString("code"), rs.getString("name"),
                 rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class),

@@ -29,7 +29,8 @@ public final class LedgerResponses {
 
     public record Summary(long grossProductRevenueKobo, long grossShippingRevenueKobo, long productRefundsKobo, long shippingRefundsKobo,
             long netProductKobo, long netShippingKobo, long netTotalKobo, long withheldRestockingKobo, long cashOutRefundsKobo,
-            long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount) {}
+            long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount,
+            long paystackFeesKobo, long netAfterFeesKobo, long paymentsWithoutFeeCount) {}
 
     public record Journal(String id, String reference, String kind, String postedAt, String description, JsonNode metadata,
             List<JournalLine> lines) {}

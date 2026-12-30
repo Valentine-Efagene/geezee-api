@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.web.ApiStatusException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
@@ -63,16 +65,30 @@ public class PaystackClient {
     /** Paystack takes each reference once, even when the first attempt was abandoned or declined. */
     public static final class DuplicateReferenceException extends RuntimeException {}
 
-    public Verification verify(String reference) {
+    public Verification verify(String reference) { return transaction("/transaction/verify/{reference}", reference); }
+
+    /** By Paystack's own id, which stays the same whatever reference the order has now. */
+    public Verification transaction(String id) { return transaction("/transaction/{id}", id); }
+
+    private Verification transaction(String uri, String key) {
         if (config.paystack().secret().isBlank()) return null;
         try {
-            var rsp = http.get().uri("/transaction/verify/{reference}", reference).retrieve().body(JsonNode.class);
+            var rsp = http.get().uri(uri, key).retrieve().body(JsonNode.class);
             if (rsp == null || !rsp.path("status").asBoolean() || !rsp.path("data").isObject()) return null;
             var data = rsp.path("data");
             return new Verification(data.path("status").asText(),
                     data.path("amount").isIntegralNumber() ? data.path("amount").asLong() : null,
-                    data.path("id").isValueNode() ? data.path("id").asText() : null);
+                    data.path("id").isValueNode() ? data.path("id").asText() : null, fee(data));
         } catch (RestClientException ex) { return null; }
+    }
+
+    /** What Paystack charged for a payment, or null when it leaves it out or the figure makes no sense. */
+    static Integer fee(JsonNode payment) {
+        try {
+            var fee = new BigDecimal(payment.path("fees").asText()).setScale(0, RoundingMode.HALF_UP);
+            var amount = new BigDecimal(payment.path("amount").asText());
+            return fee.signum() < 0 || fee.compareTo(amount) > 0 ? null : fee.intValueExact();
+        } catch (ArithmeticException | NumberFormatException ex) { return null; }
     }
 
     /** Paystack accepts each {@code reference} once, so sending it again can never refund twice. */

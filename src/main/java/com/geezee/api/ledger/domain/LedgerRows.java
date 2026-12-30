@@ -16,12 +16,17 @@ public final class LedgerRows {
 
     public record JournalLine(String account, int debit, int credit) {}
 
-    public sealed interface JournalMetadata permits PaymentMetadata, SettlementMetadata, RefundMetadata {}
+    public sealed interface JournalMetadata permits PaymentMetadata, FeeMetadata, SettlementMetadata, RefundMetadata {}
 
     public record PaymentMetadata(String orderId, String paystackTransactionId) implements JournalMetadata {}
 
-    /** {@code deductionKobo} is what Paystack kept back for refunds, or below 0 when it gave some back. */
-    public record SettlementMetadata(String paystackSettlementId, int deductionKobo) implements JournalMetadata {}
+    public record FeeMetadata(String orderId, String paystackTransactionId, int feeKobo) implements JournalMetadata {}
+
+    /**
+     * {@code deductionKobo} is what Paystack kept back for refunds, or below 0 when it gave some back.
+     * {@code feesKobo} is all the fees Paystack reports for the payout, including those booked with their payments.
+     */
+    public record SettlementMetadata(String paystackSettlementId, int deductionKobo, int feesKobo) implements JournalMetadata {}
 
     public record RefundMetadata(String orderId, String refundId) implements JournalMetadata {}
 

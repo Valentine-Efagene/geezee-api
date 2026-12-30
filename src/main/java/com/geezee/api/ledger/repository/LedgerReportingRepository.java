@@ -32,6 +32,13 @@ public class LedgerReportingRepository {
         return jdbc.scalar(sql.sql.toString(), Long.class, sql.args.toArray());
     }
 
+    /** All time, like the balances: until these fees are known, clearing is higher than what Paystack will pay out. */
+    public long paymentsWithoutFee() {
+        return jdbc.scalar("""
+                select count(*) from orders where status='paid' and paystack_fee_kobo is null and paystack_transaction_id is not null
+                """, Long.class);
+    }
+
     public long balance(String code, ReportQuery query) {
         var sql = period("""
                 select coalesce(sum(case when a.type='revenue' then l.credit_kobo::bigint-l.debit_kobo
@@ -60,7 +67,8 @@ public class LedgerReportingRepository {
                  and exists (select 1 from journal_lines fl join ledger_accounts fa on fa.id=fl.account_id
                   where fl.entry_id=j.id and fa.code=?)
                 """, query.account().trim());
-        sql.add(" order by j.posted_at desc limit ?", query.limit());
+        // A payment and its fee share a time, so the fee is listed as the later one.
+        sql.add(" order by j.posted_at desc,j.reference desc limit ?", query.limit());
         return jdbc.rows(sql.sql.toString(), this::entry, sql.args.toArray());
     }
 
@@ -79,10 +87,10 @@ public class LedgerReportingRepository {
 
     public List<JournalEntry> orderJournal(String id) {
         return jdbc.rows("""
-                select j.* from journal_entries j where j.reference=?
+                select j.* from journal_entries j where j.reference in (?,?)
                   or exists(select 1 from order_refunds r where r.order_id=? and r.journal_entry_id=j.id)
-                order by j.posted_at desc
-                """, this::entry, "order-payment:" + id, id);
+                order by j.posted_at desc,j.reference desc
+                """, this::entry, "order-payment:" + id, "payment-fee:" + id, id);
     }
 
     public List<JournalLineView> lines(String id, boolean lineId) {

@@ -10,7 +10,7 @@ public record FinanceQuery(String all, String from, String to, String kind, Stri
         if (all != null && !Set.of("","true","1").contains(all)) throw new BadRequestException("Invalid all");
         var start = timestamp(from);
         var end = timestamp(to);
-        if (kind != null && !Set.of("order_payment","order_refund","paystack_settlement","ledger_adjustment").contains(kind))
+        if (kind != null && !Set.of("order_payment","order_refund","paystack_settlement","ledger_adjustment","paystack_fee").contains(kind))
             throw new BadRequestException("Invalid kind");
         var account = accountCode;
         if (account != null && account.length() > 16) throw new BadRequestException("Invalid accountCode");

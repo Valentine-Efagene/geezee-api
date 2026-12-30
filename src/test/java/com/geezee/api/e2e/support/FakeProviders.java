@@ -27,7 +27,10 @@ import java.util.concurrent.Executors;
 
 /** Local stand-ins for Paystack and Amazon SES, reached over HTTP like the real ones. */
 public final class FakeProviders {
-    public record Transaction(String status, long amount, long id) {}
+    /** {@code fees} is null when Paystack leaves it out. */
+    public record Transaction(String status, long amount, long id, Integer fees) {
+        public Transaction(String status, long amount, long id) { this(status, amount, id, null); }
+    }
     public record Mail(String to, String subject, String html, String text) {}
 
     private final ObjectMapper json = new ObjectMapper();
@@ -80,7 +83,9 @@ public final class FakeProviders {
             return thread;
         }));
         server.createContext("/transaction/initialize", this::initialize);
-        server.createContext("/transaction/verify/", this::verify);
+        server.createContext("/transaction/verify/", x -> transaction(x, transactions.get(lastPart(x))));
+        server.createContext("/transaction/", x -> transaction(x, transactions.values().stream()
+                .filter(t -> lastPart(x).equals(String.valueOf(t.id()))).findFirst().orElse(null)));
         server.createContext("/settlement", x -> reply(x, 200, Map.of("status", true, "data", settlements,
                 "meta", Map.of("pageCount", 1))));
         server.createContext("/refund", this::refund);
@@ -170,12 +175,18 @@ public final class FakeProviders {
         reply(x, 200, Map.of("status", true, "message", "Refunds retrieved", "data", rows, "meta", Map.of("pageCount", 1)));
     }
 
-    private void verify(HttpExchange x) throws IOException {
+    private static String lastPart(HttpExchange x) {
         var path = x.getRequestURI().getPath();
-        var transaction = transactions.get(path.substring(path.lastIndexOf('/') + 1));
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    private void transaction(HttpExchange x, Transaction transaction) throws IOException {
         if (transaction == null) reply(x, 404, Map.of("status", false, "message", "Transaction reference not found."));
-        else reply(x, 200, Map.of("status", true, "data", Map.of("status", transaction.status(),
-                "amount", transaction.amount(), "id", transaction.id())));
+        else {
+            var data = new java.util.HashMap<String, Object>(Map.of("status", transaction.status(), "amount", transaction.amount(), "id", transaction.id()));
+            data.put("fees", transaction.fees());
+            reply(x, 200, Map.of("status", true, "data", data));
+        }
     }
 
     private void email(HttpExchange x) throws IOException {

@@ -111,6 +111,13 @@ public class OrderRepository {
         jdbc.update("update order_cancellations set status='requested',decided_at=null where order_id=? and status='approved' and shop_reason is not null", id);
     }
 
+    public List<Order> paidWithoutFee(int limit) {
+        return jdbc.rows("""
+                select * from orders where status='paid' and paystack_fee_kobo is null and paystack_transaction_id is not null
+                order by paid_at limit ?
+                """, OrderRepository::order, limit);
+    }
+
     public void cancel(String id) {
         jdbc.update("update orders set status='cancelled',updated_at=now() where id=?", id);
     }

@@ -85,7 +85,7 @@ public class PaystackWebhookService {
             } catch (RuntimeException ex) {
                 return;
             }
-            orders.paid(ref, amount, id);
+            orders.paid(ref, amount, id, PaystackClient.fee(payload));
         } else if ("charge.failed".equals(kind)) orders.cancel(ref);
     }
 

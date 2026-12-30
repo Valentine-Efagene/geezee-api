@@ -15,3 +15,5 @@ infra/aws/node_modules/
 infra/aws/cdk.out/
 infra/aws/dist/
 infra/aws/.env.secrets
+# CDK entry point, not build output
+!/infra/aws/bin/

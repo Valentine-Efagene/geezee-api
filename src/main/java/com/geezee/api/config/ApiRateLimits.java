@@ -15,6 +15,7 @@ import org.springframework.web.servlet.HandlerMapping;
 
 @Component
 public class ApiRateLimits implements HandlerInterceptor {
+    private static final String TRACK = "/orders/track";
     private record Window(long expires, int count) {}
     private final ConcurrentHashMap<String,Window> windows = new ConcurrentHashMap<>();
     private final AtomicLong lastSweep = new AtomicLong();
@@ -34,15 +35,23 @@ public class ApiRateLimits implements HandlerInterceptor {
                 case "/checkout" -> max = 20;
                 case "/orders/{id}/payment" -> max = 30;
                 case "/orders/{id}/cancel", "/orders/{id}/receipt", "/orders/{id}/reviews", "/orders/{id}/reviews/photo-url" -> { max = 20; seconds = 900; }
-                case "/orders/track" -> { max = 20; seconds = 900; }
                 case "/rider/handoff/{token}/confirm" -> { max = 20; seconds = 900; }
                 case "/products/{slug}/waitlist" -> { max = 10; seconds = 900; }
                 default -> { }
             }
         }
         take("request|" + request.getMethod() + "|" + path + "|" + request.getRemoteAddr(),max,seconds);
+        if (path.equals(TRACK)) take(failedTracking(request),20,900);
         return true;
     }
+
+    /** An open tracking page asks again every half minute, so only wrong guesses count towards its limit. */
+    @Override public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+        if (TRACK.equals(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)) && response.getStatus() < 400)
+            windows.computeIfPresent(failedTracking(request),(k,w) -> new Window(w.expires(),w.count()-1));
+    }
+
+    private static String failedTracking(HttpServletRequest request) { return "failed|" + TRACK + "|" + request.getRemoteAddr(); }
 
     public void account(HttpServletRequest request, String email) {
         var normalized = Normalizer.normalize(email.trim(),Normalizer.Form.NFC).toLowerCase(Locale.ROOT);

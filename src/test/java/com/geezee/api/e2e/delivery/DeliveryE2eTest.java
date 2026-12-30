@@ -266,9 +266,10 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals(0, toDeliver());
     }
 
-    @Test @Order(11) @DisplayName("Guessing order numbers is cut off")
+    @Test @Order(11) @DisplayName("Guessing order numbers is cut off, while a tracking page can keep asking for news")
     void rateLimit() {
         clearRateLimits();
+        for (int i = 0; i < 40; i++) track(number, "08031234567").expect(200);
         for (int i = 0; i < 20; i++) track("0000000" + (i % 10), "08031234567").expect(404);
         track(number, "08031234567").expect(429);
     }

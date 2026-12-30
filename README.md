@@ -9,6 +9,8 @@ Java 17 + Spring Boot 3 on **AWS Lambda** (`geezee-api-{stage}`). Storefront is 
 | `infra/aws/` | CDK — RDS, media S3, SES (deploy tooling only) |
 | `serverless.yml` | Lambda packaging |
 | `docker-compose.yml` | Local Postgres |
+| `infra/k8s/` | Test stack on local Kubernetes |
+| `infra/test-runner/` | Optional spot server for tests |
 
 No Node/Drizzle/Nest — schema changes are Flyway migrations in this repo.
 
@@ -35,8 +37,10 @@ See [docs/CUTOVER.md](docs/CUTOVER.md).
 
 ## End-to-end tests
 
-Journeys over real HTTP against a throwaway Postgres, each in its own folder with a `report.md`: see [e2e](src/test/java/com/geezee/api/e2e/README.md).
+Journeys over real HTTP against the [test stack](infra/k8s/README.md)'s Postgres, each in its own folder with a `report.md`: see [e2e](src/test/java/com/geezee/api/e2e/README.md). Needs Docker Desktop with Kubernetes turned on.
 
 ```bash
 npm run test:e2e
 ```
+
+If memory is short it offers the [spot runner](infra/test-runner/README.md) instead.

@@ -38,8 +38,8 @@ One journey:
 npm run test:e2e -- CheckoutPaymentE2eTest
 ```
 
-The script starts its own Postgres on port 55435 and removes it afterwards; your dev database is never touched. Set
-`E2E_PG_PORT` if that port is taken. Plain `mvn test` skips these.
+The app runs here, from the current code, on a new `geezee_e2e` database in the [test stack](../../../../../../../infra/k8s/README.md)'s
+Postgres. The script installs that stack if it is missing. Your dev database is never touched. Plain `mvn test` skips these.
 
 ## How it works
 

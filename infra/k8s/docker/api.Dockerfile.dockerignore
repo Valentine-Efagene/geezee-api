@@ -1,0 +1,4 @@
+# Only these reach Docker. Everything else, such as .env.prod, stays out.
+*
+!pom.xml
+!src/main

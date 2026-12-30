@@ -1,0 +1,117 @@
+{{- range $slot := until (int .Values.slots) }}
+{{- $name := printf "api-%d" $slot }}
+{{- $port := add $.Values.hostPorts.api $slot }}
+{{- $site := printf "http://127.0.0.1:%d" (add $.Values.hostPorts.site $slot) }}
+{{- $standInsPort := add $.Values.hostPorts.standIns $slot }}
+{{- $standIns := printf "http://stand-ins-%d:%d" $slot $standInsPort }}
+---
+{{ include "geezee.hostService" (dict "name" $name "port" $port "targetPort" 8080) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "geezee.labels" $name | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  # Sign-in limits are counted in memory, so there must never be two.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "geezee.labels" $name | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      # A second lock on the real services: if an address below were ever missed, these names lead nowhere.
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames:
+            - api.paystack.co
+            - api.pwnedpasswords.com
+            - www.googleapis.com
+            - email.us-east-1.amazonaws.com
+            - s3.us-east-1.amazonaws.com
+            - geezee-uat.s3.us-east-1.amazonaws.com
+            - secretsmanager.us-east-1.amazonaws.com
+            - sts.us-east-1.amazonaws.com
+      initContainers:
+        # Flyway fills the database when the API starts, but the database has to exist first.
+        - name: database
+          image: {{ $.Values.images.postgres }}
+          command: ["sh", "-c"]
+          args:
+            - |
+              until pg_isready -q -h postgres -p {{ $.Values.hostPorts.postgres }} -U geezee; do sleep 1; done
+              psql -h postgres -p {{ $.Values.hostPorts.postgres }} -U geezee -d postgres -qAt -v ON_ERROR_STOP=1 <<'SQL'
+              select 'create database {{ include "geezee.database" $slot }}'
+              where not exists (select 1 from pg_database where datname = '{{ include "geezee.database" $slot }}') \gexec
+              SQL
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: database-password }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 64Mi }
+      containers:
+        - name: api
+          image: {{ $.Values.images.api }}
+          imagePullPolicy: Never
+          env:
+            - { name: PORT, value: "8080" }
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: database-password }
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:{{ $.Values.hostPorts.postgres }}/{{ include "geezee.database" $slot }}
+            - { name: DATABASE_USERNAME, value: geezee }
+            - { name: SPRING_FLYWAY_ENABLED, value: "true" }
+            - { name: STAGE, value: uat }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: jwt-secret }
+            - { name: JWT_ACCESS_TTL, value: 12h }
+            - { name: AUTH_SCRYPT_LOG_N, value: "14" }
+            - { name: AUTH_REQUIRE_EMAIL_VERIFICATION, value: "true" }
+            - { name: ADMIN_EMAILS, value: {{ $.Values.ownerEmail }} }
+            - { name: GOOGLE_CLIENT_ID, value: {{ $.Values.googleClientId }} }
+            - { name: GOOGLE_KEYS_URL, value: "{{ $standIns }}/google-keys" }
+            - { name: PWNED_PASSWORDS_URL, value: "{{ $standIns }}" }
+            - { name: CORS_ORIGINS, value: "{{ $site }}" }
+            - name: PAYSTACK_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: paystack-key }
+            - name: PAYSTACK_WEBHOOK_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: paystack-webhook-secret }
+            - { name: PAYSTACK_API_URL, value: "{{ $standIns }}" }
+            - { name: CHECKOUT_CALLBACK_BASE_URL, value: "{{ $site }}" }
+            - { name: STORE_FRONT_URL, value: "{{ $site }}" }
+            - { name: EMAIL_ENABLED, value: "true" }
+            - { name: MEDIA_BUCKET, value: geezee-uat }
+            - { name: MEDIA_CDN_BASE_URL, value: "https://uat.cloudfront.net" }
+            - { name: AWS_ACCESS_KEY_ID, value: fake }
+            - { name: AWS_SECRET_ACCESS_KEY, value: fake }
+            - { name: AWS_ENDPOINT_URL_SESV2, value: "{{ $standIns }}" }
+            # The browser uploads to this one, so it needs the address on the machine.
+            - { name: AWS_ENDPOINT_URL_S3, value: "http://127.0.0.1:{{ $standInsPort }}" }
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            httpGet: { path: /health/live, port: 8080 }
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 8080 }
+            periodSeconds: 3
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 640Mi }
+{{- end }}

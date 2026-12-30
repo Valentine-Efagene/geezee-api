@@ -1,0 +1,46 @@
+{{- range $slot := until (int .Values.slots) }}
+{{- $name := printf "stand-ins-%d" $slot }}
+{{- $port := add $.Values.hostPorts.standIns $slot }}
+---
+{{ include "geezee.hostService" (dict "name" $name "port" $port "targetPort" 3000) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "geezee.labels" $name | nindent 4 }}
+spec:
+  # What it remembers (payments, inbox) is in memory, so there must never be two.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels: {{- include "geezee.labels" $name | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: stand-ins
+          image: {{ $.Values.images.standIns }}
+          imagePullPolicy: Never
+          env:
+            - name: PUBLIC_URL
+              value: http://127.0.0.1:{{ $port }}
+            - name: API_URL
+              value: http://api-{{ $slot }}:{{ add $.Values.hostPorts.api $slot }}
+            - name: GOOGLE_CLIENT_ID
+              value: {{ $.Values.googleClientId }}
+            - name: PAYSTACK_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: paystack-webhook-secret }
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 2
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 48Mi }
+            limits: { memory: 160Mi }
+{{- end }}

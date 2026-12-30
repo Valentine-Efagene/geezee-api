@@ -1,0 +1,21 @@
+# How many separate shops run side by side. Each has its own API, stand-ins and database, so parallel tests cannot
+# disturb each other, and each keeps its own sign-in limits.
+slots: 3
+
+# Built on this machine and never pulled.
+images:
+  api: geezee-api:test
+  standIns: geezee-stand-ins:test
+  postgres: postgres:16-alpine
+
+# Addresses on this machine. Slot n adds n. The site and its API front run on the machine itself. See ports.md.
+hostPorts:
+  site: 3130
+  apiFront: 3140
+  api: 3150
+  standIns: 3160
+  postgres: 5436
+
+# Must match GOOGLE_CLIENT in web/e2e/uat/support/stack.ts.
+googleClientId: uat.apps.googleusercontent.com
+ownerEmail: owner@geezee.test

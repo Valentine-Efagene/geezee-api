@@ -10,7 +10,7 @@ _Written by [`UpgradeE2eTest.java`](./UpgradeE2eTest.java) on every run. Do not 
 | ----- | ----- |
 | **Result** | ✅ **PASS** (2 of 2 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 1.6 s |
+| **Duration** | 1.1 s |
 | **Command** | `npm run test:e2e -- UpgradeE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -34,5 +34,5 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 47 ms | — |
-| 2 | Products keep their colour and photos, now on each option, and old orders read as before | ✅ | 65 ms | — |
+| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 22 ms | — |
+| 2 | Products keep their colour and photos, now on each option, and old orders read as before | ✅ | 54 ms | — |

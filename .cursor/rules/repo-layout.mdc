@@ -9,4 +9,5 @@ alwaysApply: true
 - **Application code:** Java / Spring only. Postgres schema via **Flyway** (`src/main/resources/db/migration/`).
 - **Do not** add Node app packages, Drizzle, or Nest artifacts to this repo.
 - **`infra/aws/`** is CDK deploy tooling (not runtime). **`package.json`** exists for Serverless CLI + docker compose convenience scripts only.
+- **`infra/k8s/`** is the local test stack and **`infra/test-runner/`** the optional spot server. Neither is part of production. See `AGENTS.md` for where to run tests.
 - Deploy AWS app with **`STAGE=prod`** by default (see `geezee-aws-no-dev.mdc`).

@@ -10,7 +10,7 @@ _Written by [`GeoLocalitiesE2eTest.java`](./GeoLocalitiesE2eTest.java) on every 
 | ----- | ----- |
 | **Result** | ✅ **PASS** (1 of 1 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 62 ms |
+| **Duration** | 74 ms |
 | **Command** | `npm run test:e2e -- GeoLocalitiesE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 

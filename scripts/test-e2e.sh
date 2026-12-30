@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# API e2e journeys against a throwaway Postgres. Usage: scripts/test-e2e.sh [TestClass]
+# API e2e journeys against the test stack's Postgres. Usage: scripts/test-e2e.sh [TestClass]
+# The app itself runs here, from the current code; only the database is in the cluster.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PORT="${E2E_PG_PORT:-55435}"
-NAME="geezee-api-e2e-$$"
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
+# About what Maven and the test app take, and the cluster if it is not up yet.
+bash infra/test-runner/where-to-run.sh 2500 "The API e2e tests" api-e2e || { code=$?; [[ $code == 4 ]] && exit 0; exit $code; }
 
-docker run -d --name "$NAME" --tmpfs /var/lib/postgresql/data -p "127.0.0.1:$PORT:5432" \
-  -e POSTGRES_USER=geezee -e POSTGRES_PASSWORD=geezee -e POSTGRES_DB=geezee_e2e postgres:16-alpine >/dev/null
-for _ in $(seq 1 60); do
-  # TCP, not the socket: the image's first-boot server only listens on the socket.
-  docker exec "$NAME" pg_isready -q -h 127.0.0.1 -U geezee -d geezee_e2e && break
-  sleep 0.5
-done
+source infra/k8s/scripts/lib.sh
+require_cluster
+installed || TEST_SLOTS=1 bash infra/k8s/scripts/setup.sh
+k rollout status statefulset/postgres --timeout=3m >/dev/null
+[[ "$(psql_in postgres -c "select count(*) from pg_stat_activity where datname like 'geezee_e2e%'")" == 0 ]] || die "Another e2e run is using the database"
+for db in geezee_e2e_upgrade geezee_e2e; do psql_in postgres -c "drop database if exists $db"; done
+psql_in postgres -c "create database geezee_e2e"
 
 # A DATABASE_URL in the shell would win over the test database.
 env -u DATABASE_URL -u SPRING_DATASOURCE_URL RUN_E2E=1 \
-  E2E_DATABASE_URL="jdbc:postgresql://127.0.0.1:$PORT/geezee_e2e" \
+  E2E_DATABASE_URL="jdbc:postgresql://127.0.0.1:$(port postgres)/geezee_e2e" E2E_DATABASE_PASSWORD="$(secret database-password)" \
   mvn -q test -Dtest="${1:-*E2eTest}" -Dsurefire.failIfNoSpecifiedTests=false

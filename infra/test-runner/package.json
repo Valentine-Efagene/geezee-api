@@ -1,0 +1,8 @@
+{
+  "name": "@geezee/test-runner",
+  "private": true,
+  "description": "One temporary spot server that runs the Geezee tests and then terminates itself.",
+  "scripts": { "test": "bash test.sh && bash test-worker.sh", "synth": "cdk synth --quiet" },
+  "dependencies": { "aws-cdk-lib": "^2.230.0", "constructs": "^10.4.2" },
+  "devDependencies": { "@types/node": "^22.0.0", "aws-cdk": "^2.1030.0", "ts-node": "^10.9.2", "typescript": "^5.8.0" }
+}

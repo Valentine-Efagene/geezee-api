@@ -51,9 +51,9 @@ public abstract class ApiE2eTest {
         System.setProperty("aws.endpointUrlSesV2", providers.url());
         System.setProperty("aws.accessKeyId", "fake");
         System.setProperty("aws.secretAccessKey", "fake");
-        p.add("spring.datasource.url", () -> System.getenv().getOrDefault("E2E_DATABASE_URL", "jdbc:postgresql://127.0.0.1:55435/" + DATABASE));
+        p.add("spring.datasource.url", () -> System.getenv().getOrDefault("E2E_DATABASE_URL", "jdbc:postgresql://127.0.0.1:5436/" + DATABASE));
         p.add("spring.datasource.username", () -> "geezee");
-        p.add("spring.datasource.password", () -> "geezee");
+        p.add("spring.datasource.password", () -> System.getenv().getOrDefault("E2E_DATABASE_PASSWORD", "geezee"));
         p.add("spring.flyway.enabled", () -> true);
         p.add("geezee.stage", () -> "e2e");
         p.add("geezee.auth.secret", () -> "e2e-only-signing-secret-32-bytes-long");

@@ -1,0 +1,45 @@
+{{ include "geezee.hostService" (dict "name" "postgres" "port" .Values.hostPorts.postgres "targetPort" 5432) }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: {{- include "geezee.labels" "postgres" | nindent 4 }}
+spec:
+  serviceName: postgres
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels: {{- include "geezee.labels" "postgres" | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          # The data is thrown away, so trade crash safety for speed.
+          args: ["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+          env:
+            - name: POSTGRES_USER
+              value: geezee
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: geezee-test, key: database-password }
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              # Over TCP: the image's first-boot server only listens on the socket.
+              command: ["pg_isready", "-q", "-h", "127.0.0.1", "-U", "geezee"]
+            periodSeconds: 2
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          emptyDir: { sizeLimit: 2Gi }

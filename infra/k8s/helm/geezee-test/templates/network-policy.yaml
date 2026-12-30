@@ -1,0 +1,20 @@
+# Pods may only talk to each other and to DNS. k3s on the spot runner enforces this. Docker Desktop does not, so there
+# the fake keys, stand-in addresses and hostAliases in api.yaml do the job.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: no-internet
+  labels: {{- include "geezee.labels" "network-policy" | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }

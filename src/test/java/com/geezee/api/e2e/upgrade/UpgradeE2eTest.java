@@ -16,6 +16,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class UpgradeE2eTest extends ApiE2eTest {
     private static final String LIVE = "24";
     @Value("${spring.datasource.url}") String url;
+    @Value("${spring.datasource.password}") String password;
     private JdbcTemplate old;
     private DataSource source;
 
@@ -24,7 +25,7 @@ class UpgradeE2eTest extends ApiE2eTest {
     void liveShop() {
         db.execute("drop database if exists geezee_e2e_upgrade");
         db.execute("create database geezee_e2e_upgrade");
-        source = new DriverManagerDataSource(url.replaceFirst("/geezee_e2e$", "/geezee_e2e_upgrade"), "geezee", "geezee");
+        source = new DriverManagerDataSource(url.replaceFirst("/geezee_e2e$", "/geezee_e2e_upgrade"), "geezee", password);
         flyway(LIVE).migrate();
         old = new JdbcTemplate(source);
         old.update("update shop_settings set delivery_code_max_attempts=12 where id='default'");

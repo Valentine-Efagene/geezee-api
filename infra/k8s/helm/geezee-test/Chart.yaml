@@ -1,0 +1,5 @@
+apiVersion: v2
+name: geezee-test
+description: Geezee test stack for a local Kubernetes. Production runs on AWS and never uses this chart.
+type: application
+version: 0.1.0

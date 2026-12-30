@@ -10,7 +10,7 @@ _Written by [`StoreSettingsE2eTest.java`](./StoreSettingsE2eTest.java) on every 
 | ----- | ----- |
 | **Result** | ✅ **PASS** (12 of 12 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 454 ms |
+| **Duration** | 613 ms |
 | **Command** | `npm run test:e2e -- StoreSettingsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -44,15 +44,15 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Service reports healthy with its database | ✅ | 6 ms | `GET /health/live → 200`<br/>`GET /health/ready → 200` |
-| 2 | Saved contact details appear on the storefront | ✅ | 74 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`GET /settings/store → 200`<br/>`PATCH /admin/settings → 200` |
-| 3 | Private settings stay out of the public response | ✅ | 9 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
+| 1 | Service reports healthy with its database | ✅ | 10 ms | `GET /health/live → 200`<br/>`GET /health/ready → 200` |
+| 2 | Saved contact details appear on the storefront | ✅ | 174 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /me/second-factor/setup → 200`<br/>`POST /me/second-factor/enable → 200`<br/>`GET /settings/store → 200`<br/>`PATCH /admin/settings → 200` |
+| 3 | Private settings stay out of the public response | ✅ | 8 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
 | 4 | Clearing a field removes it | ✅ | 8 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/store → 200` |
-| 5 | Bad values are refused, including script links | ✅ | 16 ms | `PATCH /admin/settings → 400` |
-| 6 | A new delivery fee applies to the next checkout | ✅ | 49 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
-| 7 | States and their areas load for the checkout form | ✅ | 16 ms | `GET /geo/NG/states → 200`<br/>`GET /geo/NG/LA/cities → 200`<br/>`GET /geo/NG/XX/cities → 400` |
-| 8 | Each state can have its own delivery fee, and the rest use the default | ✅ | 36 ms | `PATCH /admin/settings → 200`<br/>`GET /geo/NG/states → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
-| 9 | Changing state before paying charges the new state's fee and holds one piece, not two | ✅ | 36 ms | `POST /checkout → 201`<br/>`PATCH /admin/settings → 200` |
+| 5 | Bad values are refused, including script links | ✅ | 13 ms | `PATCH /admin/settings → 400` |
+| 6 | A new delivery fee applies to the next checkout | ✅ | 33 ms | `PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
+| 7 | States and their areas load for the checkout form | ✅ | 23 ms | `GET /geo/NG/states → 200`<br/>`GET /geo/NG/LA/cities → 200`<br/>`GET /geo/NG/XX/cities → 400` |
+| 8 | Each state can have its own delivery fee, and the rest use the default | ✅ | 95 ms | `PATCH /admin/settings → 200`<br/>`GET /geo/NG/states → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201` |
+| 9 | Changing state before paying charges the new state's fee and holds one piece, not two | ✅ | 63 ms | `POST /checkout → 201`<br/>`PATCH /admin/settings → 200` |
 | 10 | A state can deliver free or go back to the default, and a bad fee saves nothing | ✅ | 54 ms | `PATCH /admin/settings → 200`<br/>`POST /checkout → 201`<br/>`PATCH /admin/settings → 400`<br/>`GET /settings/checkout → 200`<br/>`GET /geo/NG/states → 200` |
-| 11 | The number of wrong delivery codes allowed starts at 12 and stays from 3 to 20 | ✅ | 54 ms | `GET /admin/settings → 200`<br/>`PATCH /admin/settings → 400`<br/>`PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200` |
-| 12 | The size guide is empty until the owner writes it, then shoppers see their words | ✅ | 39 ms | `GET /settings/store → 200`<br/>`PATCH /admin/settings → 200`<br/>`GET /admin/settings → 200`<br/>`PATCH /admin/settings → 400` |
+| 11 | The number of wrong delivery codes allowed starts at 12 and stays from 3 to 20 | ✅ | 30 ms | `GET /admin/settings → 200`<br/>`PATCH /admin/settings → 400`<br/>`PATCH /admin/settings → 200`<br/>`GET /settings/checkout → 200` |
+| 12 | The size guide is empty until the owner writes it, then shoppers see their words | ✅ | 24 ms | `GET /settings/store → 200`<br/>`PATCH /admin/settings → 200`<br/>`GET /admin/settings → 200`<br/>`PATCH /admin/settings → 400` |

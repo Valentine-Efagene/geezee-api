@@ -22,14 +22,15 @@ public class ApiRateLimits implements HandlerInterceptor {
     @Override public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (!(handler instanceof HandlerMethod) || "OPTIONS".equals(request.getMethod())) return true;
         var path = String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
-        if (path.startsWith("/health/") || path.startsWith("/docs") || path.equals("/webhooks/paystack")
-                || path.equals("/orders/by-reference/{reference}")) return true;
+        if (path.startsWith("/health/") || path.startsWith("/docs") || path.equals("/webhooks/paystack")) return true;
         int max = 100;
         long seconds = 60;
+        if (path.equals("/orders/by-reference/{reference}")) max = 30;
+        if (path.equals("/me/export")) { max = 10; seconds = 3600; }
         if ("POST".equals(request.getMethod())) {
             switch (path) {
                 case "/auth/sign-up" -> { max = 10; seconds = 3600; }
-                case "/auth/token" -> { max = 30; seconds = 900; }
+                case "/auth/token", "/auth/token/second-factor", "/auth/google" -> { max = 30; seconds = 900; }
                 case "/checkout" -> max = 20;
                 case "/orders/{id}/payment" -> max = 30;
                 case "/orders/{id}/cancel", "/orders/{id}/receipt", "/orders/{id}/reviews", "/orders/{id}/reviews/photo-url" -> { max = 20; seconds = 900; }
@@ -47,6 +48,9 @@ public class ApiRateLimits implements HandlerInterceptor {
         var normalized = Normalizer.normalize(email.trim(),Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
         take("account|" + request.getRequestURI() + "|" + request.getRemoteAddr() + "|" + normalized,5,900);
     }
+
+    /** The docs take an admin's password too, so guesses there are limited as well. */
+    void docs(HttpServletRequest request) { take("docs|" + request.getRemoteAddr(),30,900); }
 
     private void take(String key, int limit, long seconds) {
         long now = System.currentTimeMillis();

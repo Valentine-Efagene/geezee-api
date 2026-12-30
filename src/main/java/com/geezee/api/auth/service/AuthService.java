@@ -1,6 +1,8 @@
 package com.geezee.api.auth.service;
 
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.auth.service.AccountEmails.Device;
+import com.geezee.api.auth.web.ChangePasswordResponse;
 import com.geezee.api.auth.web.SignUpResponse;
 import com.geezee.api.auth.web.TokenResponse;
 import com.geezee.api.config.GeezeeProperties;
@@ -32,27 +34,31 @@ public class AuthService {
     private final TokenService tokens;
     private final GeezeeProperties config;
     private final TransactionalEmailService email;
+    private final SecondFactorService factors;
+    private final AccountEmails emails;
+    private final GoogleSignIn google;
 
     public AuthService(UsersService users, UserRepository repository, TokenService tokens, GeezeeProperties config,
-                       TransactionalEmailService email) {
+                       TransactionalEmailService email, SecondFactorService factors, AccountEmails emails, GoogleSignIn google) {
         this.users = users; this.repository = repository; this.tokens = tokens; this.config = config; this.email = email;
+        this.factors = factors; this.emails = emails; this.google = google;
     }
 
     @Transactional
-    public SignUpResponse signUp(String address, String name, String phone, String password) {
+    public SignUpResponse signUp(String address, String name, String phone, String password, Device device) {
         // An admin address must always be confirmed. Otherwise anyone who knows it could sign up first and run the shop.
         boolean needs = config.auth().requireEmailVerification() || users.isAdminEmail(address);
-        var user = users.create(address, name.isEmpty() ? null : name, NigerianPhone.require(phone), hash(password), !needs);
+        var user = users.create(address, name.isEmpty() ? null : name, NigerianPhone.require(phone), hash(password), false);
         if (user == null) {
             throw new ApiStatusException(HttpStatus.CONFLICT,
                     "An account with this email already exists");
         }
         if (needs) { sendCode(user, false); return new SignUpResponse(true, null); }
-        return new SignUpResponse(false, tokens.issue(user));
+        return new SignUpResponse(false, start(user, device, true));
     }
 
     @Transactional
-    public TokenResponse signIn(String address, String password) {
+    public TokenResponse signIn(String address, String password, Device device) {
         var user = repository.lockByEmail(address);
         if (user == null) { hash(password); throw invalid("Invalid email or password"); }
         var hash = user.passwordHash();
@@ -62,7 +68,50 @@ public class AuthService {
                     "Your email is not confirmed yet. Enter the code we sent you, or resend a new code.",
                     "EMAIL_NOT_VERIFIED");
         if (hash.startsWith("scrypt:")) repository.replacePassword(hash(password), user.id(), hash);
-        return tokens.issue(user);
+        return start(user, device, false);
+    }
+
+    /** A wrong code is counted, so it must not roll back. */
+    @Transactional(noRollbackFor = ApiStatusException.class)
+    public TokenResponse signInSecondStep(String challenge, String code, Device device) {
+        var user = factors.redeem(challenge, code);
+        emails.signedIn(user, device, false);
+        return tokens.issue(user, true);
+    }
+
+    @Transactional
+    public TokenResponse signInWithGoogle(String credential, Device device) {
+        var identity = google.verify(credential);
+        var user = repository.findByGoogle(identity.subject());
+        if (user != null) return start(user, device, false);
+        user = repository.lockByEmail(identity.email());
+        boolean isNew = user == null;
+        if (isNew) {
+            // Being the owner takes a mailbox Google itself runs, or the emailed code.
+            if (!identity.ownsAddress() && users.isAdminEmail(identity.email())) throw invalid("Sign up with a password for this email");
+            user = users.create(identity.email(), identity.name(), null, User.NO_PASSWORD, identity.ownsAddress());
+            if (user == null) throw invalid("Google sign-in did not work. Try again.");
+        } else if (user.googleSubject() != null || !identity.ownsAddress()) {
+            // Google confirmed this address once but does not run it, so it may belong to someone else now.
+            throw new ApiStatusException(HttpStatus.CONFLICT, "This email already has an account. Sign in with your password.");
+        } else if (user.emailVerifiedAt() == null) {
+            // Someone else may have opened this with an address that was not theirs, so their way in goes.
+            repository.claimForGoogle(user.id());
+            tokens.revokeAll(user.id());
+            emails.changed(user.email(), user, "Google sign-in is linked",
+                    "You can now sign in with your Google account. Your old password no longer works. To use a password again, choose Forgot password.");
+        } else {
+            emails.changed(user.email(), user, "Google sign-in is linked", "You can now sign in with your Google account or your password.");
+        }
+        repository.linkGoogle(user.id(), identity.subject());
+        return start(repository.findById(user.id()), device, isNew);
+    }
+
+    /** A session, or a challenge when this account also needs a code. */
+    private TokenResponse start(User user, Device device, boolean isNew) {
+        if (user.hasSecondFactor()) return TokenResponse.challenge(factors.challenge(user));
+        emails.signedIn(user, device, isNew);
+        return tokens.issue(user, false);
     }
 
     public OkResponse resend(String address) {
@@ -78,14 +127,14 @@ public class AuthService {
     }
 
     @Transactional
-    public TokenResponse confirm(String address, String code) {
+    public TokenResponse confirm(String address, String code, Device device) {
         var user = users.findByEmail(address);
         var otp = "otp:" + code;
         if (user == null) throw invalid("Invalid confirmation code");
         // An already verified account must still prove possession before receiving a session.
         if (!matches(user.emailVerificationCodeHash(), otp) || !repository.confirmEmail(user.id(), otp))
             throw invalid("Invalid or expired confirmation code");
-        return tokens.issue(user);
+        return start(user, device, true);
     }
 
     @Transactional
@@ -108,21 +157,21 @@ public class AuthService {
         }
         if (!PasswordHash.verify(password, user.passwordHash())) return Optional.empty();
         if (user.role() != UserRole.ADMIN || user.emailVerifiedAt() == null) return Optional.empty();
-        return Optional.of(UsersService.session(user));
+        return Optional.of(UsersService.session(user, false));
     }
 
     @Transactional
-    public OkResponse change(SessionUser session, String old, String proposed) {
+    public ChangePasswordResponse change(SessionUser session, String old, String proposed) {
         var user = users.findById(session.id());
         if (user == null || !PasswordHash.verify(old, user.passwordHash())
                 || !repository.replacePassword(hash(proposed), session.id(), user.passwordHash()))
             throw invalid("Current password is incorrect");
         tokens.revokeAll(session.id());
-        return OK;
+        return new ChangePasswordResponse(true, tokens.issue(users.findById(session.id()), session.secondFactor()));
     }
 
     private void sendCode(User user, boolean reset) {
-        var code = Integer.toString(100000 + PasswordHash.RANDOM.nextInt(900000));
+        var code = newCode();
         String field = reset ? "password_reset" : "email_verification";
         repository.storeCode(user.id(), "otp:" + code, reset);
         if (config.auth().logEmailCodes() || !"prod".equals(config.stage()))
@@ -136,6 +185,8 @@ public class AuthService {
             });
         else send.run();
     }
+
+    static String newCode() { return Integer.toString(100000 + PasswordHash.RANDOM.nextInt(900000)); }
 
     private String hash(String password) { return PasswordHash.hash(password, config.auth().scryptLogN()); }
     private static ApiStatusException invalid(String message) {

@@ -1,7 +1,7 @@
 package com.geezee.api.config;
 
 import com.geezee.api.auth.service.AuthService;
-import com.geezee.api.users.domain.UserRole;
+import com.geezee.api.web.ApiStatusException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,9 +21,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 class DocsBasicAuthFilter extends OncePerRequestFilter {
     private final AuthService auth;
+    private final ApiRateLimits limits;
 
-    DocsBasicAuthFilter(AuthService auth) {
+    DocsBasicAuthFilter(AuthService auth, ApiRateLimits limits) {
         this.auth = auth;
+        this.limits = limits;
     }
 
     @Override
@@ -37,6 +39,14 @@ class DocsBasicAuthFilter extends OncePerRequestFilter {
         if (!hasAdmin()) {
             var header = request.getHeader("Authorization");
             if (header != null && header.regionMatches(true, 0, "Basic ", 0, 6)) {
+                try {
+                    limits.docs(request);
+                } catch (ApiStatusException ex) {
+                    response.setStatus(ex.status.value());
+                    response.setContentType("text/plain;charset=UTF-8");
+                    response.getWriter().write(ex.getMessage());
+                    return;
+                }
                 Optional.ofNullable(decodeBasic(header.substring(6).trim()))
                         .flatMap(creds -> auth.authenticateAdminCredentials(creds.email(), creds.password()))
                         .ifPresent(session -> SecurityContextHolder.getContext().setAuthentication(

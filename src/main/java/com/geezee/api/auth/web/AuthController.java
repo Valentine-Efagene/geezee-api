@@ -1,6 +1,7 @@
 package com.geezee.api.auth.web;
 
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.auth.service.AccountEmails.Device;
 import com.geezee.api.auth.service.AuthService;
 import com.geezee.api.auth.service.TokenService;
 import com.geezee.api.config.ApiRateLimits;
@@ -28,14 +29,24 @@ public class AuthController {
 
     @PostMapping("/auth/sign-up")
     @ResponseStatus(HttpStatus.CREATED)
-    SignUpResponse signUp(@Valid @RequestBody SignUp body) {
+    SignUpResponse signUp(HttpServletRequest request, @Valid @RequestBody SignUp body) {
         var name = (optionalName(body.givenName(), "givenName") + " " + optionalName(body.familyName(), "familyName")).trim();
-        return auth.signUp(body.email().toLowerCase(Locale.ROOT), name, body.phone(), body.password());
+        return auth.signUp(body.email().toLowerCase(Locale.ROOT), name, body.phone(), body.password(), device(request, body.deviceId()));
     }
 
     @PostMapping("/auth/token")
     TokenResponse signIn(HttpServletRequest request, @Valid @RequestBody SignIn body) {
-        return auth.signIn(account(request, body.email()), body.password());
+        return auth.signIn(account(request, body.email()), body.password(), device(request, body.deviceId()));
+    }
+
+    @PostMapping("/auth/token/second-factor")
+    TokenResponse secondStep(HttpServletRequest request, @Valid @RequestBody SecondStep body) {
+        return auth.signInSecondStep(body.challenge(), body.code(), device(request, body.deviceId()));
+    }
+
+    @PostMapping("/auth/google")
+    TokenResponse google(HttpServletRequest request, @Valid @RequestBody Google body) {
+        return auth.signInWithGoogle(body.credential(), device(request, body.deviceId()));
     }
 
     @PostMapping("/auth/token/refresh")
@@ -57,7 +68,7 @@ public class AuthController {
 
     @PostMapping("/auth/confirm-email")
     TokenResponse confirm(HttpServletRequest request, @Valid @RequestBody Confirm body) {
-        return auth.confirm(account(request, body.email()), required(body.code().trim(), "code", 1, Integer.MAX_VALUE));
+        return auth.confirm(account(request, body.email()), required(body.code().trim(), "code", 1, Integer.MAX_VALUE), device(request, body.deviceId()));
     }
 
     @PostMapping("/auth/reset-password")
@@ -66,7 +77,7 @@ public class AuthController {
     }
 
     @PostMapping("/auth/change-password")
-    OkResponse change(@AuthenticationPrincipal SessionUser session, @Valid @RequestBody Change body) {
+    ChangePasswordResponse change(@AuthenticationPrincipal SessionUser session, @Valid @RequestBody Change body) {
         return auth.change(session, body.previousPassword(), body.proposedPassword());
     }
 
@@ -75,6 +86,8 @@ public class AuthController {
         limits.account(request, email);
         return email;
     }
+
+    private static Device device(HttpServletRequest request, String id) { return new Device(id, request.getHeader("User-Agent")); }
 
     private static String optionalName(PatchField<String> field, String name) {
         return field == null ? "" : required(trim(field.value()), name, 1, 80);

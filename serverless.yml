@@ -21,6 +21,8 @@ custom:
       authLogEmailCodes: 'true'
       enableSwagger: 'true'
       authRequireEmailVerification: 'false'
+      authRequireAdminSecondFactor: 'true'
+      googleClientId: ''
     prod:
       corsOrigins: 'http://localhost:3000,https://geezeehairs.com,https://www.geezeehairs.com'
       httpCorsOrigins:
@@ -36,6 +38,9 @@ custom:
       authLogEmailCodes: 'false'
       enableSwagger: 'true'
       authRequireEmailVerification: 'false'
+      authRequireAdminSecondFactor: 'true'
+      # Web client ID from Google Cloud (not a secret). Google sign-in is off while this is empty.
+      googleClientId: ''
   cfg: ${self:custom.stageConfig.${self:custom.stage}}
 
 provider:
@@ -64,6 +69,8 @@ provider:
     STORE_FRONT_URL: ${self:custom.cfg.storeFrontUrl}
     EMAIL_LOGO_URL: ${self:custom.cfg.storeFrontUrl}/logo.png
     AUTH_REQUIRE_EMAIL_VERIFICATION: ${self:custom.cfg.authRequireEmailVerification}
+    AUTH_REQUIRE_ADMIN_SECOND_FACTOR: ${self:custom.cfg.authRequireAdminSecondFactor}
+    GOOGLE_CLIENT_ID: ${self:custom.cfg.googleClientId}
     AUTH_LOG_EMAIL_CODES: ${self:custom.cfg.authLogEmailCodes}
     ENABLE_SWAGGER: ${self:custom.cfg.enableSwagger}
     MEDIA_BUCKET: ${ssm:/geezee/${self:custom.stage}/media/bucket-name}

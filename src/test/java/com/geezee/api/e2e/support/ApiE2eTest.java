@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.geezee.api.auth.service.Totp;
 import com.geezee.api.config.ApiRateLimits;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -58,6 +59,8 @@ public abstract class ApiE2eTest {
         p.add("geezee.auth.secret", () -> "e2e-only-signing-secret-32-bytes-long");
         p.add("geezee.auth.admin-emails", () -> ADMIN);
         p.add("geezee.auth.scrypt-log-n", () -> 14);
+        p.add("geezee.auth.google-client-id", () -> FakeProviders.GOOGLE_CLIENT);
+        p.add("geezee.auth.google-keys-url", () -> providers.url() + "/google-keys");
         p.add("geezee.paystack.secret", () -> PAYSTACK_SECRET);
         p.add("geezee.paystack.webhook-signing-secret", () -> PAYSTACK_WEBHOOK_SECRET);
         p.add("geezee.paystack.api-url", providers::url);
@@ -122,12 +125,21 @@ public abstract class ApiE2eTest {
         return post("/auth/sign-up", Map.of("email", email, "password", PASSWORD, "phone", "08031234567", "givenName", "Ada", "familyName", "Obi"))
                 .expect(201).body().path("tokens");
     }
-    /** Admin addresses must always confirm the emailed code. */
+    /** Admin addresses must always confirm the emailed code, then turn on two-step sign-in. */
     protected String adminToken() {
         signUp(ADMIN);
-        var code = emailedCode(ADMIN);
+        var confirmed = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
+        var token = secondFactor(confirmed.path("accessToken").asText()).token();
         providers.mails.clear();
-        return post("/auth/confirm-email", Map.of("email", ADMIN, "code", code)).expect(200).body().path("accessToken").asText();
+        return token;
+    }
+    protected record SecondFactor(String token, String code) {}
+    /** Turns on two-step sign-in, as the owner must before the dashboard opens. */
+    protected SecondFactor secondFactor(String token) {
+        var secret = post("/me/second-factor/setup", Map.of("password", PASSWORD), token).expect(200).body().path("secret").asText();
+        var code = Totp.code(Totp.fromBase32(secret), Totp.step(Instant.now()));
+        var on = post("/me/second-factor/enable", Map.of("code", code), token).expect(200).body();
+        return new SecondFactor(on.path("tokens").path("accessToken").asText(), code);
     }
     protected String emailedCode(String to) {
         var mail = providers.mails.stream().filter(m -> m.to().equals(to)).reduce((a, b) -> b).orElseThrow();

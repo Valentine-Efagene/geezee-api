@@ -72,7 +72,8 @@ class AccountsE2eTest extends ApiE2eTest {
     @Test @Order(8) @DisplayName("Changing the password needs the old one and ends other sessions")
     void changesPassword() {
         post("/auth/change-password", Map.of("previousPassword", "wrong-password", "proposedPassword", LAST_PASSWORD), access).expect(401);
-        post("/auth/change-password", Map.of("previousPassword", NEW_PASSWORD, "proposedPassword", LAST_PASSWORD), access).expect(200);
+        access = post("/auth/change-password", Map.of("previousPassword", NEW_PASSWORD, "proposedPassword", LAST_PASSWORD), access)
+                .expect(200).body().path("tokens").path("accessToken").asText();
         post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(401);
         post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200);
     }
@@ -102,7 +103,7 @@ class AccountsE2eTest extends ApiE2eTest {
         post("/auth/token", Map.of("email", ADMIN, "password", PASSWORD)).expect(401);
         post("/auth/confirm-email", Map.of("email", ADMIN, "code", "000000")).expect(401);
         var tokens = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
-        get("/admin/dashboard", tokens.path("accessToken").asText()).expect(200);
+        get("/admin/dashboard", secondFactor(tokens.path("accessToken").asText()).token()).expect(200);
     }
 
     @Test @Order(12) @DisplayName("Repeated sign-in attempts on one account are throttled")

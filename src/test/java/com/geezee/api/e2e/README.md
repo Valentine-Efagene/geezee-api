@@ -5,6 +5,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | Journey | Report |
 | ------- | ------ |
 | [Accounts and sessions](accounts/AccountsE2eTest.java) | [report](accounts/report.md) |
+| [Account security](accountsecurity/AccountSecurityE2eTest.java) | [report](accountsecurity/report.md) |
 | [Browsing the catalogue](catalogbrowse/CatalogBrowseE2eTest.java) | [report](catalogbrowse/report.md) |
 | [Managing products](productadmin/ProductAdminE2eTest.java) | [report](productadmin/report.md) |
 | [Checkout and payment](checkoutpayment/CheckoutPaymentE2eTest.java) | [report](checkoutpayment/report.md) |

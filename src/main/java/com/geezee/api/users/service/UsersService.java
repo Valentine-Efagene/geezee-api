@@ -41,7 +41,7 @@ public class UsersService {
         return new UserProfile(user.id(), user.email(), user.name(), user.phone(), user.role());
     }
 
-    public static SessionUser session(User user) {
-        return new SessionUser(user.id(), user.email(), user.name(), user.phone(), user.role(), user.createdAt());
+    public static SessionUser session(User user, boolean secondFactor) {
+        return new SessionUser(user.id(), user.email(), user.name(), user.phone(), user.role(), user.createdAt(), secondFactor);
     }
 }

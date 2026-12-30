@@ -31,6 +31,8 @@ public class RefreshTokenRepository {
     }
     public void revokeUser(String id) {
         jdbc.update("update refresh_tokens set revoked = true where user_id = ?", id);
+        jdbc.update("delete from sign_in_challenges where user_id = ?", id);
+        jdbc.update("update users set session_version = session_version + 1 where id = ?", id);
     }
     public void revokeFamily(String id) {
         jdbc.update("update refresh_tokens set revoked = true where family_id = ?", id);

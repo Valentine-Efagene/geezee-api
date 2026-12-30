@@ -1,6 +1,7 @@
 package com.geezee.api.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.auth.service.TokenService;
 import com.geezee.api.users.domain.UserRole;
 import com.geezee.api.web.ErrorResponse;
@@ -33,7 +34,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, TokenService tokens, ObjectMapper json,
+    SecurityFilterChain apiSecurity(HttpSecurity http, TokenService tokens, ObjectMapper json, GeezeeProperties config,
                                     DocsBasicAuthFilter docsBasicAuth) throws Exception {
         var bearerAuth = new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -42,6 +43,7 @@ public class SecurityConfig {
                 if (header != null && !header.regionMatches(true, 0, "Basic ", 0, 6)) {
                     tokens.authenticate(header).ifPresent(session -> {
                         var access = session.role() == UserRole.ADMIN
+                                && (session.secondFactor() || !config.auth().requireAdminSecondFactor())
                                 ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN")) : List.<SimpleGrantedAuthority>of();
                         SecurityContextHolder.getContext().setAuthentication(
                                 new UsernamePasswordAuthenticationToken(session, null, access));
@@ -68,7 +70,13 @@ public class SecurityConfig {
                     }
                     res.setHeader("WWW-Authenticate", "Bearer realm=\"geezee\"");
                     error(json, res, HttpStatus.UNAUTHORIZED, "Unauthorized");
-                }).accessDeniedHandler((req,res,ex) -> error(json, res, HttpStatus.FORBIDDEN, "Forbidden")))
+                }).accessDeniedHandler((req,res,ex) -> {
+                    var user = SecurityContextHolder.getContext().getAuthentication();
+                    if (user != null && user.getPrincipal() instanceof SessionUser session && session.role() == UserRole.ADMIN)
+                        error(json, res, new ErrorResponse(HttpStatus.FORBIDDEN.value(),
+                                "Turn on two-step sign-in to use the dashboard", "SECOND_FACTOR_REQUIRED", null));
+                    else error(json, res, HttpStatus.FORBIDDEN, "Forbidden");
+                }))
                 .addFilterBefore(bearerAuth, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(docsBasicAuth, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
@@ -77,7 +85,7 @@ public class SecurityConfig {
                                 "/settings/checkout", "/settings/store", "/geo/*/states", "/geo/*/*/cities",
                                 "/health/live", "/health/ready", "/orders/by-reference/*", "/rider/handoff/*").permitAll()
                         .requestMatchers("/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/refresh",
+                        .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/second-factor", "/auth/google", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
                                 "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/*/cancel", "/orders/*/receipt", "/orders/*/reviews", "/orders/*/reviews/*", "/orders/view", "/orders/track",
                                 "/rider/handoff/*/confirm", "/webhooks/paystack", "/products/*/waitlist").permitAll()
@@ -94,7 +102,7 @@ public class SecurityConfig {
 
     @Bean OpenApiCustomizer authenticatedRoutes() {
         return api -> api.getPaths().forEach((path,item) -> {
-            if (path.startsWith("/admin/") || List.of("/me","/auth/change-password","/orders/mine","/checkout").contains(path) || path.startsWith("/wishlist"))
+            if (path.startsWith("/admin/") || List.of("/me","/auth/change-password","/orders/mine","/checkout").contains(path) || path.startsWith("/wishlist") || path.startsWith("/me/"))
                 item.readOperations().forEach(operation -> {
                     if (path.equals("/checkout")) operation.addSecurityItem(new SecurityRequirement());
                     operation.addSecurityItem(new SecurityRequirement().addList("access-token"));
@@ -104,9 +112,13 @@ public class SecurityConfig {
 
     private static void error(ObjectMapper json, HttpServletResponse response, HttpStatus status, String message)
             throws IOException {
-        response.setStatus(status.value());
+        error(json, response, new ErrorResponse(status.value(), message));
+    }
+
+    private static void error(ObjectMapper json, HttpServletResponse response, ErrorResponse body) throws IOException {
+        response.setStatus(body.statusCode());
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json");
-        response.getWriter().write(json.writeValueAsString(new ErrorResponse(status.value(), message)));
+        response.getWriter().write(json.writeValueAsString(body));
     }
 }

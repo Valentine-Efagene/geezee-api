@@ -4,10 +4,21 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +44,27 @@ public final class FakeProviders {
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public volatile boolean mailDown;
 
+    public static final String GOOGLE_CLIENT = "geezee-e2e.apps.googleusercontent.com";
+    private final RSAKey googleKey = rsaKey(), strangerKey = rsaKey();
+
+    private static RSAKey rsaKey() {
+        try { return new RSAKeyGenerator(2048).keyID("google-1").generate(); }
+        catch (JOSEException ex) { throw new IllegalStateException(ex); }
+    }
+
+    /** What Google's button hands the browser. {@code fault} is forged, audience, issuer, expired or null. */
+    public String googleToken(String subject, String email, boolean verified, String fault) {
+        var claims = new JWTClaimsSet.Builder().subject(subject).claim("email", email).claim("email_verified", verified).claim("name", "Tola Ade")
+                .issuer("issuer".equals(fault) ? "https://evil.test" : "https://accounts.google.com")
+                .audience("audience".equals(fault) ? "another-app" : GOOGLE_CLIENT)
+                .expirationTime(Date.from(Instant.now().plusSeconds("expired".equals(fault) ? -600 : 600))).build();
+        try {
+            var token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("google-1").build(), claims);
+            token.sign(new RSASSASigner("forged".equals(fault) ? strangerKey : googleKey));
+            return token.serialize();
+        } catch (JOSEException ex) { throw new IllegalStateException(ex); }
+    }
+
     FakeProviders() {
         try { server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0); }
         catch (IOException ex) { throw new IllegalStateException(ex); }
@@ -47,6 +79,7 @@ public final class FakeProviders {
                 "meta", Map.of("pageCount", 1))));
         server.createContext("/refund", this::refund);
         server.createContext("/v2/email/outbound-emails", this::email);
+        server.createContext("/google-keys", x -> reply(x, 200, new JWKSet(googleKey.toPublicJWK()).toJSONObject()));
         server.start();
     }
 

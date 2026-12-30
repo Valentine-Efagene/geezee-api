@@ -52,6 +52,54 @@
       }
     },
     {
+      "code": "new_sign_in",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "New sign-in",
+      "description": "Sent when someone signs in from a browser we have not seen before.",
+      "subject": "New sign-in to your {{brandName}} account",
+      "textBody": "{{greeting}}\n\nYour account was opened from a new browser.\n\n{{device}}\n{{when}}\n\nIf this was you, there is nothing to do. If not, change your password now: {{resetUrl}}\nThen sign out of all devices: {{securityUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\">Your account was opened from a new browser.</p>\n<p style=\"margin:0 0 16px;\"><strong>{{device}}</strong><br>{{when}}</p>\n<p style=\"margin:0 0 16px;\">If this was you, there is nothing to do.</p>\n<p style=\"margin:0;\">If not, <a href=\"{{resetUrl}}\" style=\"color:#1c1917;\">change your password</a> now, then <a href=\"{{securityUrl}}\" style=\"color:#1c1917;\">sign out of all devices</a>.</p>",
+      "sampleVariables": {
+        "greeting": "Hello Jane,",
+        "device": "Chrome on Windows",
+        "when": "1 December 2026, 9:05 AM (Lagos)",
+        "securityUrl": "https://example.com/settings/security",
+        "resetUrl": "https://example.com/forgot-password"
+      }
+    },
+    {
+      "code": "email_change",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Confirm new email",
+      "description": "Code sent to a new address before it replaces the old one.",
+      "subject": "Confirm your new {{brandName}} email",
+      "textBody": "{{greeting}}\n\nEnter this code to use this address for your account:\n\n{{code}}\n\nIt expires in {{expiryMinutes}} minutes. If you did not ask for this, ignore this email.",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\">Enter this code to use this address for your account:</p>\n<p style=\"margin:0 0 8px;font-size:28px;font-weight:600;letter-spacing:0.2em;\">{{code}}</p>\n<p style=\"margin:0;color:#78716c;font-size:14px;\">Expires in {{expiryMinutes}} minutes. If you did not ask for this, ignore this email.</p>",
+      "sampleVariables": {
+        "greeting": "Hello Jane,",
+        "code": "482910",
+        "expiryMinutes": "15"
+      }
+    },
+    {
+      "code": "account_change",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Account change",
+      "description": "Sent after a change to how someone signs in, such as a new email.",
+      "subject": "{{headline}}",
+      "textBody": "{{greeting}}\n\n{{headline}}.\n\n{{detail}}\n\nIf this was not you, write to us at once: {{supportEmail}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{headline}}</p>\n<p style=\"margin:0 0 16px;\">{{detail}}</p>\n<p style=\"margin:0;\">If this was not you, write to us at once: <a href=\"mailto:{{supportEmail}}\" style=\"color:#1c1917;\">{{supportEmail}}</a></p>",
+      "sampleVariables": {
+        "greeting": "Hello Jane,",
+        "headline": "Your email address was changed",
+        "detail": "You now sign in with jane@example.com.",
+        "supportEmail": "help@example.com"
+      }
+    },
+    {
       "code": "product_drop",
       "kind": "message",
       "layoutCode": "layout_standard",

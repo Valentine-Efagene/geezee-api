@@ -37,11 +37,12 @@ public class TokenService {
     }
 
     @Transactional
-    public TokenResponse issue(User user) {
+    public TokenResponse issue(User user, boolean secondFactor) {
         tokens.lockUser(user.id());
         tokens.deleteExpired(user.id());
         var claims = json.createObjectNode();
-        claims.putArray("amr").add("pwd");
+        var methods = claims.putArray("amr").add("pwd");
+        if (secondFactor) methods.add("otp");
         return create(user.id(), random(32), Instant.now().plus(90, ChronoUnit.DAYS), claims, user);
     }
 
@@ -56,7 +57,9 @@ public class TokenService {
         Instant now = Instant.now(), familyExpiry = millis(record.familyExpiresAt());
         if (!now.isBefore(familyExpiry) || !now.isBefore(millis(record.expiresAt())))
             throw invalid("Refresh token expired");
-        var result = create(record.userId(), record.familyId(), familyExpiry, record.claims(), users.findById(record.userId()));
+        var user = users.findById(record.userId());
+        if (user == null) throw invalid("Refresh token invalid");
+        var result = create(record.userId(), record.familyId(), familyExpiry, record.claims(), user);
         tokens.markUsed(record.id());
         return result;
     }
@@ -68,6 +71,7 @@ public class TokenService {
     }
 
     @Transactional
+    /** Ends every session at once. A user read before this has the old version, so read it again before issuing. */
     public void revokeAll(String userId) {
         tokens.lockUser(userId);
         tokens.revokeUser(userId);
@@ -91,17 +95,19 @@ public class TokenService {
         if (refreshExpiry.isAfter(familyExpiry)) refreshExpiry = familyExpiry;
         long ttl = config.auth().accessTtl().toSeconds();
         var body = claims instanceof ObjectNode object ? object.deepCopy() : json.createObjectNode();
-        body.put("sub", id).put("iat", now.getEpochSecond()).put("exp", now.getEpochSecond() + ttl)
+        body.put("sub", id).put("sv", user.sessionVersion()).put("iat", now.getEpochSecond()).put("exp", now.getEpochSecond() + ttl)
                 .put("jti", random(16)).put("iss", ISSUER).put("aud", ISSUER);
         String prefix = encode("{\"alg\":\"HS256\",\"typ\":\"JWT\"}") + "." + encode(body.toString());
         var signed = prefix + "." + B64.encodeToString(sign(prefix));
         tokens.insert(hash(token), family, id, now, refreshExpiry, familyExpiry, claims);
-        return new TokenResponse(signed, token, ttl, user == null ? null : UsersService.profile(user));
+        return new TokenResponse(signed, token, ttl, UsersService.profile(user));
     }
 
     public Optional<SessionUser> authenticate(String authorization) {
         if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)) return Optional.empty();
         String subject;
+        int version;
+        boolean secondFactor = false;
         try {
             var parts = authorization.substring(7).trim().split("\\.", -1);
             if (parts.length != 3 || !MessageDigest.isEqual(sign(parts[0] + "." + parts[1]),
@@ -117,8 +123,13 @@ public class TokenService {
                 return Optional.empty();
             subject = payload.path("sub").textValue();
             if (subject == null || subject.isEmpty()) return Optional.empty();
+            // Tokens from before session versions have none, and count as the first.
+            version = payload.path("sv").asInt(0);
+            for (var method : payload.path("amr")) secondFactor |= "otp".equals(method.textValue());
         } catch (Exception ex) { return Optional.empty(); }
-        return Optional.ofNullable(users.findById(subject)).map(UsersService::session);
+        var user = users.findById(subject);
+        if (user == null || user.sessionVersion() != version) return Optional.empty();
+        return Optional.of(UsersService.session(user, secondFactor));
     }
 
     private static boolean validAudience(JsonNode audience) {

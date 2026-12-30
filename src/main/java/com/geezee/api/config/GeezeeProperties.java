@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 public record GeezeeProperties(String stage, Auth auth, Paystack paystack, String storefrontUrl,
                                String awsRegion, Email email, Cors cors, Media media) {
     public record Auth(String secret, Duration accessTtl, boolean requireEmailVerification,
-                       boolean logEmailCodes, String adminEmails, int scryptLogN) {}
+                       boolean logEmailCodes, String adminEmails, int scryptLogN,
+                       boolean requireAdminSecondFactor, String googleClientId, String googleKeysUrl) {}
     public record Paystack(String secret, String apiUrl, String callbackBaseUrl,
                            String webhookSigningSecret) {}
     public record Email(boolean enabled, String from, String replyTo, String logoUrl, String support) {}

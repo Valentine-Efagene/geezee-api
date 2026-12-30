@@ -13,6 +13,7 @@ import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.payments.service.RefundService;
 import com.geezee.api.web.ApiStatusException;
+import com.geezee.api.web.BadRequestException;
 import com.geezee.api.web.NotFoundException;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class CancellationService {
+    private static final String CANCELLED = "Your order has been cancelled";
     private final OrdersService orders;
     private final OrderRepository rows;
     private final CancellationRepository cancellations;
@@ -54,7 +56,7 @@ public class CancellationService {
                 throw conflict("Your payment for this order has just arrived. Reload the page to see its status");
             return;
         }
-        String why = reason == null || reason.isBlank() ? null : reason.trim();
+        String why = trimmed(reason);
         tx.executeWithoutResult(t -> {
             rows.lock(id);
             if (!stillInShop(id)) throw conflict("This order has already been sent out, so it can no longer be cancelled");
@@ -68,31 +70,81 @@ public class CancellationService {
         for (String to : orders.ownerEmails()) email.sendTemplateSafe("cancellation_request", to, variables);
     }
 
+    /**
+     * The shop cancels without being asked. While the refund is being sent the order cannot go out; if it fails, nothing
+     * has changed.
+     */
+    public void cancelByShop(String id, String reason, String note, String actor) {
+        if (reason.isBlank()) throw new BadRequestException("Add a reason for cancelling");
+        var order = rows.find(id);
+        if (order == null) throw new NotFoundException("Order not found");
+        if ("cancelled".equals(order.status())) throw conflict("This order is already cancelled");
+        String why = reason.trim(), message = trimmed(note);
+        if ("placed".equals(order.status())) {
+            if (!orders.cancelUnpaid(order, () -> cancellations.unpaidByShop(id, why, message, actor)))
+                throw conflict("The payment for this order has just arrived. Reload the page, then cancel it to refund the customer");
+            tellCustomer(order, CANCELLED, "It was not paid for, so there is nothing to refund.", message);
+            return;
+        }
+        tx.executeWithoutResult(t -> {
+            rows.lock(id);
+            if (!stillInShop(id)) throw conflict("This order has already been sent out, so it can no longer be cancelled");
+            if (!cancellations.startByShop(id, why, actor)) throw conflict(cancellations.find(id).approved()
+                    ? "This order is already cancelled" : "A cancellation is already waiting for this order. Approve or decline that instead");
+        });
+        try { refundRemainder(id, actor, "Cancelled by the shop"); }
+        catch (RuntimeException ex) {
+            tx.executeWithoutResult(t -> cancellations.dropByShop(id));
+            throw ex;
+        }
+        finish(id, message, actor);
+    }
+
+    public boolean canCancelByShop(Order order) {
+        if (!"paid".equals(order.status())) return "placed".equals(order.status());
+        var cancellation = cancellations.find(order.id());
+        return stillInShop(order.id()) && (cancellation == null || "declined".equals(cancellation.status()));
+    }
+
     /** The refund goes first: if Paystack turns it down, the request stays open and can be approved again. */
     public void decide(String id, boolean approve, String note, String actor) {
         var request = cancellations.find(id);
         if (request == null) throw new NotFoundException("This order has no cancellation request");
         if (!request.open()) throw conflict("This request was already " + request.status());
-        String message = note == null || note.isBlank() ? null : note.trim();
-        if (approve) refundRemainder(id, actor);
-        tx.executeWithoutResult(t -> {
-            rows.lock(id);
-            if (!cancellations.decide(id, approve ? "approved" : "declined", message, actor))
-                throw conflict("This request was already decided");
-            if (approve) for (var item : rows.quantitiesToRestock(id)) rows.restock(item);
-        });
-        tellCustomer(rows.find(id), approve ? "Your order has been cancelled" : "We could not cancel your order",
-                approve ? "Your refund is on its way. We will email you when it has been processed."
-                        : "Your order is going ahead as planned.", message);
+        String message = trimmed(note);
+        if (approve) {
+            refundRemainder(id, actor, request.byShop() ? "Cancelled by the shop" : "Cancelled by the customer");
+            finish(id, message, actor);
+            return;
+        }
+        if (request.byShop()) {
+            // The customer was never told, so there is nothing to take back.
+            if (refundRows.committed(id) >= rows.find(id).totalKobo()) throw conflict("The refund was already sent, so finish cancelling this order");
+            tx.executeWithoutResult(t -> cancellations.dropByShop(id));
+            return;
+        }
+        if (!cancellations.decide(id, "declined", message, actor)) throw conflict("This request was already decided");
+        tellCustomer(rows.find(id), "We could not cancel your order", "Your order is going ahead as planned.", message);
     }
 
-    private void refundRemainder(String id, String actor) {
+    private void finish(String id, String note, String actor) {
+        tx.executeWithoutResult(t -> {
+            rows.lock(id);
+            if (!cancellations.decide(id, "approved", note, actor)) throw conflict("This request was already decided");
+            for (var item : rows.quantitiesToRestock(id)) rows.restock(item);
+        });
+        tellCustomer(rows.find(id), CANCELLED, "Your refund is on its way. We will email you when it has been processed.", note);
+    }
+
+    private static String trimmed(String text) { return text == null || text.isBlank() ? null : text.trim(); }
+
+    private void refundRemainder(String id, String actor, String note) {
         var order = rows.find(id);
         // The money may already be on its way back: from the refunds page, or an approval that was cut short.
         if (refundRows.committed(id) >= order.totalKobo()) return;
         var left = ledger.context(id);
         var sent = refunds.create(new RefundCommand(id, left.productRemainingKobo(), left.shippingRemainingKobo(), null, null,
-                "Cancelled by the customer", null), actor);
+                note, null), actor);
         if ("failed".equals(sent.status()))
             throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack could not complete the refund. Try again");
     }
@@ -104,6 +156,7 @@ public class CancellationService {
     }
 
     private void tellCustomer(Order order, String headline, String message, String note) {
+        if (order.customerEmail() == null || order.customerEmail().isBlank()) return;
         email.sendTemplateSafe("cancellation_update", order.customerEmail(), Map.of("greeting", OrdersService.greeting(order),
                 "orderNumber", OrdersService.orderNumber(order.id()), "statusHeadline", headline, "message", message,
                 "note", note == null ? "" : note, "trackingUrl", links.trackingUrl(order)));

@@ -105,6 +105,8 @@ public class OrderRepository {
     public void markPaid(String id, String transaction) {
         jdbc.update("update orders set status='paid',paystack_transaction_id=?,paid_at=now(),updated_at=now() where id=?",
                 transaction, id);
+        // A payment that arrives after the shop cancelled the order waits for the shop to send it back.
+        jdbc.update("update order_cancellations set status='requested',decided_at=null where order_id=? and status='approved' and shop_reason is not null", id);
     }
 
     public void cancel(String id) {

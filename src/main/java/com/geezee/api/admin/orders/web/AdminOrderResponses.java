@@ -15,7 +15,7 @@ public final class AdminOrderResponses {
     public record Details(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String status, String createdAt, String paystackReference, String paystackTransactionId,
             String orderNumber, String paidAt, Delivery delivery, List<Line> items, List<Refund> refunds, Caps refundCaps, List<Journal> journal,
             boolean pickup, DeliveryResponses.Details tracking, String refundStatus, CancellationView cancellation,
-            DeliveryResponses.Choices deliveryChoices) {}
+            DeliveryResponses.Choices deliveryChoices, boolean canCancel) {}
 
     public record Caps(int productRefundedKobo, int shippingRefundedKobo, int productRemainingKobo, int shippingRemainingKobo) {}
 

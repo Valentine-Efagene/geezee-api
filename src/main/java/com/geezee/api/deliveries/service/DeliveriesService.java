@@ -79,7 +79,8 @@ public class DeliveriesService {
             if (!"paid".equals(order.status())) throw conflict("Only paid orders can be updated");
             var cancellation = cancellations.find(orderId);
             if (cancellation != null && cancellation.open())
-                throw conflict("The customer asked to cancel this order. Approve or decline that first");
+                throw conflict(cancellation.byShop() ? "This order is being cancelled. Finish or stop that first"
+                        : "The customer asked to cancel this order. Approve or decline that first");
             if (cancellation != null && cancellation.approved()) throw conflict("This order was cancelled");
             if (order.pickup() && update.status() != DeliveryStatus.PREPARING && !update.status().pickup())
                 throw new BadRequestException("This order is for pickup, so there is no address to deliver to");

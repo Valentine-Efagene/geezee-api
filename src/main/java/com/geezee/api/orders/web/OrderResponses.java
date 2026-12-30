@@ -22,7 +22,9 @@ public final class OrderResponses {
     public record BuyerActions(String orderId, String payBefore, String cancel, boolean receipt) {}
 
     /** {@code reason} and {@code note} are null unless the buyer is asking. */
-    public record CancellationView(String status, String reason, String note, String requestedAt, String decidedAt) {}
+    /** {@code shopReason} and {@code decidedBy} are for the shop, and null for the customer. */
+    public record CancellationView(String status, String reason, String note, String requestedAt, String decidedAt,
+            boolean byShop, String shopReason, String decidedBy) {}
 
     public record Receipt(String fileName, String html) {}
 

@@ -7,6 +7,7 @@ import com.geezee.api.ledger.service.LedgerReportingService;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.location.service.DeliveryLocationService;
 import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.service.CancellationService;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.web.ApiTime;
 import com.geezee.api.web.NotFoundException;
@@ -23,12 +24,13 @@ public class AdminOrdersService {
     private final LedgerReportingService reporting;
     private final DeliveriesService deliveries;
     private final OrdersService customers;
+    private final CancellationService cancellations;
 
     public AdminOrdersService(OrderRepository orders, AdminOrdersRepository admin, LedgerService ledger,
                               DeliveryLocationService locations, LedgerReportingService reporting,
-                              DeliveriesService deliveries, OrdersService customers) {
+                              DeliveriesService deliveries, OrdersService customers, CancellationService cancellations) {
         this.orders = orders; this.admin = admin; this.ledger = ledger; this.locations = locations; this.reporting = reporting;
-        this.deliveries = deliveries; this.customers = customers;
+        this.deliveries = deliveries; this.customers = customers; this.cancellations = cancellations;
     }
 
     public List<Paid> paid() {
@@ -66,7 +68,7 @@ public class AdminOrdersService {
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
                 delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus,
-                customers.cancellation(id), deliveries.choices(o));
+                customers.cancellation(id), deliveries.choices(o), cancellations.canCancelByShop(o));
     }
 
     private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {

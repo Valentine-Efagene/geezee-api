@@ -45,6 +45,10 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     private Response decide(Placed o, boolean approve, String note) {
         return post("/admin/orders/" + o.id() + "/cancellation", map("approve", approve, "note", note), admin);
     }
+    private Response shopCancels(Placed o, String reason, String note, String session) {
+        return post("/admin/orders/" + o.id() + "/cancel", map("reason", reason, "note", note), session);
+    }
+    private JsonNode adminOrder(Placed o) { return get("/admin/orders/" + o.id(), admin).expect(200).body(); }
     private JsonNode seen(Placed o) { return post("/orders/view", map("reference", o.id(), "paymentAccessToken", o.token())).expect(200).body(); }
     private List<String> mailsTo(String to) { return providers.mails.stream().filter(m -> m.to().equals(to)).map(m -> m.subject()).toList(); }
 
@@ -249,7 +253,90 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         assertFalse(providers.mails.get(0).text().contains("Delivery code"));
     }
 
-    @Test @Order(18) @DisplayName("The receipt shows what was paid, escapes names, and is only for the buyer of a paid order")
+    @Test @Order(18) @DisplayName("The shop cancels an unpaid order with a reason, which frees its stock, and only an admin can")
+    void shopCancelsUnpaid() {
+        assertTrue(shopCancels(order, "Too late", null, admin).expect(409).message().contains("already been sent out"));
+        assertFalse(adminOrder(order).path("canCancel").asBoolean());
+        int before = stock(other);
+        order = place(order(other, 1), ada);
+        assertTrue(adminOrder(order).path("canCancel").asBoolean());
+        shopCancels(order, "Fake order", null, null).expect(401);
+        shopCancels(order, "Fake order", null, ada).expect(403);
+        shopCancels(order, null, null, admin).expect(400);
+        shopCancels(order, "  ", null, admin).expect(400);
+        assertEquals("placed", orderStatus(order.id()));
+        providers.mails.clear();
+        var cancelled = shopCancels(order, "Fake order", "Please order again", admin).expect(200).body();
+        assertEquals("cancelled", cancelled.path("status").asText());
+        assertEquals("Fake order", cancelled.path("cancellation").path("shopReason").asText());
+        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asText());
+        assertEquals(before, stock(other));
+        assertTrue(providers.mails.get(0).text().contains("Please order again"));
+        assertFalse(providers.mails.get(0).text().contains("Fake order"), "the reason is for the shop");
+        assertFalse(seen(order).toString().contains("Fake order") || seen(order).toString().contains(ADMIN));
+        shopCancels(order, "Again", null, admin).expect(409);
+        assertEquals(before, stock(other));
+    }
+
+    @Test @Order(19) @DisplayName("A payment that arrives after the shop cancelled waits for the shop to send it back")
+    void paidAfterShopCancelled() {
+        pay(order);
+        assertEquals("requested", adminOrder(order).path("cancellation").path("status").asText());
+        assertTrue(seen(order).path("cancellation").isNull());
+        assertTrue(put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(409).message().contains("being cancelled"));
+        int before = stock(other);
+        decide(order, true, null).expect(200);
+        assertEquals(before + 1, stock(other));
+        assertEquals("approved", seen(order).path("cancellation").path("status").asText());
+    }
+
+    @Test @Order(20) @DisplayName("An order just paid is not cancelled as unpaid. Cancelled again, it is refunded, its stock returns, and who and why are kept")
+    void shopCancelsPaid() {
+        order = place(order(other, 1), null);
+        providers.transactions.put(order.reference(), new Transaction("success", TOTAL, ++transaction));
+        assertTrue(shopCancels(order, "Damaged", null, admin).expect(409).message().contains("has just arrived"));
+        assertEquals("paid", orderStatus(order.id()));
+        int before = stock(other), refunded = providers.refundsIssued.size();
+
+        providers.refundMode = RefundMode.REJECT;
+        shopCancels(order, "Damaged", null, admin).expect(400);
+        assertTrue(adminOrder(order).path("cancellation").isNull(), "a failed refund changes nothing");
+        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        assertEquals(before, stock(other));
+
+        providers.refundMode = RefundMode.OK;
+        providers.mails.clear();
+        var cancelled = shopCancels(order, "Damaged", "Sorry, it was damaged", admin).expect(200).body();
+        assertEquals("approved", cancelled.path("cancellation").path("status").asText());
+        assertEquals("Damaged", cancelled.path("cancellation").path("shopReason").asText());
+        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asText());
+        assertEquals(refunded + 1, providers.refundsIssued.size());
+        assertEquals(before + 1, stock(other));
+        assertTrue(mailsTo("ada@example.test").get(0).contains("cancelled"));
+        shopCancels(order, "Again", null, admin).expect(409);
+        assertEquals(before + 1, stock(other));
+        assertEquals(refunded + 1, providers.refundsIssued.size());
+        var view = seen(order);
+        assertTrue(view.path("cancellation").path("byShop").asBoolean());
+        assertFalse(view.toString().contains("\"Damaged\""));
+    }
+
+    @Test @Order(21) @DisplayName("The customer's own request is answered, not overruled, but one that was declined can be cancelled later")
+    void shopAfterRequest() {
+        order = paidGuest();
+        cancel(order, "Wrong length").expect(200);
+        assertTrue(shopCancels(order, "Sold out", null, admin).expect(409).message().contains("already waiting"));
+        decide(order, false, null).expect(200);
+        var cancelled = shopCancels(order, "Sold out", null, admin).expect(200).body().path("cancellation");
+        assertEquals("Wrong length", cancelled.path("reason").asText());
+        assertEquals("Sold out", cancelled.path("shopReason").asText());
+        order = paidGuest();
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
+        shopCancels(order, "Sold out", null, admin).expect(409);
+        assertEquals("paid", orderStatus(order.id()));
+    }
+
+    @Test @Order(22) @DisplayName("The receipt shows what was paid, escapes names, and is only for the buyer of a paid order")
     void receipt() {
         var body = with(order(other, 1), "customerName", "Ada <b>Obi</b>");
         var o = place(body, null);

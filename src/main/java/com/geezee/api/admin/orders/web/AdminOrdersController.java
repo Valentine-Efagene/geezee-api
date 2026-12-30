@@ -31,4 +31,11 @@ class AdminOrdersController {
         cancellations.decide(orderId, body.approve(), body.note(), user.id());
         return orders.details(orderId);
     }
+
+    /** Before it is sent out. An unpaid order's pieces are let go; a paid one is also refunded. */
+    @PostMapping("/{orderId}/cancel")
+    Details cancel(@PathVariable String orderId, @Valid @RequestBody ShopCancellationRequest body, @AuthenticationPrincipal SessionUser user) {
+        cancellations.cancelByShop(orderId, body.reason(), body.note(), user.id());
+        return orders.details(orderId);
+    }
 }

@@ -344,11 +344,14 @@ public class OrdersService {
     }
 
     /** False when it turns out to be paid. */
-    boolean cancelUnpaid(Order order) {
+    boolean cancelUnpaid(Order order) { return cancelUnpaid(order, () -> {}); }
+
+    boolean cancelUnpaid(Order order, Runnable record) {
         if (!"placed".equals(reconcile(order, reference(order)).status())) return false;
         return Boolean.TRUE.equals(tx.execute(status -> {
             if (!"placed".equals(orders.lock(order.id()).status())) return false;
             release(order.id());
+            record.run();
             return true;
         }));
     }
@@ -421,12 +424,19 @@ public class OrdersService {
     }
 
     private static CancellationView withoutWords(CancellationView c) {
-        return c == null ? null : new CancellationView(c.status(), null, null, c.requestedAt(), c.decidedAt());
+        return c == null ? null : new CancellationView(c.status(), null, null, c.requestedAt(), c.decidedAt(), c.byShop(), null, null);
     }
 
     public CancellationView cancellation(String id) {
         var c = cancellations.find(id);
-        return c == null ? null : new CancellationView(c.status(), c.reason(), c.note(), ApiTime.iso(c.requestedAt()), ApiTime.iso(c.decidedAt()));
+        return c == null ? null : new CancellationView(c.status(), c.reason(), c.note(), ApiTime.iso(c.requestedAt()), ApiTime.iso(c.decidedAt()),
+                c.byShop(), c.shopReason(), c.decidedBy());
+    }
+
+    /** Without the shop's reason, and without one of the shop's own that it has not finished. */
+    private static CancellationView forCustomer(CancellationView c) {
+        return c == null || c.byShop() && "requested".equals(c.status()) ? null
+                : new CancellationView(c.status(), c.reason(), c.note(), c.requestedAt(), c.decidedAt(), c.byShop(), null, null);
     }
 
     private static BuyerActions actions(Order order, Tracking tracking, CancellationView cancellation, long refunded) {
@@ -458,7 +468,7 @@ public class OrdersService {
         long refunded = refunds.processed(order.id());
         return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
                 items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location),
-                buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? cancellation : withoutWords(cancellation), refunded);
+                buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? forCustomer(cancellation) : withoutWords(forCustomer(cancellation)), refunded);
     }
 
     /** Null when there is nothing left to wait for. */
@@ -552,7 +562,7 @@ public class OrdersService {
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
                 order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location),
-                actions(order, tracking, cancellation, refunded), cancellation, refunded, links.pageKey(order));
+                actions(order, tracking, cancellation, refunded), forCustomer(cancellation), refunded, links.pageKey(order));
     }
 
     private List<OrderItem> items(String id) {

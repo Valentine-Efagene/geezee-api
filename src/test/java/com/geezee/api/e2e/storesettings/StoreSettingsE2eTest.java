@@ -2,10 +2,14 @@ package com.geezee.api.e2e.storesettings;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.*;
 
 @ApiJourney(title = "Store settings and delivery areas", purpose = "The owner's contact details and delivery fee reach the storefront, and checkout offers only served areas.")
@@ -133,6 +137,80 @@ class StoreSettingsE2eTest extends ApiE2eTest {
         patch("/admin/settings", map("lengthGuide", ""), admin).expect(200);
         assertTrue(get("/admin/settings", admin).expect(200).body().path("sizeGuide").path("length").isNull());
         patch("/admin/settings", map("lengthGuide", "x".repeat(2001)), admin).expect(400);
+    }
+
+    private JsonNode page(String slug) {
+        return StreamSupport.stream(get("/settings/store").expect(200).body().path("content").path("pages").spliterator(), false)
+                .filter(p -> p.path("slug").asText().equals(slug)).findFirst().orElseThrow();
+    }
+    private void savePage(Object... fields) { patch("/admin/settings", map("pages", List.of(map(fields))), admin).expect(200); }
+
+    @Test @Order(13) @DisplayName("Pages and texture tiles start with the words the shop already had")
+    void seededContent() {
+        assertTrue(page("faq").path("body").asText().contains("<h2>What is the delivery code?</h2>\n<p>A four-digit code"));
+        assertTrue(page("faq").path("body").asText().contains("<a href=\"/policies/shipping-delivery\">Shipping &amp; delivery</a>"));
+        assertEquals("", page("about").path("body").asText());
+        assertEquals("Geezee Hairs — premium wigs and lace units from Nigeria.", page("about").path("summary").asText());
+        assertEquals("2026-12-25", page("shipping-delivery").path("updatedOn").asText());
+        assertTrue(page("shipping-delivery").path("body").asText().contains("{{deliveryTimes}}"));
+        assertEquals("2025-11-29", page("privacy").path("updatedOn").asText());
+        var tiles = get("/settings/store").expect(200).body().path("content").path("textureTiles");
+        assertEquals(List.of("straight", "wavy", "curly"), tiles.findValuesAsText("texture"));
+        assertEquals("Soft glam from lob to mid-chest.", tiles.get(1).path("description").asText());
+        assertTrue(tiles.get(1).path("imageUrl").isNull());
+    }
+
+    @Test @Order(14) @DisplayName("A changed policy is dated today, unless the owner gives a date. Saving the same words keeps the date")
+    void policyDates() {
+        String today = LocalDate.now(ZoneId.of("Africa/Lagos")).toString();
+        savePage("slug", "privacy", "body", page("privacy").path("body").asText());
+        assertEquals("2025-11-29", page("privacy").path("updatedOn").asText());
+        savePage("slug", "privacy", "body", "<h2>New</h2><p>Our new words</p>");
+        assertEquals(today, page("privacy").path("updatedOn").asText());
+        assertEquals("<h2>New</h2><p>Our new words</p>", page("privacy").path("body").asText());
+        savePage("slug", "privacy", "body", "<p>Newer</p>", "updatedOn", "2026-01-15");
+        assertEquals("2026-01-15", page("privacy").path("updatedOn").asText());
+        savePage("slug", "terms", "updatedOn", "2026-02-01");
+        assertEquals("2026-02-01", page("terms").path("updatedOn").asText());
+        assertTrue(page("terms").path("body").asText().startsWith("<h2>Agreement</h2>"));
+        for (var bad : List.of(map("slug", "privacy", "updatedOn", "2999-01-01"), map("slug", "privacy", "updatedOn", "soon"), map("slug", "nope", "body", "x"),
+                map("slug", "privacy", "body", "<p> </p>"), map("slug", "privacy", "summary", " "), map("body", "x"), map("slug", "privacy", "body", 5)))
+            patch("/admin/settings", map("pages", List.of(bad)), admin).expect(400);
+        assertEquals("<p>Newer</p>", page("privacy").path("body").asText());
+    }
+
+    @Test @Order(15) @DisplayName("Scripts, event handlers and unsafe links are removed, even from text that got into the database another way")
+    void unsafeText() {
+        savePage("slug", "about", "body", "<h1 onclick=\"steal()\">Us</h1><div style=\"x\">Hi <b>there</b><script>steal()</script><img src=x onerror=steal()></div>"
+                + "<p><a href=\"javascript:steal()\">bad</a> <a href=\"/shop\" onmouseover=\"steal()\">good</a></p><iframe src=\"https://x.test\"></iframe>");
+        String clean = "<h2>Us</h2><p>Hi <b>there</b></p><p><a>bad</a> <a href=\"/shop\">good</a></p>";
+        assertEquals(clean, page("about").path("body").asText());
+        assertEquals(clean, db.queryForObject("select body from shop_pages where slug='about'", String.class));
+        db.update("update shop_pages set body='<p onclick=\"steal()\">Hi</p><script>steal()</script>' where slug='about'");
+        assertEquals("<p>Hi</p>", page("about").path("body").asText());
+    }
+
+    @Test @Order(16) @DisplayName("A texture tile takes an uploaded picture, a description and words, and nothing from another site")
+    void tiles() {
+        String photo = "https://media.test/products/e2e/one.jpg";
+        var tile = map("texture", "wavy", "imageUrl", photo, "alt", "Long wavy wig", "description", "Our words");
+        patch("/admin/settings", map("textureTiles", List.of(tile)), admin).expect(200);
+        patch("/admin/settings", map("textureTiles", List.of(with(tile, "description", ""))), admin).expect(200);
+        var saved = get("/settings/store").expect(200).body().path("content").path("textureTiles");
+        assertEquals(photo, saved.get(1).path("imageUrl").asText());
+        assertEquals("Long wavy wig", saved.get(1).path("alt").asText());
+        assertEquals("", saved.get(1).path("description").asText());
+        assertEquals("Straight", saved.get(0).path("alt").asText());
+        for (var bad : List.of(with(tile, "imageUrl", "https://elsewhere.test/a.jpg"), with(tile, "alt", " "), with(tile, "texture", "kinky")))
+            patch("/admin/settings", map("textureTiles", List.of(bad)), admin).expect(400);
+    }
+
+    @Test @Order(17) @DisplayName("Only an admin can change shop content")
+    void contentIsForAdmins() {
+        var change = map("pages", List.of(map("slug", "about", "body", "<p>Hacked</p>")));
+        patch("/admin/settings", change, signUp("shopper@example.test").path("accessToken").asText()).expect(403);
+        patch("/admin/settings", change, null).expect(401);
+        assertEquals("<p>Hi</p>", page("about").path("body").asText());
     }
 
     private int total(Map<String, Object> order) { return post("/checkout", order).expect(201).body().path("totalKobo").asInt(); }

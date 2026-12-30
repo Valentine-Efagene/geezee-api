@@ -21,8 +21,9 @@ public class ShopSettingsService {
     private final ShopSettingsRepository settings;
     private final GeoService geo;
     private final GeezeeProperties config;
-    public ShopSettingsService(ShopSettingsRepository settings, GeoService geo, GeezeeProperties config) {
-        this.settings = settings; this.geo = geo; this.config = config;
+    private final ShopContentService content;
+    public ShopSettingsService(ShopSettingsRepository settings, GeoService geo, GeezeeProperties config, ShopContentService content) {
+        this.content = content; this.settings = settings; this.geo = geo; this.config = config;
     }
 
     public Checkout getCheckoutSettings() {
@@ -34,6 +35,9 @@ public class ShopSettingsService {
 
     public StoreContact getStoreContact() { return toStoreContact(getRow(), true); }
 
+    /** The address shoppers are given. */
+    public String contactEmail() { return contactEmail(getRow(), true); }
+
     /** The address saved in admin, with no config fallback. Null until the owner sets one. */
     public String storedContactEmail() { return blankToNull(getRow().contactEmail()); }
 
@@ -44,7 +48,7 @@ public class ShopSettingsService {
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
                 row.defaultDeliveryFeeKobo(), row.deliveryCodeMaxAttempts(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
                 geo.listStates(COUNTRY).items().stream().map(s -> new StateFee(s.code(), s.name(), s.deliveryFeeKobo())).toList(),
-                contact.sizeGuide());
+                contact.sizeGuide(), contact.content());
     }
 
     @Transactional
@@ -52,8 +56,11 @@ public class ShopSettingsService {
         settings.ensureRow();
         var normalized = changes.stream().map(ShopSettingsService::normalizeChange).toList();
         settings.update(normalized);
-        for (var change : normalized)
+        for (var change : normalized) {
             if (change instanceof SettingsChange.StateDeliveryFee fee) geo.setDeliveryFee(COUNTRY, fee.stateCode(), fee.kobo());
+            else if (change instanceof SettingsChange.Page page) content.save(page);
+            else if (change instanceof SettingsChange.TextureTile tile) content.save(tile);
+        }
         return getAdminSettings();
     }
 
@@ -71,15 +78,18 @@ public class ShopSettingsService {
 
     private StoreContact toStoreContact(ShopSettings row, boolean publicDefaults) {
         var number = blankToNull(row.whatsappNumber());
-        String email = blankToNull(row.contactEmail());
-        if (email == null && publicDefaults) email = blankToNull(config.email().support());
         String instagram = blankToNull(row.instagramUrl());
         if (instagram == null && publicDefaults) instagram = DEFAULT_INSTAGRAM;
-        return new StoreContact(email, blankToNull(row.contactPhone()), number, whatsappUrl(number),
+        return new StoreContact(contactEmail(row, publicDefaults), blankToNull(row.contactPhone()), number, whatsappUrl(number),
                 instagram, blankToNull(row.tiktokUrl()), blankToNull(row.facebookUrl()),
                 blankToNull(row.twitterUrl()), blankToNull(row.businessAddress()),
                 row.updatedAt() == null ? Instant.now().toString() : row.updatedAt(), deliveryTimes(),
-                new SizeGuide(blankToNull(row.lengthGuide()), blankToNull(row.densityGuide()), blankToNull(row.capSizeGuide())));
+                new SizeGuide(blankToNull(row.lengthGuide()), blankToNull(row.densityGuide()), blankToNull(row.capSizeGuide())), content.get());
+    }
+
+    private String contactEmail(ShopSettings row, boolean publicDefaults) {
+        var saved = blankToNull(row.contactEmail());
+        return saved == null && publicDefaults ? blankToNull(config.email().support()) : saved;
     }
 
     private static List<DeliveryTimes> deliveryTimes() {

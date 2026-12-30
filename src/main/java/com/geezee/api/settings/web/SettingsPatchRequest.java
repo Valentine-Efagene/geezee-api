@@ -24,7 +24,15 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         PatchField<String> lengthGuide,
         PatchField<String> densityGuide,
         PatchField<String> capSizeGuide,
-        PatchField<List<StateFee>> stateDeliveryFees) {
+        PatchField<List<StateFee>> stateDeliveryFees,
+        PatchField<List<PageEdit>> pages,
+        PatchField<List<TileEdit>> textureTiles) {
+
+    /** Parts left out stay as they are. Pages and tiles left out of their list do too. */
+    public record PageEdit(@Text String slug, @Text String summary, @Text String body, java.time.LocalDate updatedOn) {}
+
+    /** A null {@code imageUrl} goes back to the site's own picture. */
+    public record TileEdit(@Text String texture, @Text String imageUrl, @Text String alt, @Text String description) {}
 
     /** States left out of the list keep the fee they have. */
     public record StateFee(String code, PatchField<Integer> feeKobo) {}
@@ -65,7 +73,25 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
                 changes.add(new SettingsChange.StateDeliveryFee(fee.code(), fee.feeKobo().value()));
             }
         }
+        for (var page : list(pages, "pages")) {
+            if (page.slug() == null) throw new BadRequestException("Invalid pages");
+            if (page.summary() != null) required(page.summary().trim(), "summary", 1, 500);
+            if (page.body() != null) required(page.body(), "body", 0, 50_000);
+            changes.add(new SettingsChange.Page(page.slug(), page.summary(), page.body(), page.updatedOn()));
+        }
+        for (var tile : list(textureTiles, "textureTiles")) {
+            if (tile.texture() == null) throw new BadRequestException("Invalid textureTiles");
+            required(trim(tile.alt()), "alt", 1, 200);
+            required(trim(tile.description()), "description", 0, 200);
+            changes.add(new SettingsChange.TextureTile(tile.texture(), tile.imageUrl(), tile.alt(), tile.description()));
+        }
         return changes;
+    }
+
+    private static <T> List<T> list(PatchField<List<T>> field, String key) {
+        if (field == null) return List.of();
+        if (field.value() == null || field.value().contains(null)) throw new BadRequestException("Invalid " + key);
+        return field.value();
     }
 
     private static void add(List<SettingsChange> changes, SettingsChange.Field field, PatchField<String> input,

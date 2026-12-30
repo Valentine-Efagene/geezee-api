@@ -103,7 +103,7 @@ public class TemplateService {
         vars.put("brandTagline", "Premium hair, made simple");
         vars.put("storeUrl", store);
         vars.put("logoUrl", config.email().logoUrl().isBlank() ? store + "/logo.png" : config.email().logoUrl().trim());
-        String contact = settings.getStoreContact().contactEmail();
+        String contact = settings.contactEmail();
         vars.put("supportEmail", contact != null ? contact : config.email().support());
         if (samples) vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
         vars.putAll(overrides);

@@ -52,7 +52,7 @@ public class TransactionalEmailService {
     }
 
     private String replyTo() {
-        String contact = settings.getStoreContact().contactEmail();
+        String contact = settings.contactEmail();
         if (contact != null && !contact.isBlank()) return contact.trim();
         if (config.email().replyTo() != null && !config.email().replyTo().isBlank()) return config.email().replyTo().trim();
         if (config.email().support() != null && !config.email().support().isBlank()) return config.email().support().trim();

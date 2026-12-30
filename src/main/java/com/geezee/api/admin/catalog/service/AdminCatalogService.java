@@ -67,8 +67,14 @@ public class AdminCatalogService {
             if (create) catalog.insertProduct(productId, edit, status, "published".equals(status));
             else catalog.updateProduct(productId, edit, updateStatus ? status : null, "published".equals(status));
         } catch (DuplicateKeyException ex) { throw new ApiStatusException(HttpStatus.CONFLICT, "Slug already in use"); }
+        String colour = edit.colour() != null ? edit.colour() : before.colour();
+        // Unless some options are still to be in the old main colour, everything in it takes the new name.
+        if (!create && !colour.equals(before.colour()) && (colour.equalsIgnoreCase(before.colour()) || variants == null
+                || variants.stream().noneMatch(v -> before.colour().equalsIgnoreCase(v.colour()))))
+            catalog.renameColour(productId, before.colour(), colour);
         if (variants != null) {
-            saveVariants(productId, variants, create ? List.of() : catalog.variants(productId));
+            saveVariants(productId, spelledAlike(variants, List.of(colour)), create ? List.of() : catalog.variants(productId), colour);
+            catalog.releasePhotos(productId);
         }
         if (collections != null) replace(productId, collections);
         return get(productId);
@@ -81,10 +87,11 @@ public class AdminCatalogService {
 
     @Transactional
     public AdminProductResponse addVariant(String product, VariantRequest dto) {
-        var status = product(product, true).status();
-        var edit = dto.edit(true);
+        var before = product(product, true);
+        var status = before.status();
+        var edit = spelledAlike(List.of(dto.edit(true)), known(product, before)).get(0);
         boolean isDefault = Boolean.TRUE.equals(edit.isDefault());
-        var variant = addVariantRow(product, edit, isDefault);
+        var variant = addVariantRow(product, edit, isDefault, before.colour());
         if (isDefault) catalog.clearOtherDefaults(product, variant);
         verifyStoredVariants(product, status);
         return get(product);
@@ -92,15 +99,17 @@ public class AdminCatalogService {
 
     @Transactional
     public AdminProductResponse updateVariant(String product, String variant, VariantRequest dto) {
-        var status = product(product, true).status();
-        var edit = dto.edit(false);
+        var before = product(product, true);
+        var status = before.status();
+        var edit = spelledAlike(List.of(dto.edit(false)), known(product, before)).get(0);
         if (edit.sku() == null && edit.label() == null && edit.length() == null && edit.density() == null
-                && edit.priceKobo() == null && edit.stock() == null && edit.isDefault() == null) throw empty();
+                && edit.priceKobo() == null && edit.stock() == null && edit.isDefault() == null && edit.colour() == null) throw empty();
         try {
             if (catalog.updateVariant(variant, product, edit) < 1) throw missing("Variant");
         } catch (DuplicateKeyException ex) { throw skuTaken(); }
         if (Boolean.TRUE.equals(edit.isDefault())) catalog.clearOtherDefaults(product, variant);
         verifyStoredVariants(product, status);
+        catalog.releasePhotos(product);
         return get(product);
     }
 
@@ -109,6 +118,7 @@ public class AdminCatalogService {
         var status = product(product, true).status();
         if (deleteRows(() -> catalog.deleteVariant(product, variant)) < 1) throw missing("Variant");
         verifyStoredVariants(product, status);
+        catalog.releasePhotos(product);
         return get(product);
     }
 
@@ -123,7 +133,7 @@ public class AdminCatalogService {
     public AdminProductResponse updateMedia(String product, String media, MediaPatch dto) {
         product(product, true);
         var edit = dto.edit();
-        if (edit.alt() == null && edit.sortOrder() == null) throw empty();
+        if (edit.alt() == null && edit.sortOrder() == null && !edit.colourPresent()) throw empty();
         if (catalog.updateMedia(media, product, edit) < 1) throw missing("Media");
         return get(product);
     }
@@ -171,11 +181,28 @@ public class AdminCatalogService {
         return row;
     }
 
+    private List<String> known(String id, Product product) {
+        var colours = new ArrayList<>(List.of(product.colour()));
+        catalog.variants(id).forEach(v -> colours.add(v.colour()));
+        return colours;
+    }
+
+    /** "brown" next to "Brown" would look like two colours, so the first spelling wins. */
+    private static List<VariantEdit> spelledAlike(List<VariantEdit> edits, List<String> known) {
+        var spellings = new ArrayList<>(known);
+        return edits.stream().map(edit -> {
+            if (edit.colour() == null) return edit;
+            var same = spellings.stream().filter(edit.colour()::equalsIgnoreCase).findFirst().orElse(edit.colour());
+            spellings.add(same);
+            return edit.withColour(same);
+        }).toList();
+    }
+
     /**
      * Makes the stored variants match {@code edits}, keeping the row (and id) of each one that is still there.
      * Orders and shoppers' bags point at variant ids, so replacing the rows would break both.
      */
-    private void saveVariants(String product, List<VariantEdit> edits, List<Variant> stored) {
+    private void saveVariants(String product, List<VariantEdit> edits, List<Variant> stored, String colour) {
         var rows = new ArrayList<Variant>();
         for (var edit : edits) {
             var row = stored.stream().filter(v -> edit.id() != null ? v.id().equals(edit.id()) : v.sku().equals(edit.sku()))
@@ -190,7 +217,7 @@ public class AdminCatalogService {
         int chosen = 0;
         for (int i = edits.size() - 1; i >= 0; i--) if (Boolean.TRUE.equals(edits.get(i).isDefault())) chosen = i;
         for (int i = 0; i < edits.size(); i++) {
-            if (rows.get(i) == null) addVariantRow(product, edits.get(i), i == chosen);
+            if (rows.get(i) == null) addVariantRow(product, edits.get(i), i == chosen, colour);
             else try { catalog.replaceVariant(rows.get(i).id(), product, keepSales(edits.get(i), stock.get(rows.get(i).id())), i == chosen); }
             catch (DuplicateKeyException ex) { throw skuTaken(); }
         }
@@ -204,9 +231,10 @@ public class AdminCatalogService {
                 + " while you were editing. Reload the page and enter the new stock again.");
     }
 
-    private String addVariantRow(String product, VariantEdit edit, boolean isDefault) {
+    /** Without a colour of its own it comes in the product's main one. */
+    private String addVariantRow(String product, VariantEdit edit, boolean isDefault, String colour) {
         var id = id();
-        try { catalog.insertVariant(id, product, edit, isDefault); }
+        try { catalog.insertVariant(id, product, edit.colour() == null ? edit.withColour(colour) : edit, isDefault); }
         catch (DuplicateKeyException ex) { throw skuTaken(); }
         return id;
     }

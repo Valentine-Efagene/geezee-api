@@ -51,8 +51,7 @@ public class CatalogRepository {
         if ("coming_soon".equals(query.availability())) {
             sql.append(" AND status = 'coming_soon'");
         } else if ("published".equals(query.availability())) {
-            // Shown to shoppers as "In stock", so sold-out pieces are left out.
-            sql.append(" AND status = 'published' AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.stock > 0)");
+            sql.append(" AND status = 'published'");
         } else {
             sql.append(" AND status IN ('published', 'coming_soon')");
         }
@@ -60,10 +59,6 @@ public class CatalogRepository {
         if (query.texture() != null) {
             sql.append(" AND texture::text = ?");
             args.add(query.texture());
-        }
-        if (query.colour() != null) {
-            sql.append(" AND colour = ?");
-            args.add(query.colour());
         }
         if (query.laceType() != null) {
             sql.append(" AND lace_type::text = ?");
@@ -74,9 +69,22 @@ public class CatalogRepository {
             sql.append(" AND id IN (").append(inClause(ids)).append(")");
             args.addAll(ids);
         }
-        if (query.length() != null || query.minPriceKobo() != null || query.maxPriceKobo() != null) {
+        // Shown to shoppers as "In stock", so sold-out pieces are left out.
+        boolean inStock = "published".equals(query.availability());
+        if (query.colour() != null && !inStock && query.length() == null && query.minPriceKobo() == null && query.maxPriceKobo() == null) {
+            // A piece with no options yet, such as one coming soon, only has its main colour.
+            sql.append(" AND (EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND coalesce(v.colour, products.colour) = ?)")
+                    .append(" OR colour = ? AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id))");
+            args.add(query.colour());
+            args.add(query.colour());
+        } else if (query.colour() != null || inStock || query.length() != null || query.minPriceKobo() != null || query.maxPriceKobo() != null) {
             // One option has to match everything: an 18" within the budget, not an 18" and a cheaper 14".
             sql.append(" AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id");
+            if (inStock) sql.append(" AND v.stock > 0");
+            if (query.colour() != null) {
+                sql.append(" AND coalesce(v.colour, products.colour) = ?");
+                args.add(query.colour());
+            }
             if (query.length() != null) {
                 sql.append(" AND ").append(INCHES).append(" = ?");
                 args.add(query.length());
@@ -109,24 +117,28 @@ public class CatalogRepository {
                 """, CatalogRepository::product, slug);
     }
 
+    /** A colour none of the options come in counts as every colour. */
     public List<Media> media(String id) {
         return jdbc.rows("""
-                SELECT id, url, alt, kind FROM product_media
+                SELECT id, url, alt, kind,
+                  (SELECT m.colour WHERE EXISTS (SELECT 1 FROM variant_options o JOIN product_variants v ON v.id = o.variant_id
+                    WHERE v.product_id = m.product_id AND o.colour = m.colour)) AS colour
+                FROM product_media m
                 WHERE product_id = ?
                 ORDER BY sort_order ASC
                 """, (r, n) -> new Media(r.getString("id"), r.getString("url"),
-                r.getString("alt"), r.getString("kind")), id);
+                r.getString("alt"), r.getString("kind"), r.getString("colour")), id);
     }
 
     public List<Variant> variants(String id) {
         return jdbc.rows("""
-                SELECT id, sku, label, length, density, price_kobo, stock, is_default
-                FROM product_variants
+                SELECT id, sku, label, length, density, price_kobo, stock, is_default, o.colour AS option_colour, o.option_label
+                FROM product_variants v JOIN variant_options o ON o.variant_id = v.id
                 WHERE product_id = ?
                 ORDER BY is_default DESC, price_kobo ASC
                 """, (r, n) -> new Variant(r.getString("id"), r.getString("sku"),
                 r.getString("label"), r.getString("length"), r.getString("density"), r.getInt("price_kobo"),
-                r.getInt("stock"), r.getBoolean("is_default")), id);
+                r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label")), id);
     }
 
     public List<String> collectionSlugs(String id) {
@@ -146,15 +158,15 @@ public class CatalogRepository {
     }
 
     public List<ListMedia> listMedia(List<String> ids) {
-        return jdbc.rows("SELECT product_id, url, kind, sort_order FROM product_media WHERE product_id IN ("
+        return jdbc.rows("SELECT product_id, url, kind, colour, sort_order FROM product_media WHERE product_id IN ("
                         + inClause(ids) + ") ORDER BY sort_order ASC",
-                (r, n) -> new ListMedia(r.getString("product_id"), r.getString("url"), r.getString("kind")), ids.toArray());
+                (r, n) -> new ListMedia(r.getString("product_id"), r.getString("url"), r.getString("kind"), r.getString("colour")), ids.toArray());
     }
 
     public List<ListVariant> listVariants(List<String> ids) {
-        return jdbc.rows("SELECT product_id, price_kobo, stock FROM product_variants WHERE product_id IN ("
-                        + inClause(ids) + ")",
-                (r, n) -> new ListVariant(r.getString("product_id"), r.getInt("price_kobo"), r.getInt("stock")), ids.toArray());
+        return jdbc.rows("SELECT product_id, price_kobo, stock, o.colour FROM product_variants v JOIN variant_options o ON o.variant_id = v.id"
+                        + " WHERE product_id IN (" + inClause(ids) + ") ORDER BY is_default DESC, price_kobo ASC",
+                (r, n) -> new ListVariant(r.getString("product_id"), r.getInt("price_kobo"), r.getInt("stock"), r.getString("colour")), ids.toArray());
     }
 
     public List<CollectionLink> listCollectionLinks(List<String> ids) {

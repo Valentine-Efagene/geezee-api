@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -43,7 +44,7 @@ public class CatalogService {
         if (ids != null && ids.isEmpty()) return List.of();
         var items = attachListMeta(catalog.products(new ProductFilter(filter(query.texture()), filter(query.colour()),
                 filter(query.laceType()), ids, query.availability(),
-                filter(query.length()), query.minPriceKobo(), query.maxPriceKobo())));
+                filter(query.length()), query.minPriceKobo(), query.maxPriceKobo())), filter(query.colour()));
         // Pieces without a price yet (coming soon) go last in both directions.
         var unpricedLast = Comparator.comparing((ProductCard card) -> card.priceKobo() == 0);
         if ("price_asc".equals(query.sort())) items.sort(unpricedLast.thenComparing(ProductCard::priceKobo));
@@ -68,18 +69,30 @@ public class CatalogService {
         unpaid.releaseWhileBrowsing();
         var p = catalog.find(slug);
         if (p == null) throw new NotFoundException("Product not found");
+        var variants = catalog.variants(p.id());
         return new ProductDetail(p.id(), p.slug(), p.name(), p.description(), p.careGuide(), p.deliveryInfo(), p.texture(),
                 p.colour(), p.laceType(), p.isNewSeason(), p.status(), "coming_soon".equals(p.status()),
                 catalog.media(p.id()).stream().map(MediaView::from).toList(),
-                catalog.variants(p.id()).stream().map(VariantView::from).toList(), catalog.collectionSlugs(p.id()));
+                variants.stream().map(VariantView::from).toList(), catalog.collectionSlugs(p.id()),
+                colours(p.colour(), variants.stream().map(Variant::colour).toList()));
     }
 
-    private List<ProductCard> attachListMeta(List<Product> products) {
+    /** The main colour first, unless no option comes in it. */
+    private static List<String> colours(String main, List<String> options) {
+        if (options.isEmpty()) return List.of(main);
+        return Stream.concat(Stream.of(main).filter(options::contains), options.stream()).distinct().toList();
+    }
+
+    private List<ProductCard> attachListMeta(List<Product> products) { return attachListMeta(products, null); }
+
+    /** With a {@code colour}, each card shows a photo in it when there is one. */
+    private List<ProductCard> attachListMeta(List<Product> products, String colour) {
         if (products.isEmpty()) return new ArrayList<>();
         var ids = products.stream().map(Product::id).toList();
         var media = new HashMap<String, String>();
-        for (var row : catalog.listMedia(ids))
-            if (!media.containsKey(row.productId()) && "image".equals(row.kind())) media.put(row.productId(), row.url());
+        var photos = catalog.listMedia(ids).stream().filter(row -> "image".equals(row.kind())).toList();
+        if (colour != null) for (var row : photos) if (colour.equals(row.colour())) media.putIfAbsent(row.productId(), row.url());
+        for (var row : photos) media.putIfAbsent(row.productId(), row.url());
         var variants = catalog.listVariants(ids).stream().collect(Collectors.groupingBy(ListVariant::productId));
         var slugs = catalog.listCollectionLinks(ids).stream().collect(Collectors.groupingBy(CollectionLink::productId,
                 Collectors.mapping(CollectionLink::slug, Collectors.toList())));
@@ -92,7 +105,8 @@ public class CatalogService {
             int max = comingSoon ? 0 : sellable.stream().max(Integer::compare).orElse(0);
             boolean inStock = !comingSoon && productVariants.stream().anyMatch(variant -> variant.stock() > 0);
             items.add(new ProductCard(p.id(), p.slug(), p.name(), p.texture(), p.colour(), p.laceType(), p.isNewSeason(),
-                    p.status(), comingSoon, media.get(p.id()), min, max, slugs.getOrDefault(p.id(), List.of()), inStock));
+                    p.status(), comingSoon, media.get(p.id()), min, max, slugs.getOrDefault(p.id(), List.of()), inStock,
+                    colours(p.colour(), productVariants.stream().map(ListVariant::colour).toList())));
         }
         return items;
     }

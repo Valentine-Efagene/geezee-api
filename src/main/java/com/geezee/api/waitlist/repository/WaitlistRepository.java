@@ -36,7 +36,7 @@ public class WaitlistRepository {
     }
 
     public List<WaitlistEntry> list(String id) {
-        return jdbc.rows("select w.*,v.label variant_label from product_waitlist w left join product_variants v on v.id=w.variant_id where w.product_id=? order by w.created_at", WaitlistRepository::entry, id);
+        return jdbc.rows("select w.*,v.option_label variant_label from product_waitlist w left join variant_options v on v.variant_id=w.variant_id where w.product_id=? order by w.created_at", WaitlistRepository::entry, id);
     }
 
     public Product findPublishedProduct(String id) {
@@ -102,8 +102,9 @@ public class WaitlistRepository {
     /** Null when another request is already sending it, or the option sold out again. */
     public Alert lockAlert(String id) {
         return jdbc.one("""
-                select w.id,w.name,w.email,v.id variant_id,v.label,p.name product_name,p.slug
+                select w.id,w.name,w.email,v.id variant_id,o.option_label label,p.name product_name,p.slug
                 from product_waitlist w join product_variants v on v.id=w.variant_id join products p on p.id=w.product_id
+                  join variant_options o on o.variant_id=v.id
                 where w.id=? and w.notified_at is null and v.stock>0 for update of w skip locked
                 """, (r, n) -> new Alert(r.getString("id"), r.getString("name"), r.getString("email"), r.getString("variant_id"),
                 r.getString("label"), r.getString("product_name"), r.getString("slug")), id);

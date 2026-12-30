@@ -45,15 +45,16 @@ public class AdminCatalogRepository {
 
     public List<Variant> variants(String id) {
         return jdbc.rows("""
-                select id,sku,label,length,density,price_kobo,stock,is_default from product_variants
+                select id,sku,label,length,density,price_kobo,stock,is_default,o.colour option_colour,o.option_label
+                from product_variants v join variant_options o on o.variant_id=v.id
                 where product_id=? order by is_default desc,price_kobo asc
                 """, (r, n) -> new Variant(r.getString("id"), r.getString("sku"), r.getString("label"),
-                r.getString("length"), r.getString("density"), r.getInt("price_kobo"), r.getInt("stock"), r.getBoolean("is_default")), id);
+                r.getString("length"), r.getString("density"), r.getInt("price_kobo"), r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label")), id);
     }
 
     public List<Media> media(String id) {
-        return jdbc.rows("select id,url,alt,kind from product_media where product_id=? order by sort_order",
-                (r, n) -> new Media(r.getString("id"), r.getString("url"), r.getString("alt"), r.getString("kind")), id);
+        return jdbc.rows("select id,url,alt,kind,colour from product_media where product_id=? order by sort_order",
+                (r, n) -> new Media(r.getString("id"), r.getString("url"), r.getString("alt"), r.getString("kind"), r.getString("colour")), id);
     }
 
     public long waitlistCount(String id) {
@@ -123,6 +124,22 @@ public class AdminCatalogRepository {
         update("product_variants", fields, "id=? and product_id=?", true, id, product);
     }
 
+    /** The main colour got a new name: what was in it follows. */
+    public void renameColour(String product, String from, String to) {
+        jdbc.update("update product_variants set colour=? where product_id=? and lower(colour)=lower(?)", to, product, from);
+        jdbc.update("update product_media set colour=? where product_id=? and lower(colour)=lower(?)", to, product, from);
+    }
+
+    /** Photos of a colour the product no longer comes in are for every colour again. */
+    public void releasePhotos(String product) {
+        jdbc.update("""
+                update product_media m set colour=null where m.product_id=? and m.colour is not null
+                  and exists (select 1 from product_variants v where v.product_id=m.product_id)
+                  and not exists (select 1 from variant_options o join product_variants v on v.id=o.variant_id
+                    where v.product_id=m.product_id and o.colour=m.colour)
+                """, product);
+    }
+
     public void clearOtherDefaults(String product, String variant) {
         jdbc.update("update product_variants set is_default=false where product_id=? and id<>? and is_default", product, variant);
     }
@@ -174,6 +191,7 @@ public class AdminCatalogRepository {
         fields.add("label", edit.label());
         fields.add("length", edit.length());
         fields.add("density", edit.density());
+        fields.add("colour", edit.colour());
         fields.add("price_kobo", edit.priceKobo());
         fields.add("stock", edit.stock());
         fields.add("is_default", edit.isDefault());
@@ -185,6 +203,7 @@ public class AdminCatalogRepository {
         var fields = new Fields();
         fields.add("alt", edit.alt());
         fields.add("sort_order", edit.sortOrder());
+        if (edit.colourPresent()) fields.put("colour", edit.colour());
         return fields;
     }
 

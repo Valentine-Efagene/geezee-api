@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
+import java.util.List;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
@@ -27,6 +28,14 @@ class UpgradeE2eTest extends ApiE2eTest {
         flyway(LIVE).migrate();
         old = new JdbcTemplate(source);
         old.update("update shop_settings set delivery_code_max_attempts=12 where id='default'");
+        old.execute("""
+                insert into products(id,slug,name,texture,colour,lace_type) values ('p','amber','Amber','wavy','Brown','13x6');
+                insert into product_variants(id,product_id,sku,label,price_kobo) values ('v18','p','a18','18 inches',100),('v20','p','a20','20 inches',200);
+                insert into product_media(id,product_id,url,sort_order) values ('m1','p','https://cdn.test/1.jpg',0),('m2','p','https://cdn.test/2.jpg',1);
+                insert into orders(id,status,customer_name,customer_phone,customer_email,subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,pickup)
+                  values ('o','paid','Ada','+2348031234567','ada@example.test',100,0,100,'t',true);
+                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity) values ('i','o','v18','Amber','18 inches',100,1);
+                """);
         flyway("latest").migrate();
     }
 
@@ -37,5 +46,15 @@ class UpgradeE2eTest extends ApiE2eTest {
         assertEquals(5, old.queryForObject("select delivery_code_max_attempts from shop_settings where id='default'", Integer.class));
         old.update("insert into shop_settings(id) values ('new')");
         assertEquals(5, old.queryForObject("select delivery_code_max_attempts from shop_settings where id='new'", Integer.class));
+    }
+
+    @Test @Order(2) @DisplayName("Products keep their colour and photos, now on each option, and old orders read as before")
+    void colours() {
+        assertEquals(List.of("Brown", "Brown"), old.queryForList("select colour from product_variants order by id", String.class));
+        assertEquals(List.of("Brown", "Brown"), old.queryForList("select colour from product_media order by id", String.class));
+        assertEquals(List.of("18 inches", "20 inches"), old.queryForList("select option_label from variant_options order by variant_id", String.class));
+        assertEquals(List.of("https://cdn.test/1.jpg", "https://cdn.test/1.jpg"), old.queryForList("select image_url from variant_options", String.class));
+        assertEquals("18 inches", old.queryForObject("select variant_label from order_items", String.class));
+        assertEquals("Brown", old.queryForObject("select colour from products", String.class));
     }
 }

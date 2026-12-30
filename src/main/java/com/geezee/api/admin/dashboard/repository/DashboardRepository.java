@@ -29,8 +29,8 @@ public class DashboardRepository {
 
     public List<LowStock> lowStock() {
         return jdbc.rows("""
-                select v.id variant_id,v.product_id,v.sku,v.label,v.stock,p.name product_name from product_variants v
-                join products p on p.id=v.product_id where v.stock<=2 order by v.stock,p.name limit 12
+                select v.id variant_id,v.product_id,v.sku,o.option_label label,v.stock,p.name product_name from product_variants v
+                join products p on p.id=v.product_id join variant_options o on o.variant_id=v.id where v.stock<=2 order by v.stock,p.name limit 12
                 """, (r, n) -> new LowStock(r.getString("variant_id"), r.getString("product_id"), r.getString("sku"),
                 r.getString("label"), r.getInt("stock"), r.getString("product_name")));
     }

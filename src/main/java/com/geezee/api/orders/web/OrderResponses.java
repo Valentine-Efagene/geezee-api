@@ -13,7 +13,8 @@ public final class OrderResponses {
     public record Delivery(String state, String city, String address, String line, String recipientFirstName, String recipientLastName,
             String phone, String whatsappNumber, String landmark) {}
 
-    public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo) {}
+    /** The label names the colour when there was a choice. Orders from before colours have no colour or photo. */
+    public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo, String colour, String imageUrl) {}
 
     /** Business days after payment. The dates are null until the order is paid. */
     public record Estimate(int minDays, int maxDays, String from, String to) {}

@@ -25,10 +25,11 @@ public class OrderRepository {
 
     public Variant findVariant(String id) {
         return jdbc.one("""
-                select v.*,p.name product_name,p.status product_status from product_variants v
-                join products p on p.id=v.product_id where v.id=?
-                """, (r, n) -> new Variant(r.getString("id"), r.getString("label"), r.getInt("stock"),
-                r.getInt("price_kobo"), r.getString("product_name"), r.getString("product_status")), id);
+                select v.id,v.stock,v.price_kobo,o.option_label,o.colour,o.image_url,p.name product_name,p.status product_status
+                from product_variants v join products p on p.id=v.product_id join variant_options o on o.variant_id=v.id where v.id=?
+                """, (r, n) -> new Variant(r.getString("id"), r.getString("option_label"), r.getInt("stock"),
+                r.getInt("price_kobo"), r.getString("product_name"), r.getString("product_status"),
+                r.getString("colour"), r.getString("image_url")), id);
     }
 
     public Order insert(NewOrder order) {
@@ -48,9 +49,10 @@ public class OrderRepository {
 
     public void insertItem(String id, String orderId, Variant variant, int quantity) {
         jdbc.update("""
-                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity)
-                values (?,?,?,?,?,?,?)
-                """, id, orderId, variant.id(), variant.productName(), variant.label(), variant.priceKobo(), quantity);
+                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity,colour,image_url)
+                values (?,?,?,?,?,?,?,?,?)
+                """, id, orderId, variant.id(), variant.productName(), variant.label(), variant.priceKobo(), quantity,
+                variant.colour(), variant.imageUrl());
     }
 
     public List<Order> findByUser(String id) {
@@ -145,9 +147,9 @@ public class OrderRepository {
     }
 
     public List<Item> items(String id) {
-        return jdbc.rows("select product_name,variant_label,quantity,unit_price_kobo from order_items where order_id=?",
+        return jdbc.rows("select product_name,variant_label,quantity,unit_price_kobo,colour,image_url from order_items where order_id=?",
                 (r, n) -> new Item(r.getString("product_name"), r.getString("variant_label"), r.getInt("quantity"),
-                        r.getInt("unit_price_kobo")), id);
+                        r.getInt("unit_price_kobo"), r.getString("colour"), r.getString("image_url")), id);
     }
 
     private static Order order(ResultSet r, int n) throws SQLException {

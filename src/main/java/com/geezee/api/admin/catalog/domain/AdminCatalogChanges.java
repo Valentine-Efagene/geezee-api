@@ -21,11 +21,15 @@ public final class AdminCatalogChanges {
      * {@code expectedStock} is the stock the editor started from, so pieces sold since are not put back on sale.
      */
     public record VariantEdit(String id, String sku, String label, String length, String density, Integer priceKobo, Integer stock,
-                              Boolean isDefault, Integer expectedStock) {
+                              Boolean isDefault, Integer expectedStock, String colour) {
         public VariantEdit withStock(int value) {
-            return new VariantEdit(id, sku, label, length, density, priceKobo, value, isDefault, expectedStock);
+            return new VariantEdit(id, sku, label, length, density, priceKobo, value, isDefault, expectedStock, colour);
+        }
+        public VariantEdit withColour(String value) {
+            return new VariantEdit(id, sku, label, length, density, priceKobo, stock, isDefault, expectedStock, value);
         }
     }
 
-    public record MediaEdit(String alt, Integer sortOrder, String url, String kind) {}
+    /** A null {@code colour} means every colour, when {@code colourPresent}. */
+    public record MediaEdit(String alt, Integer sortOrder, String url, String kind, String colour, boolean colourPresent) {}
 }

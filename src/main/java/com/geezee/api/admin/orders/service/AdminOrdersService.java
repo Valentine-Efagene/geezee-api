@@ -51,7 +51,7 @@ public class AdminOrdersService {
         boolean paid = "paid".equals(o.status());
         var delivery = OrdersService.delivery(locations.find(o.deliveryLocationId()));
         var items = orders.items(id).stream().map(i -> new Line(i.productName(), i.variantLabel(), i.quantity(),
-                i.unitPriceKobo(), (long) i.quantity() * i.unitPriceKobo())).toList();
+                i.unitPriceKobo(), (long) i.quantity() * i.unitPriceKobo(), i.colour(), i.imageUrl())).toList();
         var refunds = admin.refunds(id).stream().map(r -> new Refund(r.id(), r.productRefundKobo(), r.shippingRefundKobo(),
                 r.withheldProductKobo(), r.netRefundKobo(), r.method(), r.status(), r.paystackRefundId(), r.note(),
                 ApiTime.iso(r.createdAt()))).toList();

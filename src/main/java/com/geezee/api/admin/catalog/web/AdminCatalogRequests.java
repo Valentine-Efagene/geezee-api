@@ -61,17 +61,18 @@ public final class AdminCatalogRequests {
             PatchField<Integer> priceKobo,
             PatchField<Integer> stock,
             PatchField<Boolean> isDefault,
-            PatchField<Integer> expectedStock) {
+            PatchField<Integer> expectedStock,
+            PatchField<String> colour) {
         public VariantEdit edit(boolean create) {
             return new VariantEdit(id == null ? null : id.value(), text(sku, "sku", 1, 80, create), text(label, "label", 1, 120, create),
                     text(length, "length", 0, 32, false), text(density, "density", 0, 32, false),
                     nonnegative(priceKobo, "priceKobo", create), nonnegative(stock, "stock", false), bool(isDefault, "isDefault"),
-                    nonnegative(expectedStock, "expectedStock", false));
+                    nonnegative(expectedStock, "expectedStock", false), text(colour, "colour", 1, 120, false));
         }
     }
 
     public record MediaCreate(PatchField<String> alt, PatchField<Integer> sortOrder,
-                              PatchField<String> url, PatchField<String> kind) {
+                              PatchField<String> url, PatchField<String> kind, PatchField<String> colour) {
         public MediaEdit edit() {
             var altValue = text(alt, "alt", 0, 200, false);
             var sort = nonnegative(sortOrder, "sortOrder", false);
@@ -79,14 +80,19 @@ public final class AdminCatalogRequests {
             try { if (!Set.of("http", "https").contains(String.valueOf(URI.create(address).getScheme()))) throw new IllegalArgumentException(); }
             catch (IllegalArgumentException ex) { throw new BadRequestException("Invalid url"); }
             return new MediaEdit(altValue, sort, address,
-                    kind == null ? "image" : option(kind, "kind", Set.of("image", "video"), true));
+                    kind == null ? "image" : option(kind, "kind", Set.of("image", "video"), true), colourOf(colour), colour != null);
         }
     }
 
-    public record MediaPatch(PatchField<String> alt, PatchField<Integer> sortOrder) {
+    public record MediaPatch(PatchField<String> alt, PatchField<Integer> sortOrder, PatchField<String> colour) {
         public MediaEdit edit() {
-            return new MediaEdit(text(alt, "alt", 0, 200, false), nonnegative(sortOrder, "sortOrder", false), null, null);
+            return new MediaEdit(text(alt, "alt", 0, 200, false), nonnegative(sortOrder, "sortOrder", false), null, null,
+                    colourOf(colour), colour != null);
         }
+    }
+
+    private static String colourOf(PatchField<String> field) {
+        return field == null || field.value() == null || field.value().isBlank() ? null : text(field, "colour", 1, 120, true);
     }
 
     public record Reorder(@NotNull PatchField<List<String>> mediaIds) {

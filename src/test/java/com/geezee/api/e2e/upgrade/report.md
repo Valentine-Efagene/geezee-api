@@ -8,9 +8,9 @@ _Written by [`UpgradeE2eTest.java`](./UpgradeE2eTest.java) on every run. Do not 
 
 | Field | Value |
 | ----- | ----- |
-| **Result** | ✅ **PASS** (1 of 1 steps) |
+| **Result** | ✅ **PASS** (2 of 2 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 2.6 s |
+| **Duration** | 1.6 s |
 | **Command** | `npm run test:e2e -- UpgradeE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -25,12 +25,14 @@ flowchart TD
     classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f
 
     S1["✅ 1 The old limit of 12 wrong codes becomes 5, for this shop and for new ones"]:::pass
+    S2["✅ 2 Products keep their colour and photos, now on each option, and old orders read as before"]:::pass
 
-    S1
+    S1 --> S2
 ```
 
 ## Per-step checklist
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 45 ms | — |
+| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 47 ms | — |
+| 2 | Products keep their colour and photos, now on each option, and old orders read as before | ✅ | 65 ms | — |

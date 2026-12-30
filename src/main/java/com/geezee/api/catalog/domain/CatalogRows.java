@@ -9,13 +9,15 @@ public final class CatalogRows {
 
     public record Collection(String slug, String name, String description) {}
 
-    public record Media(String id, String url, String alt, String kind) {}
+    public record Media(String id, String url, String alt, String kind, String colour) {}
 
-    public record Variant(String id, String sku, String label, String length, String density, int priceKobo, int stock, boolean isDefault) {}
+    /** {@code optionLabel} names the colour too when the product comes in several. */
+    public record Variant(String id, String sku, String label, String length, String density, int priceKobo, int stock, boolean isDefault,
+            String colour, String optionLabel) {}
 
-    public record ListMedia(String productId, String url, String kind) {}
+    public record ListMedia(String productId, String url, String kind, String colour) {}
 
-    public record ListVariant(String productId, int priceKobo, int stock) {}
+    public record ListVariant(String productId, int priceKobo, int stock, String colour) {}
 
     public record CollectionLink(String productId, String slug) {}
 

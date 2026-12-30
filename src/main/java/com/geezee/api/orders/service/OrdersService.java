@@ -567,7 +567,7 @@ public class OrdersService {
 
     private List<OrderItem> items(String id) {
         return orders.items(id).stream()
-                .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo())).toList();
+                .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo(), i.colour(), i.imageUrl())).toList();
     }
 
     public static Delivery delivery(DeliveryLocation loc) {
@@ -648,7 +648,9 @@ public class OrdersService {
     private static String itemsHtml(List<Item> items, java.text.DecimalFormat formatter) {
         var rows = new StringBuilder("<table style=\"width:100%;margin-top:16px;font-size:14px;\">");
         for (var item : items)
-            rows.append("<tr><td>").append(TemplateService.escape(item.productName() + " — " + item.variantLabel()))
+            rows.append("<tr>").append(item.imageUrl() == null ? "<td></td>" : "<td style=\"width:60px;padding:4px 12px 4px 0;\"><img src=\""
+                            + TemplateService.escape(item.imageUrl()) + "\" alt=\"\" width=\"48\" style=\"display:block;width:48px;height:auto;\"></td>")
+                    .append("<td>").append(TemplateService.escape(item.productName() + " — " + item.variantLabel()))
                     .append(" × ").append(item.quantity()).append("</td><td align=\"right\">₦")
                     .append(formatter.format((long) item.unitPriceKobo() * item.quantity() / 100.0)).append("</td></tr>");
         return rows.append("</table>").toString();

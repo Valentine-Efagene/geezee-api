@@ -18,6 +18,11 @@ class DeliveryE2eTest extends ApiE2eTest {
     private Response update(Object... fields) { return put("/admin/orders/" + orderId + "/delivery", map(fields), admin); }
     private Response track(String order, String phone) { return post("/orders/track", Map.of("orderNumber", order, "phone", phone)); }
     private JsonNode tracking() { return track(number, "08031234567").expect(200).body().path("tracking"); }
+    /** As the customer reads it, from the link in their email. */
+    private String code() {
+        return post("/orders/track", Map.of("orderNumber", number, "paymentAccessToken", emailedKey("ada@example.test"))).expect(200)
+                .body().path("tracking").path("deliveryCode").asText();
+    }
     private Response confirm(String token, String code) { return post("/rider/handoff/" + token + "/confirm", Map.of("code", code)); }
     /** Sends the order out and returns the key in the rider's link. */
     private String sendOut() {
@@ -135,10 +140,10 @@ class DeliveryE2eTest extends ApiE2eTest {
     void riderCodeLimit() {
         clearRateLimits();
         String locked = sendOut();
-        String code = tracking().path("deliveryCode").asText(), wrong = code.equals("1000") ? "2000" : "1000", guess = wrong;
+        String code = code(), wrong = code.equals("1000") ? "2000" : "1000", guess = wrong;
         var answers = IntStream.range(0, 15).parallel().mapToObj(i -> confirm(locked, guess).status()).toList();
-        assertEquals(12, Collections.frequency(answers, 401), answers.toString());
-        assertEquals(3, Collections.frequency(answers, 429), answers.toString());
+        assertEquals(5, Collections.frequency(answers, 401), answers.toString());
+        assertEquals(10, Collections.frequency(answers, 429), answers.toString());
         assertTrue(confirm(locked, code).expect(429).message().contains("Too many wrong codes"));
         assertEquals("out_for_delivery", tracking().path("status").asText());
 
@@ -146,7 +151,8 @@ class DeliveryE2eTest extends ApiE2eTest {
         String fresh = sendOut();
         patch("/admin/settings", map("deliveryCodeMaxAttempts", 3), admin).expect(200);
         clearRateLimits();
-        code = tracking().path("deliveryCode").asText();
+        code = code();
+
         confirm(locked, code).expect(404);
         wrong = code.equals("1000") ? "2000" : "1000";
         for (int i = 0; i < 3; i++) confirm(fresh, wrong).expect(401);

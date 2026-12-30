@@ -148,6 +148,12 @@ public abstract class ApiE2eTest {
         return code.group();
     }
 
+    /** The key in the tracking link of the newest email that has one. */
+    protected String emailedKey(String to) {
+        return providers.mails.stream().filter(m -> m.to().equals(to) && m.text().contains("#key=")).reduce((a, b) -> b).orElseThrow()
+                .text().replaceFirst("(?s).*#key=(\\S+).*", "$1");
+    }
+
     protected static Map<String, Object> variant(String sku, int priceKobo, int stock) {
         return map("sku", sku, "label", sku.toUpperCase(Locale.ROOT), "length", "18\"", "density", "200%",
                 "priceKobo", priceKobo, "stock", stock);

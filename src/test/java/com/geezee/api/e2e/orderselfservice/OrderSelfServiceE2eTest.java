@@ -234,10 +234,14 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         assertEquals("request", seen(order).path("actions").path("cancel").asText());
         providers.mails.clear();
         put("/admin/orders/" + order.id() + "/delivery", map("status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
-        String code = seen(order).path("tracking").path("deliveryCode").asText();
         var mail = providers.mails.get(0);
+        String key = emailedKey("ada@example.test");
+        String code = post("/orders/view", map("reference", order.id(), "paymentAccessToken", key)).expect(200).body().path("tracking").path("deliveryCode").asText();
+        assertTrue(code.matches("\\d{4}"), code);
         assertTrue(mail.html().contains("Delivery code: " + code) && mail.text().contains("Delivery code: " + code), mail.text());
-        assertTrue(mail.html().contains("/track?order=" + order.number() + "#key=" + order.token()), "the link opens the order");
+        assertTrue(mail.html().contains("/track?order=" + order.number() + "#key=" + key), "the link opens the order");
+        assertFalse(mail.html().contains(order.token()), "the token that never expires stays out of emails");
+
         assertTrue(seen(order).path("actions").path("cancel").isNull());
         assertTrue(cancel(order, null).expect(409).message().contains("already been sent out"));
         providers.mails.clear();

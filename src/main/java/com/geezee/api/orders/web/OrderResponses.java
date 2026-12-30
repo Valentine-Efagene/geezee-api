@@ -26,11 +26,14 @@ public final class OrderResponses {
 
     public record Receipt(String fileName, String html) {}
 
-    /** The name, email, phone and street are null unless the buyer is asking: see {@code OrdersService.view}. */
+    /**
+     * The name, email, phone and street are null unless the buyer is asking: see {@code OrdersService.view}. {@code trackingKey}
+     * opens tracking later, sent as the {@code paymentAccessToken}, and expires.
+     */
     public record PublicOrder(String id, String status, String customerName, String customerEmail, String customerPhone, int subtotalKobo,
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
             boolean pickup, String pickupAddress, Tracking tracking, String paidAt, Estimate deliveryEstimate,
-            BuyerActions actions, CancellationView cancellation, long refundedKobo) {}
+            BuyerActions actions, CancellationView cancellation, long refundedKobo, String trackingKey) {}
 
     public record TrackedOrder(String orderNumber, String status, String createdAt, String paidAt, String deliverySummary,
             List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking, Estimate deliveryEstimate,

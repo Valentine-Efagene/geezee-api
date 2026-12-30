@@ -7,7 +7,7 @@ public sealed interface SettingsChange permits SettingsChange.DeliveryFee, Setti
     record StateDeliveryFee(String stateCode, Integer kobo) implements SettingsChange {}
     /** Wrong delivery codes before a rider's link locks. */
     record DeliveryCodeMaxAttempts(int value) implements SettingsChange {
-        public static final int MIN = 3, MAX = 20, DEFAULT = 12;
+        public static final int MIN = 3, MAX = 20, DEFAULT = 5;
     }
     record Text(Field field, String value) implements SettingsChange {}
 

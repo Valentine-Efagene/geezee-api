@@ -36,13 +36,14 @@ public class CancellationService {
     private final TransactionalEmailService email;
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
+    private final OrderLinks links;
 
     public CancellationService(OrdersService orders, OrderRepository rows, CancellationRepository cancellations,
             DeliveryRepository deliveries, RefundService refunds, RefundRepository refundRows, LedgerService ledger,
-            TransactionalEmailService email, GeezeeProperties config, TransactionTemplate tx) {
+            TransactionalEmailService email, GeezeeProperties config, TransactionTemplate tx, OrderLinks links) {
         this.orders = orders; this.rows = rows; this.cancellations = cancellations; this.deliveries = deliveries;
         this.refunds = refunds; this.refundRows = refundRows; this.ledger = ledger;
-        this.email = email; this.config = config; this.tx = tx;
+        this.email = email; this.config = config; this.tx = tx; this.links = links;
     }
 
     public void cancel(String id, String token, SessionUser user, String reason) {
@@ -105,7 +106,7 @@ public class CancellationService {
     private void tellCustomer(Order order, String headline, String message, String note) {
         email.sendTemplateSafe("cancellation_update", order.customerEmail(), Map.of("greeting", OrdersService.greeting(order),
                 "orderNumber", OrdersService.orderNumber(order.id()), "statusHeadline", headline, "message", message,
-                "note", note == null ? "" : note, "trackingUrl", OrdersService.trackingUrl(config, order)));
+                "note", note == null ? "" : note, "trackingUrl", links.trackingUrl(order)));
     }
 
     private static ApiStatusException conflict(String message) { return new ApiStatusException(HttpStatus.CONFLICT, message); }

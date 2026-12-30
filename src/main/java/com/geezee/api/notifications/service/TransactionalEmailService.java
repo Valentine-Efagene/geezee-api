@@ -5,6 +5,7 @@ import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.settings.service.ShopSettingsService;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,10 +27,13 @@ public class TransactionalEmailService {
         deliver(code,to,variables);
     }
 
-    public boolean deliver(String code, String to, Map<String,String> variables) {
+    public boolean deliver(String code, String to, Map<String,String> variables) { return deliver(code, to, variables, List.of()); }
+
+    /** {@code needed} names variables the customer must get: one the owner's wording leaves out is added at the end. */
+    public boolean deliver(String code, String to, Map<String,String> variables, List<String> needed) {
         if (!config.email().enabled()) return false;
         try {
-            var rendered = templates.renderEmail(code, variables);
+            var rendered = templates.renderEmail(code, variables, needed);
             String subject = rendered.subject(), html = rendered.html();
             if (subject == null || html == null || html.isEmpty()) return false;
             var request = SendEmailRequest.builder().fromEmailAddress(config.email().from())

@@ -112,13 +112,13 @@ class StoreSettingsE2eTest extends ApiE2eTest {
         assertEquals(0, get("/geo/NG/states").expect(200).body().path("items").get(0).path("deliveryFeeKobo").asInt());
     }
 
-    @Test @Order(11) @DisplayName("The number of wrong delivery codes allowed starts at 12 and stays from 3 to 20")
+    @Test @Order(11) @DisplayName("The number of wrong delivery codes allowed starts at 5 and stays from 3 to 20")
     void deliveryCodeAttempts() {
-        assertEquals(12, get("/admin/settings", admin).expect(200).body().path("deliveryCodeMaxAttempts").asInt());
-        for (var bad : java.util.Arrays.asList(2, 21, 5.5, null)) patch("/admin/settings", map("deliveryCodeMaxAttempts", bad), admin).expect(400);
-        assertEquals(5, patch("/admin/settings", map("deliveryCodeMaxAttempts", 5), admin).expect(200).body().path("deliveryCodeMaxAttempts").asInt());
-        patch("/admin/settings", map("contactPhone", "+2348031234567"), admin).expect(200);
         assertEquals(5, get("/admin/settings", admin).expect(200).body().path("deliveryCodeMaxAttempts").asInt());
+        for (var bad : java.util.Arrays.asList(2, 21, 5.5, null)) patch("/admin/settings", map("deliveryCodeMaxAttempts", bad), admin).expect(400);
+        assertEquals(7, patch("/admin/settings", map("deliveryCodeMaxAttempts", 7), admin).expect(200).body().path("deliveryCodeMaxAttempts").asInt());
+        patch("/admin/settings", map("contactPhone", "+2348031234567"), admin).expect(200);
+        assertEquals(7, get("/admin/settings", admin).expect(200).body().path("deliveryCodeMaxAttempts").asInt());
         assertFalse(get("/settings/checkout").expect(200).text().contains("deliveryCode"));
     }
 

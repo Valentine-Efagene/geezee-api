@@ -70,17 +70,18 @@ public class OrdersService {
     private final CustomerAddressService addresses;
     private final CancellationRepository cancellations;
     private final RefundRepository refunds;
+    private final OrderLinks links;
 
     public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
                          TransactionTemplate tx, UsersService users, CustomerAddressService addresses,
-                         CancellationRepository cancellations, RefundRepository refunds) {
+                         CancellationRepository cancellations, RefundRepository refunds, OrderLinks links) {
         this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
-        this.cancellations = cancellations; this.refunds = refunds;
+        this.cancellations = cancellations; this.refunds = refunds; this.links = links;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -386,12 +387,18 @@ public class OrdersService {
         boolean buyer = isBuyer(order, token, user);
         if (!buyer && !knowsPhone(order, phone)) throw notFound();
         // Check the link the shopper came back from, which a retry may since have replaced.
-        var current = publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
+        var current = publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference), seesCode(order, token, user));
         return buyer ? current : withoutPersonalDetails(current);
     }
 
-    private static boolean isBuyer(Order order, String token, SessionUser user) {
-        return holdsToken(order, token) || user != null && user.id().equals(order.userId());
+    /** {@code token} is the one from checkout, or the key from a link we sent. */
+    private boolean isBuyer(Order order, String token, SessionUser user) {
+        return holdsToken(order, token) || seesCode(order, token, user);
+    }
+
+    /** The checkout token never expires and older emails carry it, so on its own it does not show the delivery code. */
+    private boolean seesCode(Order order, String token, SessionUser user) {
+        return user != null && user.id().equals(order.userId()) || links.opens(order.id(), token);
     }
 
     private static boolean holdsToken(Order order, String token) {
@@ -410,7 +417,7 @@ public class OrdersService {
                 Stream.of(to.city(), to.state()).filter(s -> !blank(s)).collect(Collectors.joining(", ")), null, null, null, null, null);
         return new PublicOrder(o.id(), o.status(), null, null, null, o.subtotalKobo(), o.deliveryFeeKobo(), o.totalKobo(), o.createdAt(),
                 o.orderNumber(), area, o.items(), o.pickup(), o.pickupAddress(), o.tracking(), o.paidAt(), o.deliveryEstimate(), null,
-                withoutWords(o.cancellation()), o.refundedKobo());
+                withoutWords(o.cancellation()), o.refundedKobo(), null);
     }
 
     private static CancellationView withoutWords(CancellationView c) {
@@ -439,7 +446,7 @@ public class OrdersService {
                 .filter(o -> isBuyer(o, token, user) || knowsPhone(o, phone))
                 .findFirst().orElseThrow(OrdersService::notFound);
         if ("placed".equals(order.status())) order = reconcile(order, reference(order));
-        var tracking = deliveries.tracking(order.id());
+        var tracking = deliveries.tracking(order.id(), seesCode(order, token, user));
         boolean pickup = pickup(order, tracking);
         var location = locations.find(order.deliveryLocationId());
         String summary = location == null ? null
@@ -468,7 +475,7 @@ public class OrdersService {
         // Cancelled orders are left to the order page and webhooks, so a long history does not mean a Paystack call for each.
         return orders.findByUser(user).stream()
                 .map(order -> "placed".equals(order.status()) ? reconcile(order, reference(order)) : order)
-                .map(this::publicOrder).toList();
+                .map(order -> publicOrder(order, true)).toList();
     }
 
     /** Asks Paystack about an unpaid order. That includes a cancelled one: after a declined card, another may have worked. */
@@ -535,8 +542,8 @@ public class OrdersService {
 
     private String pickupAddress() { return settings.getCheckoutSettings().pickupAddress(); }
 
-    private PublicOrder publicOrder(Order order) {
-        var tracking = deliveries.tracking(order.id());
+    private PublicOrder publicOrder(Order order, boolean showCode) {
+        var tracking = deliveries.tracking(order.id(), showCode);
         boolean pickup = pickup(order, tracking);
         var location = locations.find(order.deliveryLocationId());
         var cancellation = cancellation(order.id());
@@ -545,7 +552,7 @@ public class OrdersService {
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
                 order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location),
-                actions(order, tracking, cancellation, refunded), cancellation, refunded);
+                actions(order, tracking, cancellation, refunded), cancellation, refunded, links.pageKey(order));
     }
 
     private List<OrderItem> items(String id) {
@@ -577,7 +584,7 @@ public class OrdersService {
                 entry("deliveryEstimate", estimateLine(order, location)),
                 entry("orderItems", itemsText(items, formatter)),
                 entry("orderItemsHtml", itemsHtml(items, formatter)),
-                entry("trackingUrl", trackingUrl(config, order))));
+                entry("trackingUrl", links.trackingUrl(order))));
     }
 
     private static String estimateLine(Order order, DeliveryLocation location) {
@@ -616,13 +623,6 @@ public class OrdersService {
                 .filter(to -> !to.isEmpty()).toList();
     }
 
-    /**
-     * Opens the order for whoever got the email, who already knows everything on it. The token comes after the #, which
-     * browsers keep to themselves, so it stays out of server logs and links to other sites.
-     */
-    public static String trackingUrl(GeezeeProperties config, Order order) {
-        return config.storeUrl() + "/track?order=" + orderNumber(order.id()) + "#key=" + order.paymentAccessToken();
-    }
 
     static String naira(long kobo) { return "₦" + nairaFormat().format(kobo / 100.0); }
 

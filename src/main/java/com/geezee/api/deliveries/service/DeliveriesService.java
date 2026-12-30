@@ -11,6 +11,7 @@ import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.service.OrderLinks;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.*;
@@ -32,13 +33,14 @@ public class DeliveriesService {
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
     private final CancellationRepository cancellations;
+    private final OrderLinks links;
 
     public DeliveriesService(DeliveryRepository deliveries, OrderRepository orders, TransactionalEmailService email,
                              ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx,
-                             CancellationRepository cancellations) {
+                             CancellationRepository cancellations, OrderLinks links) {
         this.deliveries = deliveries; this.orders = orders; this.email = email;
         this.settings = settings; this.config = config; this.tx = tx;
-        this.cancellations = cancellations;
+        this.cancellations = cancellations; this.links = links;
     }
 
     private record UpdateOutcome(boolean tellCustomer, String riderTokenPlain) {}
@@ -86,10 +88,11 @@ public class DeliveriesService {
                 : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId));
     }
 
-    public Tracking tracking(String orderId) {
+    /** {@code showCode} only for the signed-in owner or a signed link: a rider can know the customer's phone. */
+    public Tracking tracking(String orderId, boolean showCode) {
         var delivery = deliveries.find(orderId);
         if (delivery == null) return null;
-        Handoff handoff = deliveries.handoff(orderId);
+        Handoff handoff = showCode ? deliveries.handoff(orderId) : null;
         String code = delivery.status() == DeliveryStatus.OUT_FOR_DELIVERY && handoff != null
                 ? handoff.deliveryCode() : null;
         return new Tracking(delivery.status().code(), delivery.status().headline, code,
@@ -137,7 +140,9 @@ public class DeliveriesService {
                 "deliveryCodeLine", handoff == null || handoff.deliveryCode() == null ? ""
                         : "Delivery code: " + handoff.deliveryCode() + ". Give it to the rider once you have your parcel.",
                 "note", update.note() == null ? "" : update.note(),
-                "trackingUrl", OrdersService.trackingUrl(config, order)));
+                "trackingUrl", links.trackingUrl(order)),
+                // An owner who reworded this email may have done it before the code existed, or left the link out.
+                handoff == null || handoff.deliveryCode() == null ? List.of() : List.of("deliveryCodeLine", "trackingUrl"));
     }
 
     private List<Event> events(String orderId) {

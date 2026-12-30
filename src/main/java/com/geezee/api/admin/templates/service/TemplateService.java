@@ -90,12 +90,12 @@ public class TemplateService {
                 render(row.htmlTemplate(), vars, true));
     }
 
-    public EmailPreview previewEmail(String code, Map<String,String> overrides) { return email(code, overrides, true); }
+    public EmailPreview previewEmail(String code, Map<String,String> overrides) { return email(code, overrides, true, List.of()); }
 
     /** For a real email. A value nobody passed is left out, never filled with the sample one. */
-    public EmailPreview renderEmail(String code, Map<String,String> variables) { return email(code, variables, false); }
+    public EmailPreview renderEmail(String code, Map<String,String> variables, List<String> needed) { return email(code, variables, false, needed); }
 
-    private EmailPreview email(String code, Map<String,String> overrides, boolean samples) {
+    private EmailPreview email(String code, Map<String,String> overrides, boolean samples, List<String> needed) {
         var row = findEmail(code);
         var vars = new HashMap<String,String>();
         vars.put("brandName", "Geezee");
@@ -113,11 +113,24 @@ public class TemplateService {
         if (layout == null || !"layout".equals(layout.kind()))
             throw new BadRequestException("Layout \"" + layoutCode + "\" not found");
         String subject = render(row.subject(), vars, false);
-        var contentHtml = render(row.htmlBody(), vars, true);
-        var contentText = render(row.textBody(), vars, false);
+        var contentHtml = render(withNeeded(row.htmlBody(), needed, "\n<p style=\"margin:16px 0 0;\">", "</p>"), vars, true);
+        var contentText = render(withNeeded(row.textBody(), needed, "\n\n", ""), vars, false);
         vars.put("contentHtml", contentHtml);
         vars.put("contentText", contentText);
         return renderLayout(layout, vars, subject);
+    }
+
+    /** Adds what the wording leaves out, after everything the owner wrote. */
+    private static String withNeeded(String body, List<String> needed, String open, String close) {
+        var out = new StringBuilder(body);
+        for (var key : needed) {
+            String slot = "{{" + key + "}}";
+            if (body.contains(slot)) continue;
+            boolean link = key.endsWith("Url");
+            out.append(open).append(!link ? slot : close.isEmpty() ? "Track your order: " + slot
+                    : "<a href=\"" + slot + "\" style=\"color:#1c1917;\">Track your order</a>").append(close);
+        }
+        return out.toString();
     }
 
     private Email findEmail(String code) {

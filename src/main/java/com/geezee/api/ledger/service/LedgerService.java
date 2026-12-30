@@ -52,13 +52,11 @@ public class LedgerService {
     }
 
     @Transactional
-    public PostedRefund postRefund(RefundSplit split, String orderId, String actor, String note, String deductionKind,
-            Number deductionValue) {
+    public PostedRefund postRefund(RefundSplit split, String orderId, String actor, String note) {
         String refundId = UUID.randomUUID().toString();
         String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo());
         ledger.insertRefund(new Refund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(),
-                split.withheldProductKobo(), deductionKind,
-                deductionValue == null ? split.deductionValue() : Math.round(deductionValue.doubleValue()), entry, actor,
+                split.withheldProductKobo(), split.deductionKind(), split.deductionValue(), entry, actor,
                 note == null || note.isBlank() ? null : note.trim(), "manual_transfer", "processed", split.netRefundKobo(), null, null));
         return new PostedRefund(refundId, split, entry);
     }
@@ -66,16 +64,10 @@ public class LedgerService {
     @Transactional
     public String postStoredRefund(RefundRecord record) {
         if (record.journalEntryId() != null) return record.journalEntryId();
+        if (record.productRefundKobo() + record.shippingRefundKobo() == 0) return null;
         String entry = postLedgerRefund(record.id(), record.orderId(), record.productRefundKobo(), record.shippingRefundKobo());
         ledger.linkRefundJournal(record.id(), entry);
         return entry;
-    }
-
-    @Transactional
-    public void insertExternalPaystackRefund(String refundId, String orderId, RefundSplit split, String paystackRefundId) {
-        String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo());
-        ledger.insertRefund(new Refund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(), split.withheldProductKobo(),
-                "none", null, entry, null, null, "paystack", "processed", split.netRefundKobo(), paystackRefundId, null));
     }
 
     private String postLedgerRefund(String refundId, String orderId, int product, int shipping) {

@@ -9,6 +9,7 @@ import com.geezee.api.deliveries.web.DeliveryResponses.RiderHandoff;
 import com.geezee.api.location.service.DeliveryLocationService;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.ApiStatusException;
 import com.geezee.api.web.NotFoundException;
 import org.springframework.http.HttpStatus;
@@ -17,20 +18,20 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class RiderHandoffService {
-    private static final int MAX_CONFIRM_ATTEMPTS = 12;
-
     private final DeliveryRepository deliveries;
     private final OrderRepository orders;
     private final DeliveryLocationService locations;
     private final DeliveriesService deliveryUpdates;
+    private final ShopSettingsService settings;
     private final TransactionTemplate tx;
 
     public RiderHandoffService(DeliveryRepository deliveries, OrderRepository orders, DeliveryLocationService locations,
-                               DeliveriesService deliveryUpdates, TransactionTemplate tx) {
+                               DeliveriesService deliveryUpdates, ShopSettingsService settings, TransactionTemplate tx) {
         this.deliveries = deliveries;
         this.orders = orders;
         this.locations = locations;
         this.deliveryUpdates = deliveryUpdates;
+        this.settings = settings;
         this.tx = tx;
     }
 
@@ -50,18 +51,21 @@ public class RiderHandoffService {
 
     public RiderConfirm confirm(String token, String code) {
         var orderId = orderForToken(token);
-        return tx.execute(status -> {
+        int maxAttempts = settings.deliveryCodeMaxAttempts();
+        boolean matched = Boolean.TRUE.equals(tx.execute(status -> {
+            // One code at a time, so guesses sent together cannot slip past the limit.
+            orders.lock(orderId);
             var delivery = deliveries.find(orderId);
             var handoff = deliveries.handoff(orderId);
             if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY || handoff == null
                     || handoff.riderHandoffTokenHash() == null)
                 throw new ApiStatusException(HttpStatus.GONE, "This delivery link is no longer active");
-            if (handoff.confirmAttempts() >= MAX_CONFIRM_ATTEMPTS)
+            if (handoff.confirmAttempts() >= maxAttempts)
                 throw new ApiStatusException(HttpStatus.TOO_MANY_REQUESTS,
                         "Too many wrong codes. Ask the shop to send a new link.");
             if (!DeliveryHandoffSupport.deliveryCodeMatches(handoff.deliveryCode(), code)) {
                 deliveries.incrementHandoffAttempts(orderId);
-                throw new ApiStatusException(HttpStatus.UNAUTHORIZED, "That code does not match. Check with the customer.");
+                return false;
             }
             deliveries.clearHandoff(orderId);
             var courier = delivery.courier();
@@ -69,8 +73,11 @@ public class RiderHandoffService {
                     DeliveryStatus.DELIVERED,
                     courier == null ? new Courier(null, null, null, null) : courier,
                     "Confirmed with the customer’s delivery code"), null);
-            return new RiderConfirm(true, "Delivery recorded. You can close this page.");
-        });
+            return true;
+        }));
+        // Thrown out here because an error inside would undo the count.
+        if (!matched) throw new ApiStatusException(HttpStatus.UNAUTHORIZED, "That code does not match. Check with the customer.");
+        return new RiderConfirm(true, "Delivery recorded. You can close this page.");
     }
 
     private String orderForToken(String token) {

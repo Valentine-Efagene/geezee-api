@@ -1,5 +1,6 @@
 package com.geezee.api.payments.service;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.payments.domain.PaystackTypes.*;
@@ -9,10 +10,12 @@ import java.io.IOException;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.web.ApiStatusException;
 import java.time.Duration;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -21,6 +24,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class PaystackClient {
+    private static final int MAX_REFUND_PAGES = 20;
     private final GeezeeProperties config;
     private final RestClient http;
 
@@ -71,28 +75,75 @@ public class PaystackClient {
         } catch (RestClientException ex) { return null; }
     }
 
-    public RefundResponse refund(String transactionReference, int amountKobo, String customerNote, String merchantNote) {
+    /** Paystack accepts each {@code reference} once, so sending it again can never refund twice. */
+    public PaystackRefund refund(String reference, String transaction, int amountKobo, String customerNote, String merchantNote) {
         ensureConfigured();
         try {
-            var rsp = http.post().uri("/refund").body(new RefundRequest(transactionReference, amountKobo, "NGN", customerNote, merchantNote))
+            var rsp = http.post().uri("/refund")
+                    .body(new RefundRequest(reference, transaction, amountKobo, "NGN", customerNote, merchantNote))
                     .retrieve().body(JsonNode.class);
-            if (rsp == null) throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund failed");
-            var data = rsp.path("data");
-            String message = rsp.path("message").asText(rsp.path("data").path("message").asText("Paystack refund failed"));
-            if (!rsp.path("status").asBoolean()) throw new PaystackRefundException(message);
-            return new RefundResponse(data.path("id").asText(""), data.path("status").asText(""), message);
-        } catch (PaystackRefundException ex) {
-            throw ex;
+            if (rsp == null) throw new RefundUnconfirmedException();
+            if (!rsp.path("status").asBoolean()) throw new PaystackRefundException(rsp.path("message").asText("Paystack refund failed"));
+            var refund = refundRow(rsp.path("data"));
+            if (refund.id().isEmpty()) throw new RefundUnconfirmedException();
+            return refund;
         } catch (RestClientResponseException ex) {
+            int code = ex.getStatusCode().value();
+            // A conflict means the reference is already in use, so the refund exists.
+            if (code >= 500 || code == 408 || code == 409) throw new RefundUnconfirmedException();
             throw new PaystackRefundException(extractMessage(ex));
         } catch (RestClientException ex) {
-            throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund failed");
+            throw new RefundUnconfirmedException();
         }
     }
 
+    /** Empty only when Paystack answers that it has no such refund. */
+    public Optional<PaystackRefund> findRefund(String reference) {
+        return refundPage("/refund?reference={reference}", reference).rows().stream()
+                .filter(row -> row.reference().equals(reference)).findFirst();
+    }
+
+    /** Paystack documents no filter by transaction, so this reads every refund since the order was placed. */
+    public List<PaystackRefund> refundsFor(String transaction, Instant since) {
+        var result = new ArrayList<PaystackRefund>();
+        for (int page = 1, count = 1; page <= count && page <= MAX_REFUND_PAGES; page++) {
+            var found = refundPage("/refund?perPage=100&page={page}&from={from}", page, since);
+            found.rows().stream().filter(row -> row.transaction().equals(transaction)).forEach(result::add);
+            count = found.pageCount();
+        }
+        return result;
+    }
+
+    private RefundPage refundPage(String uri, Object... variables) {
+        ensureConfigured();
+        try {
+            var rsp = http.get().uri(uri, variables).retrieve().body(JsonNode.class);
+            if (rsp == null || !rsp.path("status").asBoolean() || !rsp.path("data").isArray())
+                throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund lookup failed");
+            var rows = new ArrayList<PaystackRefund>();
+            for (var row : rsp.path("data")) rows.add(refundRow(row));
+            return new RefundPage(rows, rsp.path("meta").path("pageCount").asInt(1));
+        } catch (RestClientException ex) {
+            throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund lookup failed");
+        }
+    }
+
+    private static PaystackRefund refundRow(JsonNode row) {
+        var transaction = row.path("transaction");
+        return new PaystackRefund(row.path("id").asText(""), row.path("reference").asText(""),
+                (transaction.isObject() ? transaction.path("id") : transaction).asText(""),
+                row.path("amount").asLong(), row.path("status").asText(""));
+    }
+
+    private record RefundPage(List<PaystackRefund> rows, int pageCount) {}
+
+    /** Paystack refused, so no money will move. */
     public static final class PaystackRefundException extends RuntimeException {
         public PaystackRefundException(String message) { super(message); }
     }
+
+    /** No clear answer, so the refund may or may not exist. */
+    public static final class RefundUnconfirmedException extends RuntimeException {}
 
     private static String extractMessage(RestClientResponseException ex) {
         try {
@@ -132,10 +183,11 @@ public class PaystackClient {
     private record InitializeRequest(String email, int amount, String reference, String currency,
             @JsonProperty("callback_url") String callbackUrl, Metadata metadata) {}
 
-    private record RefundRequest(String transaction, int amount, String currency, @JsonProperty("customer_note") String customerNote,
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record RefundRequest(String reference, String transaction, int amount, String currency, @JsonProperty("customer_note") String customerNote,
             @JsonProperty("merchant_note") String merchantNote) {}
 
-    private void ensureConfigured() {
+    public void ensureConfigured() {
         if (config.paystack().secret().isBlank()) {
             throw new ApiStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Paystack is not configured");
         }

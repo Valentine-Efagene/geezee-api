@@ -1,6 +1,7 @@
 package com.geezee.api.settings.web;
 
 import com.geezee.api.settings.domain.SettingsChange;
+import com.geezee.api.settings.domain.SettingsChange.DeliveryCodeMaxAttempts;
 import com.geezee.api.web.BadRequestException;
 import com.geezee.api.web.PatchField;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import static com.geezee.api.settings.domain.SettingsChange.Field.*;
 import static com.geezee.api.web.RequestFields.*;
 
 public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
+        PatchField<Integer> deliveryCodeMaxAttempts,
         PatchField<String> contactEmail,
         PatchField<String> contactPhone,
         PatchField<String> whatsappNumber,
@@ -30,6 +32,13 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
             var value = defaultDeliveryFeeKobo.value();
             if (value == null || value < 0) throw new BadRequestException("Invalid defaultDeliveryFeeKobo");
             changes.add(new SettingsChange.DeliveryFee(value));
+        }
+        if (deliveryCodeMaxAttempts != null) {
+            var value = deliveryCodeMaxAttempts.value();
+            if (value == null || value < DeliveryCodeMaxAttempts.MIN || value > DeliveryCodeMaxAttempts.MAX)
+                throw new BadRequestException("Wrong delivery codes allowed must be from %d to %d"
+                        .formatted(DeliveryCodeMaxAttempts.MIN, DeliveryCodeMaxAttempts.MAX));
+            changes.add(new DeliveryCodeMaxAttempts(value));
         }
         add(changes, CONTACT_EMAIL, contactEmail, "contactEmail", 200);
         add(changes, CONTACT_PHONE, contactPhone, "contactPhone", 24);

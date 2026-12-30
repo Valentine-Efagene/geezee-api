@@ -61,14 +61,21 @@ public class PaystackWebhookService {
         String kind = event.path("event").asText();
         if (kind.isBlank()) return;
         var payload = event.path("data");
-        String id = eventId(kind, payload);
-        if (id.isEmpty()) return;
-        String key = kind + ":" + id;
-        if (!inbox.record(key)) return;
         if (kind.startsWith("refund.")) {
+            // Not in the inbox: these often have no id, and applying one twice changes nothing.
             refunds.receive(kind, payload);
             return;
         }
+        String id = payload.path("id").asText(payload.path("reference").asText(""));
+        if (id.isEmpty()) return;
+        String key = kind + ":" + id;
+        if (inbox.seen(key)) return;
+        process(kind, id, payload);
+        // Last, so a failure above leaves Paystack's next attempt to do the work. Both handlers are safe to repeat.
+        inbox.record(key);
+    }
+
+    private void process(String kind, String id, JsonNode payload) {
         String ref = payload.path("reference").asText("");
         if (ref.isEmpty()) return;
         if ("charge.success".equals(kind) && "success".equals(payload.path("status").asText())) {
@@ -80,13 +87,6 @@ public class PaystackWebhookService {
             }
             orders.paid(ref, amount, id);
         } else if ("charge.failed".equals(kind)) orders.cancel(ref);
-    }
-
-    private static String eventId(String kind, JsonNode payload) {
-        String top = payload.path("id").asText("");
-        if (!top.isEmpty()) return top;
-        if (kind.startsWith("refund.")) return payload.path("transaction").path("id").asText("");
-        return payload.path("reference").asText("");
     }
 
     private static String trim(String value) {

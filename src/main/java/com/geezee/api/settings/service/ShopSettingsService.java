@@ -28,6 +28,8 @@ public class ShopSettingsService {
         return new Checkout(row.defaultDeliveryFeeKobo(), blankToNull(row.pickupAddress()));
     }
 
+    public int deliveryCodeMaxAttempts() { return getRow().deliveryCodeMaxAttempts(); }
+
     public StoreContact getStoreContact() { return toStoreContact(getRow(), true); }
 
     /** The address saved in admin, with no config fallback. Null until the owner sets one. */
@@ -38,7 +40,7 @@ public class ShopSettingsService {
         var contact = toStoreContact(row, false);
         return new AdminSettings(contact.contactEmail(), contact.contactPhone(), contact.whatsappNumber(), contact.whatsappUrl(),
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
-                row.defaultDeliveryFeeKobo(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
+                row.defaultDeliveryFeeKobo(), row.deliveryCodeMaxAttempts(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
                 geo.listStates(COUNTRY).items().stream().map(s -> new StateFee(s.code(), s.name(), s.deliveryFeeKobo())).toList());
     }
 
@@ -61,7 +63,7 @@ public class ShopSettingsService {
     private ShopSettings getRow() {
         settings.ensureRow();
         var row = settings.find();
-        return row == null ? new ShopSettings(0, null, null, null, null, null, null, null, null, null, null, null) : row;
+        return row == null ? new ShopSettings(0, SettingsChange.DeliveryCodeMaxAttempts.DEFAULT, null, null, null, null, null, null, null, null, null, null, null) : row;
     }
 
     private StoreContact toStoreContact(ShopSettings row, boolean publicDefaults) {

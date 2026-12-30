@@ -11,7 +11,11 @@ public class PaymentInboxRepository {
         this.jdbc = jdbc;
     }
 
-    public boolean record(String event) {
-        return jdbc.update("insert into payment_webhook_inbox(event_key) values (?) on conflict do nothing", event) == 1;
+    public boolean seen(String event) {
+        return jdbc.scalar("select event_key from payment_webhook_inbox where event_key=?", String.class, event) != null;
+    }
+
+    public void record(String event) {
+        jdbc.update("insert into payment_webhook_inbox(event_key) values (?) on conflict do nothing", event);
     }
 }

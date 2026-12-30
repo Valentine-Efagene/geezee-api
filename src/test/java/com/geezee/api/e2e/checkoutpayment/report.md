@@ -9,8 +9,8 @@ _Written by [`CheckoutPaymentE2eTest.java`](./CheckoutPaymentE2eTest.java) on ev
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (22 of 22 steps) |
-| **Date** | 2026-12-29 |
-| **Duration** | 1.3 s |
+| **Date** | 2026-12-30 |
+| **Duration** | 803 ms |
 | **Command** | `npm run test:e2e -- CheckoutPaymentE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -54,25 +54,25 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Checkout totals the bag with delivery and reserves stock | ✅ | 6 ms | `POST /checkout → 201` |
-| 2 | Submitting twice returns the same order and reserves once | ✅ | 5 ms | `POST /checkout → 201` |
-| 3 | Going back and correcting details updates the unpaid order | ✅ | 13 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 4 | Payment link needs the order's own token | ✅ | 59 ms | `POST /orders/{id}/payment → 404`<br/>`POST /orders/{id}/payment → 201` |
-| 5 | Leaving Paystack and paying again gives a working link | ✅ | 186 ms | `POST /orders/{id}/payment → 201`<br/>`GET /orders/by-reference/{reference}-2 → 200` |
-| 6 | Webhooks with a bad signature are refused | ✅ | 3 ms | `POST /webhooks/paystack → 401` |
-| 7 | Paying the first link after a retry still marks the order paid | ✅ | 59 ms | `POST /webhooks/paystack → 200` |
-| 8 | A repeated webhook posts the payment once | ✅ | 6 ms | `POST /webhooks/paystack → 200` |
+| 1 | Checkout totals the bag with delivery and reserves stock | ✅ | 44 ms | `POST /checkout → 201` |
+| 2 | Submitting twice returns the same order and reserves once | ✅ | 11 ms | `POST /checkout → 201` |
+| 3 | Going back and correcting details updates the unpaid order | ✅ | 38 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 4 | Payment link needs the order's own token | ✅ | 13 ms | `POST /orders/{id}/payment → 404`<br/>`POST /orders/{id}/payment → 201` |
+| 5 | Leaving Paystack and paying again gives a working link | ✅ | 16 ms | `POST /orders/{id}/payment → 201`<br/>`GET /orders/by-reference/{reference}-2 → 200` |
+| 6 | Webhooks with a bad signature are refused | ✅ | 2 ms | `POST /webhooks/paystack → 401` |
+| 7 | Paying the first link after a retry still marks the order paid | ✅ | 32 ms | `POST /webhooks/paystack → 200` |
+| 8 | A repeated webhook posts the payment once | ✅ | 3 ms | `POST /webhooks/paystack → 200` |
 | 9 | Confirmation email lists the items, total and address | ✅ | 0 ms | — |
-| 10 | A paid order cannot be paid again | ✅ | 3 ms | `POST /orders/{id}/payment → 409` |
-| 11 | Order lookup needs the matching phone, in any format | ✅ | 9 ms | `GET /orders/by-reference/{id} → 404`<br/>`GET /orders/by-reference/{id} → 200` |
-| 12 | Order page confirms with Paystack when the webhook is late | ✅ | 63 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 13 | A failed charge cancels the order and returns the stock | ✅ | 15 ms | `POST /checkout → 201`<br/>`POST /checkout → 409`<br/>`POST /webhooks/paystack → 200` |
-| 14 | Card declined, then accepted: the payment is recorded and stock taken again | ✅ | 100 ms | `POST /webhooks/paystack → 200` |
+| 10 | A paid order cannot be paid again | ✅ | 2 ms | `POST /orders/{id}/payment → 409` |
+| 11 | Order lookup needs the matching phone, in any format | ✅ | 8 ms | `GET /orders/by-reference/{id} → 404`<br/>`GET /orders/by-reference/{id} → 200` |
+| 12 | Order page confirms with Paystack when the webhook is late | ✅ | 35 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 13 | A failed charge cancels the order and returns the stock | ✅ | 22 ms | `POST /checkout → 201`<br/>`POST /checkout → 409`<br/>`POST /webhooks/paystack → 200` |
+| 14 | Card declined, then accepted: the payment is recorded and stock taken again | ✅ | 21 ms | `POST /webhooks/paystack → 200` |
 | 15 | A payment for the wrong amount does not mark the order paid | ✅ | 12 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200` |
-| 16 | Bad bags are refused: too many, unknown, empty, repeated, unpublished | ✅ | 31 ms | `POST /checkout → 409`<br/>`POST /checkout → 400`<br/>`POST /admin/products → 201` |
-| 17 | Signed-in shoppers see only their own orders | ✅ | 99 ms | `POST /auth/sign-up → 201`<br/>`POST /checkout → 201`<br/>`GET /orders/mine → 200`<br/>`GET /orders/mine → 401` |
-| 18 | Card declined, then accepted: the order page confirms when the webhook is late | ✅ | 162 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 19 | Card declined, then accepted: a new payment is refused when the webhook is late | ✅ | 113 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /orders/{id}/payment → 409` |
-| 20 | Order lookup needs the whole reference, even with the right phone | ✅ | 26 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/GZ → 404`<br/>`GET /orders/by-reference/GZ- → 404`<br/>`GET /orders/by-reference/G → 404`<br/>`GET /orders/by-reference/{reference} → 404`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 21 | The owner is emailed each paid order, with everything needed to send it | ✅ | 168 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PATCH /admin/settings → 200` |
-| 22 | Stock held by an abandoned checkout goes back on sale after two hours | ✅ | 21 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /checkout → 409` |
+| 16 | Bad bags are refused: too many, unknown, empty, repeated, unpublished | ✅ | 51 ms | `POST /checkout → 409`<br/>`POST /checkout → 400`<br/>`POST /admin/products → 201` |
+| 17 | Signed-in shoppers see only their own orders | ✅ | 96 ms | `POST /auth/sign-up → 201`<br/>`POST /checkout → 201`<br/>`GET /orders/mine → 200`<br/>`GET /orders/mine → 401` |
+| 18 | Card declined, then accepted: the order page confirms when the webhook is late | ✅ | 40 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 19 | Card declined, then accepted: a new payment is refused when the webhook is late | ✅ | 41 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /orders/{id}/payment → 409` |
+| 20 | Order lookup needs the whole reference, even with the right phone | ✅ | 29 ms | `POST /checkout → 201`<br/>`GET /orders/by-reference/GZ → 404`<br/>`GET /orders/by-reference/GZ- → 404`<br/>`GET /orders/by-reference/G → 404`<br/>`GET /orders/by-reference/{reference} → 404`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 21 | The owner is emailed each paid order, with everything needed to send it | ✅ | 68 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PATCH /admin/settings → 200` |
+| 22 | Stock held by an abandoned checkout goes back on sale after two hours | ✅ | 30 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /checkout → 409` |

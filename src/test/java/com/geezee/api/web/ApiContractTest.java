@@ -71,7 +71,7 @@ class ApiContractTest {
                 .setControllerAdvice(new ApiExceptionHandler()).build();
         mvc.perform(post("/auth/sign-up").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"not-an-email","password":"one secure password"}
+                                {"email":"not-an-email","phone":"08031234567","password":"one secure password"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().json("""
@@ -79,7 +79,7 @@ class ApiContractTest {
                         """, true));
         mvc.perform(post("/auth/sign-up").contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":123,"password":"one secure password"}
+                                {"email":123,"phone":"08031234567","password":"one secure password"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().json("""

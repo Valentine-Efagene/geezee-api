@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
+import java.util.Collections;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.*;
 
 @ApiJourney(title = "Delivery and tracking", purpose = "The shop records who is delivering a paid order and how far it has got, and only its customer can follow it.")
@@ -16,6 +18,13 @@ class DeliveryE2eTest extends ApiE2eTest {
     private Response update(Object... fields) { return put("/admin/orders/" + orderId + "/delivery", map(fields), admin); }
     private Response track(String order, String phone) { return post("/orders/track", Map.of("orderNumber", order, "phone", phone)); }
     private JsonNode tracking() { return track(number, "08031234567").expect(200).body().path("tracking"); }
+    private Response confirm(String token, String code) { return post("/rider/handoff/" + token + "/confirm", Map.of("code", code)); }
+    /** Sends the order out and returns the key in the rider's link. */
+    private String sendOut() {
+        String link = update("status", "out_for_delivery", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200)
+                .body().path("riderHandoffUrl").asText();
+        return link.substring(link.lastIndexOf('/') + 1);
+    }
     private long toDeliver() { return get("/admin/dashboard", admin).expect(200).body().path("toFulfil").asLong(); }
 
     @Test @Order(1) @DisplayName("A paid order waits to be delivered, an unpaid one does not")
@@ -122,16 +131,44 @@ class DeliveryE2eTest extends ApiE2eTest {
                 .path("tracking").path("courier").path("riderName").asText());
     }
 
-    @Test @Order(9) @DisplayName("A mistake can be put right, and a full refund stops the delivery")
+    @Test @Order(9) @DisplayName("A rider link locks after the wrong codes the shop allows, even sent at once, until it sends a new one")
+    void riderCodeLimit() {
+        clearRateLimits();
+        String locked = sendOut();
+        String code = tracking().path("deliveryCode").asText(), wrong = code.equals("1000") ? "2000" : "1000", guess = wrong;
+        var answers = IntStream.range(0, 15).parallel().mapToObj(i -> confirm(locked, guess).status()).toList();
+        assertEquals(12, Collections.frequency(answers, 401), answers.toString());
+        assertEquals(3, Collections.frequency(answers, 429), answers.toString());
+        assertTrue(confirm(locked, code).expect(429).message().contains("Too many wrong codes"));
+        assertEquals("out_for_delivery", tracking().path("status").asText());
+
+        update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200);
+        String fresh = sendOut();
+        patch("/admin/settings", map("deliveryCodeMaxAttempts", 3), admin).expect(200);
+        clearRateLimits();
+        code = tracking().path("deliveryCode").asText();
+        confirm(locked, code).expect(404);
+        wrong = code.equals("1000") ? "2000" : "1000";
+        for (int i = 0; i < 3; i++) confirm(fresh, wrong).expect(401);
+        confirm(fresh, code).expect(429);
+        // Allowing more tries opens the same link again.
+        patch("/admin/settings", map("deliveryCodeMaxAttempts", 4), admin).expect(200);
+        confirm(fresh, code).expect(200);
+        assertEquals("delivered", tracking().path("status").asText());
+        confirm(fresh, code).expect(404);
+    }
+
+    @Test @Order(10) @DisplayName("A mistake can be put right, and a full refund stops the delivery")
     void corrected() {
         update("status", "preparing").expect(200);
         assertEquals(1, toDeliver());
-        post("/admin/finance/refunds", map("orderId", orderId, "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE), admin)
+        post("/admin/finance/refunds", map("orderId", orderId, "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE,
+                "method", "MANUAL_TRANSFER"), admin)
                 .expect(201);
         assertEquals(0, toDeliver());
     }
 
-    @Test @Order(10) @DisplayName("Guessing order numbers is cut off")
+    @Test @Order(11) @DisplayName("Guessing order numbers is cut off")
     void rateLimit() {
         clearRateLimits();
         for (int i = 0; i < 20; i++) track("0000000" + (i % 10), "08031234567").expect(404);

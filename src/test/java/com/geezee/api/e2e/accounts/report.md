@@ -9,8 +9,8 @@ _Written by [`AccountsE2eTest.java`](./AccountsE2eTest.java) on every run. Do no
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (14 of 14 steps) |
-| **Date** | 2026-12-29 |
-| **Duration** | 2.7 s |
+| **Date** | 2026-12-30 |
+| **Duration** | 936 ms |
 | **Command** | `npm run test:e2e -- AccountsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -46,17 +46,17 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Sign-up creates a session and a customer role | ✅ | 395 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
-| 2 | Same email again is refused, whatever its case | ✅ | 63 ms | `POST /auth/sign-up → 409` |
-| 3 | Short password and malformed email are refused | ✅ | 32 ms | `POST /auth/sign-up → 400` |
-| 4 | Wrong password and unknown email give the same 401 | ✅ | 114 ms | `POST /auth/token → 401` |
-| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 32 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
-| 6 | Forgot password emails a code that works once | ✅ | 611 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
-| 7 | Forgot password does not reveal unknown emails | ✅ | 4 ms | `POST /auth/forgot-password → 200` |
-| 8 | Changing the password needs the old one and ends other sessions | ✅ | 207 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
-| 9 | Signing out revokes the refresh token | ✅ | 58 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
-| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 40 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
-| 11 | Knowing the owner's address is not enough to become admin | ✅ | 137 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/token → 401`<br/>`POST /auth/confirm-email → 401`<br/>`POST /auth/confirm-email → 200`<br/>`GET /admin/dashboard → 200` |
-| 12 | Repeated sign-in attempts on one account are throttled | ✅ | 248 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |
-| 13 | Phone is stored in E.164 and can be changed later | ✅ | 61 ms | `POST /auth/token → 200`<br/>`PATCH /me → 200`<br/>`PATCH /me → 400` |
-| 14 | An older account with no phone can still sign in | ✅ | 50 ms | `POST /auth/token → 200`<br/>`GET /me → 200` |
+| 1 | Sign-up creates a session and a customer role | ✅ | 43 ms | `POST /auth/sign-up → 201`<br/>`GET /me → 200` |
+| 2 | Same email again is refused, whatever its case | ✅ | 34 ms | `POST /auth/sign-up → 409` |
+| 3 | Short password and malformed email are refused | ✅ | 10 ms | `POST /auth/sign-up → 400` |
+| 4 | Wrong password and unknown email give the same 401 | ✅ | 68 ms | `POST /auth/token → 401` |
+| 5 | Refresh rotates the token; reusing the old one ends the session | ✅ | 14 ms | `POST /auth/token/refresh → 200`<br/>`POST /auth/token/refresh → 401` |
+| 6 | Forgot password emails a code that works once | ✅ | 121 ms | `POST /auth/forgot-password → 200`<br/>`POST /auth/reset-password → 401`<br/>`POST /auth/reset-password → 200`<br/>`POST /auth/token → 401`<br/>`POST /auth/token → 200` |
+| 7 | Forgot password does not reveal unknown emails | ✅ | 1 ms | `POST /auth/forgot-password → 200` |
+| 8 | Changing the password needs the old one and ends other sessions | ✅ | 152 ms | `POST /auth/change-password → 401`<br/>`POST /auth/change-password → 200`<br/>`POST /auth/token/refresh → 401`<br/>`POST /auth/token → 200` |
+| 9 | Signing out revokes the refresh token | ✅ | 44 ms | `POST /auth/token → 200`<br/>`POST /auth/token/revoke → 204`<br/>`POST /auth/token/refresh → 401` |
+| 10 | Admin API refuses guests, forged tokens and customers | ✅ | 10 ms | `GET /admin/products → 401`<br/>`GET /admin/products → 403`<br/>`GET /admin/dashboard → 401`<br/>`GET /admin/dashboard → 403`<br/>`GET /admin/finance/summary → 401`<br/>`GET /admin/finance/summary → 403`<br/>`GET /admin/settings → 401`<br/>`GET /admin/settings → 403` |
+| 11 | Knowing the owner's address is not enough to become admin | ✅ | 108 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/token → 401`<br/>`POST /auth/confirm-email → 401`<br/>`POST /auth/confirm-email → 200`<br/>`GET /admin/dashboard → 200` |
+| 12 | Repeated sign-in attempts on one account are throttled | ✅ | 182 ms | `POST /auth/token → 401`<br/>`POST /auth/token → 429` |
+| 13 | Phone is stored in E.164 and can be changed later | ✅ | 42 ms | `POST /auth/token → 200`<br/>`PATCH /me → 200`<br/>`PATCH /me → 400` |
+| 14 | An older account with no phone can still sign in | ✅ | 40 ms | `POST /auth/token → 200`<br/>`GET /me → 200` |

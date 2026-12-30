@@ -21,13 +21,13 @@ public class ShopSettingsRepository {
 
     public ShopSettings find() {
         return jdbc.one("""
-                SELECT default_delivery_fee_kobo, contact_email, contact_phone, whatsapp_number,
+                SELECT default_delivery_fee_kobo, delivery_code_max_attempts, contact_email, contact_phone, whatsapp_number,
                        instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, pickup_address, updated_at
                 FROM shop_settings WHERE id = ?
                 LIMIT 1
                 """, (r, row) -> {
                     var updated = r.getObject("updated_at");
-                    return new ShopSettings(r.getInt("default_delivery_fee_kobo"),
+                    return new ShopSettings(r.getInt("default_delivery_fee_kobo"), r.getInt("delivery_code_max_attempts"),
                             r.getString("contact_email"), r.getString("contact_phone"),
                             r.getString("whatsapp_number"), r.getString("instagram_url"),
                             r.getString("tiktok_url"), r.getString("facebook_url"),
@@ -53,6 +53,9 @@ public class ShopSettingsRepository {
             if (change instanceof SettingsChange.DeliveryFee fee) {
                 columns.add("default_delivery_fee_kobo=?");
                 args.add(fee.kobo());
+            } else if (change instanceof SettingsChange.DeliveryCodeMaxAttempts attempts) {
+                columns.add("delivery_code_max_attempts=?");
+                args.add(attempts.value());
             } else if (change instanceof SettingsChange.Text text) {
                 columns.add(text.field().name().toLowerCase(Locale.ROOT) + "=?");
                 args.add(text.value());

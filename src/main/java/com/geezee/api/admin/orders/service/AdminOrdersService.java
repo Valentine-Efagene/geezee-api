@@ -53,19 +53,22 @@ public class AdminOrdersService {
                 r.withheldProductKobo(), r.netRefundKobo(), r.method(), r.status(), r.paystackRefundId(), r.note(),
                 ApiTime.iso(r.createdAt()))).toList();
         Caps caps = null;
+        String refundStatus = null;
         if (paid) {
             var context = ledger.context(id);
             caps = new Caps(context.productRefundedKobo(), context.shippingRefundedKobo(),
                     context.productRemainingKobo(), context.shippingRemainingKobo());
+            refundStatus = refundPaymentStatus(context.productRemainingKobo(), context.shippingRemainingKobo(),
+                    context.productRefundedKobo(), context.shippingRefundedKobo());
         }
         return new Details(id, o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(), o.deliveryFeeKobo(),
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
-                delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id));
+                delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus);
     }
 
     private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {
-        if (productRemaining == 0 && shippingRemaining == 0) return "refunded";
+        if (productRemaining <= 0 && shippingRemaining <= 0) return "refunded";
         if (productRefunded > 0 || shippingRefunded > 0) return "partial_refund";
         return "paid";
     }

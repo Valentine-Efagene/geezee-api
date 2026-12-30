@@ -14,7 +14,8 @@ public class DeliveryRepository {
     /** Paid orders the customer does not have yet, leaving out those refunded in full. */
     private static final String TO_FULFIL = """
             o.status='paid' and (d.status is null or d.status not in ('delivered','picked_up')) and o.total_kobo >
-              (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds where order_id=o.id)
+              (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds
+                where order_id=o.id and status='processed')
             """;
     private final JdbcSupport jdbc;
 

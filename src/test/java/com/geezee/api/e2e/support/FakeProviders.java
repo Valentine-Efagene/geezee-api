@@ -25,7 +25,10 @@ public final class FakeProviders {
     public final Map<String, Transaction> transactions = new ConcurrentHashMap<>();
     public final List<Map<String, Object>> settlements = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> refundsIssued = new CopyOnWriteArrayList<>();
-    public volatile boolean refundReject;
+    /** ANSWER_LOST creates the refund and then errors; DOWN errors without creating it. */
+    public enum RefundMode { OK, REJECT, ANSWER_LOST, DOWN }
+    public volatile RefundMode refundMode = RefundMode.OK;
+    public volatile boolean refundListDown;
     public volatile String refundRejectMessage = "Paystack refused the refund";
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public volatile boolean mailDown;
@@ -51,7 +54,7 @@ public final class FakeProviders {
 
     public void reset() {
         initialized.clear(); transactions.clear(); settlements.clear(); refundsIssued.clear(); mails.clear();
-        mailDown = false; refundReject = false;
+        mailDown = false; refundMode = RefundMode.OK; refundListDown = false;
     }
 
     /** Paystack refuses a reference it has seen before, whatever became of the first attempt. */
@@ -66,19 +69,40 @@ public final class FakeProviders {
     }
 
     private void refund(HttpExchange x) throws IOException {
+        if ("GET".equals(x.getRequestMethod())) { listRefunds(x); return; }
         var body = json.readTree(x.getRequestBody());
-        if (refundReject) {
+        if (refundMode == RefundMode.DOWN) { reply(x, 502, Map.of("message", "Bad gateway")); return; }
+        if (refundMode == RefundMode.REJECT) {
             reply(x, 400, Map.of("status", false, "message", refundRejectMessage));
             return;
         }
-        long id = refundsIssued.size() + 900L;
-        var row = new java.util.LinkedHashMap<String, Object>();
-        row.put("transaction", body.path("transaction").asText());
-        row.put("amount", body.path("amount").asLong());
-        row.put("currency", body.path("currency").asText("NGN"));
+        var reference = body.path("reference").asText();
+        if (refundsIssued.stream().anyMatch(r -> reference.equals(r.get("reference")))) {
+            reply(x, 409, Map.of("status", false, "message", "A refund with reference " + reference + " already exists"));
+            return;
+        }
+        var row = addRefund(reference, body.path("transaction").asLong(), body.path("amount").asLong(), "pending");
+        if (refundMode == RefundMode.ANSWER_LOST) { reply(x, 504, Map.of("message", "Gateway timeout")); return; }
+        reply(x, 200, Map.of("status", true, "message", "Refund has been queued for processing", "data", row));
+    }
+
+    /** A refund the owner starts on Paystack's site, so its reference is not one of ours. */
+    public void dashboardRefund(long transaction, long amount, String status) {
+        addRefund("dashboard-" + refundsIssued.size(), transaction, amount, status);
+    }
+
+    private Map<String, Object> addRefund(String reference, long transaction, long amount, String status) {
+        var row = new ConcurrentHashMap<String, Object>(Map.of("id", refundsIssued.size() + 900L, "reference", reference,
+                "transaction", transaction, "amount", amount, "currency", "NGN", "status", status));
         refundsIssued.add(row);
-        reply(x, 200, Map.of("status", true, "message", "Refund initiated", "data",
-                Map.of("id", id, "status", "pending", "amount", body.path("amount").asLong())));
+        return row;
+    }
+
+    private void listRefunds(HttpExchange x) throws IOException {
+        if (refundListDown) { reply(x, 502, Map.of("message", "Bad gateway")); return; }
+        var query = String.valueOf(x.getRequestURI().getQuery());
+        var rows = refundsIssued.stream().filter(r -> !query.startsWith("reference=") || query.equals("reference=" + r.get("reference"))).toList();
+        reply(x, 200, Map.of("status", true, "message", "Refunds retrieved", "data", rows, "meta", Map.of("pageCount", 1)));
     }
 
     private void verify(HttpExchange x) throws IOException {

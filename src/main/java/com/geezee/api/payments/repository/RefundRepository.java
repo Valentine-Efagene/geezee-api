@@ -15,7 +15,7 @@ public class RefundRepository {
 
     public boolean hasOpenRefund(String orderId) {
         return Boolean.TRUE.equals(jdbc.scalar("""
-                select exists(select 1 from order_refunds where order_id=? and status in ('pending','processing'))
+                select exists(select 1 from order_refunds where order_id=? and status in ('pending','processing','needs_attention'))
                 """, Boolean.class, orderId));
     }
 
@@ -57,14 +57,22 @@ public class RefundRepository {
                 """, this::row, paystackRefundId));
     }
 
-    public Optional<RefundRecord> findOpenByOrderAndTransaction(String orderId) {
+    /** The open Paystack refund we never got an answer about, if there is one. */
+    public Optional<RefundRecord> findUnconfirmed(String orderId) {
         return Optional.ofNullable(jdbc.one("""
                 select id,order_id,product_refund_kobo,shipping_refund_kobo,withheld_product_kobo,deduction_kind::text,
                   deduction_value,journal_entry_id,recorded_by_user_id,note,method::text,status::text,net_refund_kobo,
                   paystack_refund_id,paystack_error
-                from order_refunds where order_id=? and method='paystack' and status in ('pending','processing')
+                from order_refunds where order_id=? and method='paystack' and paystack_refund_id is null
+                  and status in ('pending','processing','needs_attention')
                 order by created_at desc limit 1
                 """, this::row, orderId));
+    }
+
+    /** False while the request that created it could still be waiting for Paystack. */
+    public boolean olderThan(String id, int minutes) {
+        return Boolean.TRUE.equals(jdbc.scalar("select created_at<now()-make_interval(mins=>?) from order_refunds where id=?",
+                Boolean.class, minutes, id));
     }
 
     public Optional<RefundRecord> findById(String id) {
@@ -79,7 +87,7 @@ public class RefundRepository {
     private RefundRecord row(java.sql.ResultSet r, int n) throws java.sql.SQLException {
         return new RefundRecord(r.getString("id"), r.getString("order_id"), r.getInt("product_refund_kobo"),
                 r.getInt("shipping_refund_kobo"), r.getInt("withheld_product_kobo"), r.getString("deduction_kind"),
-                (Long) r.getObject("deduction_value"), r.getString("journal_entry_id"), r.getString("recorded_by_user_id"),
+                r.getObject("deduction_value") == null ? null : Long.valueOf(r.getLong("deduction_value")), r.getString("journal_entry_id"), r.getString("recorded_by_user_id"),
                 r.getString("note"), r.getString("method"), r.getString("status"), r.getInt("net_refund_kobo"),
                 r.getString("paystack_refund_id"), r.getString("paystack_error"));
     }

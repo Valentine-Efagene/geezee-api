@@ -11,81 +11,105 @@ import com.geezee.api.payments.domain.RefundSplit;
 import com.geezee.api.payments.domain.RefundSplitCalculator;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.payments.service.PaystackClient.PaystackRefundException;
+import com.geezee.api.payments.service.PaystackClient.RefundUnconfirmedException;
 import com.geezee.api.web.ApiStatusException;
 import com.geezee.api.web.BadRequestException;
 import java.util.Locale;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class RefundService {
+    private static final Logger LOG = LoggerFactory.getLogger(RefundService.class);
+    private static final int UNCONFIRMED_MINUTES = 2;
+
     private final LedgerService ledger;
     private final PaystackClient paystack;
     private final RefundRepository refunds;
     private final OrderRepository orders;
-    private final RefundNotificationService notifications;
+    private final RefundUpdates updates;
+    private final TransactionTemplate tx;
 
     public RefundService(LedgerService ledger, PaystackClient paystack, RefundRepository refunds, OrderRepository orders,
-            RefundNotificationService notifications) {
+            RefundUpdates updates, TransactionTemplate tx) {
         this.ledger = ledger;
         this.paystack = paystack;
         this.refunds = refunds;
         this.orders = orders;
-        this.notifications = notifications;
+        this.updates = updates;
+        this.tx = tx;
     }
 
-    @Transactional
+    /** Paystack is called with no transaction open: the refund is saved first, so every outcome leaves a record. */
     public AdminRefundResult create(RefundCommand body, String actor) {
         validateDeductionShape(body);
-        String method = resolveMethod(body.orderId(), body.method(), orders.find(body.orderId()));
-        var context = ledger.context(body.orderId(), true);
-        if (refunds.hasOpenRefund(body.orderId())) throw new BadRequestException("A refund is already pending for this order");
-        String deductionKind = deductionKind(body);
-        Number deductionValue = deductionValue(body);
-        var split = RefundSplitCalculator.compute(context.productRemainingKobo(), context.shippingRemainingKobo(),
-                body.product(), body.shipping() == null ? 0 : body.shipping(), deductionKind, deductionValue);
-        if (split.netRefundKobo() > context.totalKobo() - context.productRefundedKobo() - context.shippingRefundedKobo())
-            throw new BadRequestException("Refund exceeds remaining paid amount");
-        if ("manual_transfer".equals(method)) return manual(body, actor, split, deductionKind, deductionValue);
-        return paystack(body, actor, split, deductionKind, deductionValue);
-    }
-
-    private AdminRefundResult manual(RefundCommand body, String actor, RefundSplit split, String deductionKind, Number deductionValue) {
-        var posted = ledger.postRefund(split, body.orderId(), actor, body.note(), deductionKind, deductionValue);
-        return AdminRefundResult.from(posted, "manual_transfer", "processed");
-    }
-
-    private AdminRefundResult paystack(RefundCommand body, String actor, RefundSplit split, String deductionKind, Number deductionValue) {
         var order = orders.find(body.orderId());
-        if (order == null) throw new BadRequestException("Order not found or not paid");
-        String reference = order.paystackReference();
-        if (reference == null || reference.isBlank()) reference = order.id();
+        String method = resolveMethod(body.method(), order);
+        if ("manual_transfer".equals(method)) {
+            settleUnconfirmed(body.orderId());
+            var posted = tx.execute(t -> ledger.postRefund(split(body), body.orderId(), actor, body.note()));
+            return AdminRefundResult.from(posted, method, "processed");
+        }
+        paystack.ensureConfigured();
+        settleUnconfirmed(body.orderId());
         String refundId = UUID.randomUUID().toString();
-        refunds.insert(new RefundRecord(refundId, body.orderId(), split.productRefundKobo(), split.shippingRefundKobo(),
-                split.withheldProductKobo(), deductionKind, split.deductionValue(), null, actor, trimmed(body.note()),
-                "paystack", "pending", split.netRefundKobo(), null, null));
+        tx.executeWithoutResult(t -> {
+            var split = split(body);
+            refunds.insert(new RefundRecord(refundId, body.orderId(), split.productRefundKobo(), split.shippingRefundKobo(),
+                    split.withheldProductKobo(), split.deductionKind(), split.deductionValue(), null, actor, trimmed(body.note()),
+                    method, "pending", split.netRefundKobo(), null, null));
+        });
+        send(refunds.findById(refundId).orElseThrow(), order);
+        var saved = refunds.findById(refundId).orElseThrow();
+        return new AdminRefundResult(refundId, method, saved.status(), saved.productRefundKobo(), saved.shippingRefundKobo(),
+                saved.withheldProductKobo(), saved.netRefundKobo(), saved.paystackRefundId());
+    }
+
+    /** Holds the order, so two refunds cannot both be checked against the same remainder. */
+    private RefundSplit split(RefundCommand body) {
+        var context = ledger.context(body.orderId(), true);
+        if (refunds.hasOpenRefund(body.orderId()))
+            throw new BadRequestException("This order already has a refund in progress. If it needs attention, resolve it in Paystack first");
+        return RefundSplitCalculator.compute(context.productRemainingKobo(), context.shippingRemainingKobo(),
+                body.product(), body.shipping() == null ? 0 : body.shipping(), deductionKind(body), deductionValue(body));
+    }
+
+    private void send(RefundRecord refund, Order order) {
+        // By id: the order's reference can be for a later payment link than the one that was paid.
+        String transaction = order.paystackTransactionId();
+        if (transaction == null || transaction.isBlank())
+            transaction = order.paystackReference() == null || order.paystackReference().isBlank() ? order.id() : order.paystackReference();
         try {
-            var rsp = paystack.refund(reference, split.netRefundKobo(), trimmed(body.note()),
-                    "Order " + OrdersService.orderNumber(body.orderId()));
-            refunds.updatePaystackId(refundId, rsp.id());
-            return new AdminRefundResult(refundId, "paystack", mapPaystackStatus(rsp.status()), split.productRefundKobo(),
-                    split.shippingRefundKobo(), split.withheldProductKobo(), split.netRefundKobo(), rsp.id());
+            var sent = paystack.refund(refund.id(), transaction, refund.netRefundKobo(), refund.note(),
+                    "Order " + OrdersService.orderNumber(order.id()));
+            updates.apply(refund.id(), sent.id(), RefundUpdates.status(sent.status()), "Paystack could not complete the refund");
         } catch (PaystackRefundException ex) {
-            refunds.recordFailure(refundId, "failed", ex.getMessage());
+            updates.apply(refund.id(), null, "failed", ex.getMessage());
             throw new ApiStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (RefundUnconfirmedException ex) {
+            LOG.warn("Paystack did not confirm refund {}", refund.id());
+            // Not finding it proves nothing this soon, so it stays pending and blocks another refund.
+            try { lookUp(refund); }
+            catch (ApiStatusException down) { LOG.warn("Could not look up refund {}", refund.id()); }
         }
     }
 
-    private static String mapPaystackStatus(String status) {
-        return switch (status.toLowerCase(Locale.ROOT)) {
-            case "processed" -> "processed";
-            case "processing" -> "processing";
-            case "failed" -> "failed";
-            case "needs-attention", "needs_attention" -> "needs_attention";
-            default -> "pending";
-        };
+    private boolean lookUp(RefundRecord refund) {
+        var found = paystack.findRefund(refund.id());
+        found.ifPresent(row -> updates.apply(refund.id(), row.id(), RefundUpdates.status(row.status()),
+                "Paystack could not complete the refund"));
+        return found.isPresent();
+    }
+
+    /** Clears an earlier refund that Paystack never received, so it does not block the order for good. */
+    private void settleUnconfirmed(String orderId) {
+        refunds.findUnconfirmed(orderId).filter(refund -> refunds.olderThan(refund.id(), UNCONFIRMED_MINUTES)).ifPresent(refund -> {
+            if (!lookUp(refund)) updates.apply(refund.id(), null, "failed", "Paystack never received this refund");
+        });
     }
 
     private static void validateDeductionShape(RefundCommand body) {
@@ -112,7 +136,7 @@ public class RefundService {
         return null;
     }
 
-    private static String resolveMethod(String orderId, String requested, Order order) {
+    private static String resolveMethod(String requested, Order order) {
         if (requested != null && !requested.isBlank()) {
             String normalized = requested.trim().toLowerCase(Locale.ROOT);
             if ("paystack".equals(normalized) || "manual_transfer".equals(normalized)) return normalized;

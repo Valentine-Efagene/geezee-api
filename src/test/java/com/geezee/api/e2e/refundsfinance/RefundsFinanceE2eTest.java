@@ -110,7 +110,6 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
 
     @Test @Order(11) @DisplayName("Paystack refunds book the ledger when processed")
     void paystackRefund() {
-        admin = adminToken();
         var variant = post("/admin/products", product("paystack-wig", "published", variant("pw-18", PRICE, 5)), admin).expect(201)
                 .body().path("variants").get(0).path("id").asText();
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
@@ -119,16 +118,15 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
         webhook("charge.success", "success", reference, TOTAL, 801, null).expect(200);
         var created = post("/admin/finance/refunds", map("orderId", paidOrderId, "shippingRefundKobo", DELIVERY_FEE, "method", "PAYSTACK"), admin)
                 .expect(201).body();
-        assertEquals(0, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
+        assertEquals(2, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
         signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(created.path("paystackRefundId").asText()),
                 "status", "processed", "amount", DELIVERY_FEE, "transaction", map("reference", reference)))).expect(200);
-        assertEquals(1, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
-        assertEquals(DELIVERY_FEE, providers.refundsIssued.get(0).get("amount"));
+        assertEquals(3, get("/admin/finance/journal?all=true&kind=order_refund", admin).expect(200).body().size());
+        assertEquals((long) DELIVERY_FEE, providers.refundsIssued.get(0).get("amount"));
     }
 
     @Test @Order(12) @DisplayName("A 10% Paystack restocking refund sends 90% of product to Paystack")
     void paystackRestocking() {
-        admin = adminToken();
         var variant = post("/admin/products", product("restock-wig", "published", variant("rs-18", PRICE, 5)), admin).expect(201)
                 .body().path("variants").get(0).path("id").asText();
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
@@ -141,7 +139,6 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
 
     @Test @Order(13) @DisplayName("Repeated Paystack webhook events are ignored")
     void duplicateRefundWebhook() {
-        admin = adminToken();
         var variant = post("/admin/products", product("dup-wig", "published", variant("dw-18", PRICE, 5)), admin).expect(201)
                 .body().path("variants").get(0).path("id").asText();
         var placed = post("/checkout", order(variant, 1)).expect(201).body();

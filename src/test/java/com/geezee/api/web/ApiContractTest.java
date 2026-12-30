@@ -67,7 +67,7 @@ class ApiContractTest {
 
     @Test
     void malformedFieldsStillUseTheLegacyErrorEnvelope() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new AuthController(null, null, null))
+        var mvc = MockMvcBuilders.standaloneSetup(new AuthController(null, null, null, null))
                 .setControllerAdvice(new ApiExceptionHandler()).build();
         mvc.perform(post("/auth/sign-up").contentType(MediaType.APPLICATION_JSON)
                         .content("""

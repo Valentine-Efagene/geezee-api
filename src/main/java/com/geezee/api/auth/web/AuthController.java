@@ -3,6 +3,7 @@ package com.geezee.api.auth.web;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.auth.service.AccountEmails.Device;
 import com.geezee.api.auth.service.AuthService;
+import com.geezee.api.auth.service.BreachedPasswords;
 import com.geezee.api.auth.service.TokenService;
 import com.geezee.api.config.ApiRateLimits;
 import com.geezee.api.web.OkResponse;
@@ -22,15 +23,17 @@ public class AuthController {
     private final AuthService auth;
     private final TokenService tokens;
     private final ApiRateLimits limits;
+    private final BreachedPasswords passwords;
 
-    public AuthController(AuthService auth, TokenService tokens, ApiRateLimits limits) {
-        this.auth = auth; this.tokens = tokens; this.limits = limits;
+    public AuthController(AuthService auth, TokenService tokens, ApiRateLimits limits, BreachedPasswords passwords) {
+        this.auth = auth; this.tokens = tokens; this.limits = limits; this.passwords = passwords;
     }
 
     @PostMapping("/auth/sign-up")
     @ResponseStatus(HttpStatus.CREATED)
     SignUpResponse signUp(HttpServletRequest request, @Valid @RequestBody SignUp body) {
         var name = (optionalName(body.givenName(), "givenName") + " " + optionalName(body.familyName(), "familyName")).trim();
+        passwords.requireUnknown(body.password());
         return auth.signUp(body.email().toLowerCase(Locale.ROOT), name, body.phone(), body.password(), device(request, body.deviceId()));
     }
 
@@ -73,11 +76,15 @@ public class AuthController {
 
     @PostMapping("/auth/reset-password")
     OkResponse reset(HttpServletRequest request, @Valid @RequestBody Reset body) {
-        return auth.reset(account(request, body.email()), required(body.code().trim(), "code", 1, Integer.MAX_VALUE), body.password());
+        // Before the code is used up, so they can try another password with it.
+        String email = account(request, body.email());
+        passwords.requireUnknown(body.password());
+        return auth.reset(email, required(body.code().trim(), "code", 1, Integer.MAX_VALUE), body.password());
     }
 
     @PostMapping("/auth/change-password")
     ChangePasswordResponse change(@AuthenticationPrincipal SessionUser session, @Valid @RequestBody Change body) {
+        passwords.requireUnknown(body.proposedPassword());
         return auth.change(session, body.previousPassword(), body.proposedPassword());
     }
 

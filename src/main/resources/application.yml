@@ -39,6 +39,8 @@ geezee:
     # The web client ID from Google Cloud. Google sign-in is off while this is empty.
     google-client-id: ${GOOGLE_CLIENT_ID:}
     google-keys-url: ${GOOGLE_KEYS_URL:https://www.googleapis.com/oauth2/v3/certs}
+    # New passwords are checked here against known leaks. Set it to nothing to turn the check off.
+    pwned-passwords-url: ${PWNED_PASSWORDS_URL:https://api.pwnedpasswords.com}
   paystack:
     secret: ${PAYSTACK_SECRET_KEY:}
     api-url: ${PAYSTACK_API_URL:https://api.paystack.co}

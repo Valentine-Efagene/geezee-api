@@ -14,7 +14,7 @@ custom:
         - http://localhost:3000
       checkoutCallbackBaseUrl: http://localhost:3000
       storeFrontUrl: http://localhost:3000
-      adminEmails: efagenevalentine@gmail.com
+      adminEmails: efagenevalentine@gmail.com,geehairs@gmail.com
       emailReplyTo: Geezeehairs@gmail.com
       supportEmail: Geezeehairs@gmail.com
       emailEnabled: 'true'
@@ -31,7 +31,7 @@ custom:
         - https://www.geezeehairs.com
       checkoutCallbackBaseUrl: https://geezeehairs.com
       storeFrontUrl: https://geezeehairs.com
-      adminEmails: efagenevalentine@gmail.com
+      adminEmails: efagenevalentine@gmail.com,geehairs@gmail.com
       emailReplyTo: Geezeehairs@gmail.com
       supportEmail: Geezeehairs@gmail.com
       emailEnabled: 'true'

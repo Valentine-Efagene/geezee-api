@@ -61,6 +61,7 @@ public abstract class ApiE2eTest {
         p.add("geezee.auth.scrypt-log-n", () -> 14);
         p.add("geezee.auth.google-client-id", () -> FakeProviders.GOOGLE_CLIENT);
         p.add("geezee.auth.google-keys-url", () -> providers.url() + "/google-keys");
+        p.add("geezee.auth.pwned-passwords-url", providers::url);
         p.add("geezee.paystack.secret", () -> PAYSTACK_SECRET);
         p.add("geezee.paystack.webhook-signing-secret", () -> PAYSTACK_WEBHOOK_SECRET);
         p.add("geezee.paystack.api-url", providers::url);

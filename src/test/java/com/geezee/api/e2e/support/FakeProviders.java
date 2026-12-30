@@ -43,6 +43,12 @@ public final class FakeProviders {
     public volatile String refundRejectMessage = "Paystack refused the refund";
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public volatile boolean mailDown;
+    /** SHA-1 of leaked passwords, in capitals. */
+    public final List<String> leaked = new CopyOnWriteArrayList<>();
+    /** What the leak check was asked: it must never be more than five characters. */
+    public final List<String> leakChecks = new CopyOnWriteArrayList<>();
+    public enum LeakMode { OK, DOWN, SLOW }
+    public volatile LeakMode leakMode = LeakMode.OK;
 
     public static final String GOOGLE_CLIENT = "geezee-e2e.apps.googleusercontent.com";
     private final RSAKey googleKey = rsaKey(), strangerKey = rsaKey();
@@ -80,6 +86,7 @@ public final class FakeProviders {
         server.createContext("/refund", this::refund);
         server.createContext("/v2/email/outbound-emails", this::email);
         server.createContext("/google-keys", x -> reply(x, 200, new JWKSet(googleKey.toPublicJWK()).toJSONObject()));
+        server.createContext("/range/", this::range);
         server.start();
     }
 
@@ -88,6 +95,31 @@ public final class FakeProviders {
     public void reset() {
         initialized.clear(); transactions.clear(); settlements.clear(); refundsIssued.clear(); mails.clear();
         mailDown = false; refundMode = RefundMode.OK; refundListDown = false;
+        leaked.clear(); leakChecks.clear(); leakMode = LeakMode.OK;
+    }
+
+    private void range(HttpExchange x) throws IOException {
+        String prefix = x.getRequestURI().getPath().substring("/range/".length());
+        leakChecks.add(prefix);
+        if (leakMode == LeakMode.DOWN) { reply(x, 503, Map.of()); return; }
+        if (leakMode == LeakMode.SLOW) {
+            try { Thread.sleep(4000); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+        }
+        var lines = new StringBuilder("0018A45C4D1DEF81644B54AB7F969B88D65:12\r\n");
+        // A padded entry counts 0 times, so it is not a leak.
+        lines.append(sha1("padding-only-password").substring(5)).append(":0\r\n");
+        for (var hash : leaked) if (hash.startsWith(prefix)) lines.append(hash.substring(5)).append(":3\r\n");
+        var bytes = lines.toString().getBytes(StandardCharsets.UTF_8);
+        x.sendResponseHeaders(200, bytes.length);
+        x.getResponseBody().write(bytes);
+        x.close();
+    }
+
+    public static String sha1(String password) {
+        try {
+            return java.util.HexFormat.of().withUpperCase().formatHex(java.security.MessageDigest.getInstance("SHA-1")
+                    .digest(password.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
     }
 
     /** Paystack refuses a reference it has seen before, whatever became of the first attempt. */

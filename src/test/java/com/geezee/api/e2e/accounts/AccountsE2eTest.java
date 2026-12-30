@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
+import com.geezee.api.e2e.support.FakeProviders;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.*;
@@ -131,4 +132,57 @@ class AccountsE2eTest extends ApiE2eTest {
         var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
         assertTrue(get("/me", tokens.path("accessToken").asText()).expect(200).body().path("phone").isNull());
     }
+
+    @Test @Order(15) @DisplayName("A password known from a leak is turned away at sign-up, reset and change, and nothing is saved")
+    void leakedPasswords() {
+        clearRateLimits();
+        String known = "correct horse battery", safe = "a rarer long password", email = "leaky@example.test";
+        providers.leaked.add(FakeProviders.sha1(known));
+        providers.leakChecks.clear();
+        var signUp = map("email", email, "password", known, "phone", "08031234567");
+        var refused = post("/auth/sign-up", signUp).expect(400);
+        assertEquals("PASSWORD_BREACHED", refused.body().path("code").asText());
+        assertTrue(refused.message().contains("Choose a different one"), refused.message());
+        assertEquals(0, db.queryForObject("select count(*) from users where email=?", Integer.class, email));
+        assertEquals(List.of(FakeProviders.sha1(known).substring(0, 5)), providers.leakChecks, "only the start of the hash is sent");
+
+        post("/auth/sign-up", with(signUp, "password", "padding-only-password")).expect(201);
+        String hash = passwordHash(email);
+        post("/auth/forgot-password", Map.of("email", email)).expect(200);
+        String code = emailedCode(email);
+        assertEquals("PASSWORD_BREACHED", post("/auth/reset-password", map("email", email, "code", code, "password", known)).expect(400).body().path("code").asText());
+        assertEquals(hash, passwordHash(email));
+        post("/auth/reset-password", map("email", email, "code", code, "password", safe)).expect(200);
+
+        String session = post("/auth/token", Map.of("email", email, "password", safe)).expect(200).body().path("accessToken").asText();
+        hash = passwordHash(email);
+        assertEquals("PASSWORD_BREACHED", post("/auth/change-password", map("previousPassword", safe, "proposedPassword", known), session)
+                .expect(400).body().path("code").asText());
+        assertEquals(hash, passwordHash(email));
+    }
+
+    @Test @Order(16) @DisplayName("Signing in never checks the password, even one that has since leaked")
+    void signInUnchecked() {
+        clearRateLimits();
+        providers.leaked.add(FakeProviders.sha1("a rarer long password"));
+        providers.leakChecks.clear();
+        post("/auth/token", Map.of("email", "leaky@example.test", "password", "a rarer long password")).expect(200);
+        assertEquals(List.of(), providers.leakChecks);
+    }
+
+    @Test @Order(17) @DisplayName("When the leak check is down or slow, the password is accepted")
+    void leakCheckDown() {
+        clearRateLimits();
+        providers.leaked.add(FakeProviders.sha1("correct horse battery"));
+        for (var mode : FakeProviders.LeakMode.values()) {
+            if (mode == FakeProviders.LeakMode.OK) continue;
+            providers.leakMode = mode;
+            long start = System.nanoTime();
+            post("/auth/sign-up", map("email", mode.name().toLowerCase() + "@example.test", "password", "correct horse battery", "phone", "08031234567")).expect(201);
+            assertTrue(System.nanoTime() - start < 3_800_000_000L, "it does not wait for the slow answer");
+        }
+        providers.leakMode = FakeProviders.LeakMode.OK;
+    }
+
+    private String passwordHash(String email) { return db.queryForObject("select password_hash from users where email=?", String.class, email); }
 }

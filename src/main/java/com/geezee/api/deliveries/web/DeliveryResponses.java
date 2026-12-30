@@ -5,7 +5,11 @@ import java.util.List;
 public final class DeliveryResponses {
     private DeliveryResponses() {}
 
-    public record Event(String status, String note, String createdAt) {}
+    /** {@code reason} is null for the customer. {@code retryOn} is a date, after a failed attempt. */
+    public record Event(String status, String note, String createdAt, String reason, boolean correction, String retryOn) {}
+
+    /** What the shop may choose next, and what a correction may change it to. */
+    public record Choices(List<String> next, List<String> corrections) {}
 
     public record Courier(String riderName, String riderPhone, String company, String trackingNumber) {}
 
@@ -16,7 +20,7 @@ public final class DeliveryResponses {
     public record Tracking(String status, String statusHeadline, String deliveryCode, Courier courier, List<Event> events) {}
 
     /** {@code emailed} is null when the change was not one the customer is told about. */
-    public record Saved(Details delivery, Boolean emailed, String riderHandoffUrl) {}
+    public record Saved(Details delivery, Boolean emailed, String riderHandoffUrl, Choices choices) {}
 
     public record RiderHandoff(String orderNumber, String areaLabel, String status) {}
 

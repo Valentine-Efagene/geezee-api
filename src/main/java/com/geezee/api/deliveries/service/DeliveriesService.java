@@ -2,8 +2,10 @@ package com.geezee.api.deliveries.service;
 
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.deliveries.domain.DeliveryRows;
+import com.geezee.api.deliveries.domain.DeliveryRows.Correction;
 import com.geezee.api.deliveries.domain.DeliveryRows.Update;
 import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.deliveries.domain.DeliveryTime;
 import com.geezee.api.deliveries.repository.DeliveryRepository;
 import com.geezee.api.deliveries.web.DeliveryResponses.*;
 import com.geezee.api.deliveries.domain.DeliveryRows.Handoff;
@@ -15,7 +17,9 @@ import com.geezee.api.orders.service.OrderLinks;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.*;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -26,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class DeliveriesService {
+    private static final DateTimeFormatter RETRY_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK);
     private final DeliveryRepository deliveries;
     private final OrderRepository orders;
     private final TransactionalEmailService email;
@@ -45,26 +50,53 @@ public class DeliveriesService {
 
     private record UpdateOutcome(boolean tellCustomer, String riderTokenPlain) {}
 
-    /** Any status may follow any other, so a mistake can be put right. */
-    public Saved update(String orderId, Update input, String userId) {
+    /** A correction skips the usual order of statuses and always has a reason. */
+    private enum Kind { UPDATE, CONFIRMED_BY_CODE, CORRECTION }
+
+    public Saved update(String orderId, Update input, String userId) { return save(orderId, input, userId, Kind.UPDATE, true); }
+
+    /** The rider gave the customer's code, so no reason is needed. */
+    void confirmedByCode(String orderId, DeliveryRows.Courier courier) {
+        save(orderId, delivered(courier), null, Kind.CONFIRMED_BY_CODE, true);
+    }
+
+    private static Update delivered(DeliveryRows.Courier courier) {
+        return new Update(DeliveryStatus.DELIVERED, courier, "Confirmed with the customer’s delivery code", null, null, null);
+    }
+
+    public Saved correct(String orderId, Correction input, String userId) {
+        if (input.reason() == null) throw new BadRequestException("Add a reason for the correction");
+        var delivery = deliveries.find(orderId);
+        var courier = input.courier().empty() && delivery != null ? delivery.courier() : input.courier();
+        return save(orderId, new Update(input.status(), courier, null, input.reason(), null, null), userId, Kind.CORRECTION, input.emailCustomer());
+    }
+
+    private Saved save(String orderId, Update input, String userId, Kind kind, boolean mayEmail) {
         var update = checked(input);
         UpdateOutcome outcome = tx.execute(status -> {
             var order = orders.lock(orderId);
             if (order == null) throw new NotFoundException("Order not found");
-            if (!"paid".equals(order.status()))
-                throw new ApiStatusException(HttpStatus.CONFLICT, "Only paid orders can be updated");
+            if (!"paid".equals(order.status())) throw conflict("Only paid orders can be updated");
             var cancellation = cancellations.find(orderId);
             if (cancellation != null && cancellation.open())
-                throw new ApiStatusException(HttpStatus.CONFLICT, "The customer asked to cancel this order. Approve or decline that first");
-            if (cancellation != null && cancellation.approved())
-                throw new ApiStatusException(HttpStatus.CONFLICT, "This order was cancelled");
+                throw conflict("The customer asked to cancel this order. Approve or decline that first");
+            if (cancellation != null && cancellation.approved()) throw conflict("This order was cancelled");
             if (order.pickup() && update.status() != DeliveryStatus.PREPARING && !update.status().pickup())
                 throw new BadRequestException("This order is for pickup, so there is no address to deliver to");
-            var before = deliveries.find(orderId);
+            var row = deliveries.find(orderId);
+            var before = row == null ? null : row.status();
+            boolean changed = before != update.status();
+            var recorded = update;
+            if (kind == Kind.CORRECTION) {
+                if (!DeliveryStatus.correctionsFor(before, order.pickup()).contains(update.status()))
+                    throw conflict(before == null ? "Nothing has been recorded yet, so there is nothing to correct" : "The order already has that status");
+            } else if (changed) {
+                if (!DeliveryStatus.after(before, order.pickup()).contains(update.status())) throw conflict(notNext(order, before, update.status()));
+                if (kind == Kind.UPDATE) recorded = explained(orderId, before, update);
+            }
             deliveries.save(orderId, update.status(), update.courier());
             String riderTokenPlain = null;
-            if (update.status() == DeliveryStatus.OUT_FOR_DELIVERY
-                    && (before == null || before.status() != DeliveryStatus.OUT_FOR_DELIVERY)) {
+            if (update.status() == DeliveryStatus.OUT_FOR_DELIVERY && changed) {
                 riderTokenPlain = DeliveryHandoffSupport.newRiderToken();
                 deliveries.saveHandoff(orderId, DeliveryHandoffSupport.newDeliveryCode(),
                         DeliveryHandoffSupport.hashRiderToken(riderTokenPlain));
@@ -72,20 +104,54 @@ public class DeliveriesService {
             if (update.status() == DeliveryStatus.DELIVERED || update.status() == DeliveryStatus.PICKED_UP) {
                 deliveries.clearHandoff(orderId);
             }
-            boolean tellCustomer = before == null || before.status() != update.status() || update.note() != null;
-            if (tellCustomer) deliveries.addEvent(orderId, update.status(), update.note(), userId);
-            return new UpdateOutcome(tellCustomer, riderTokenPlain);
+            boolean record = changed || update.note() != null;
+            if (record) deliveries.addEvent(orderId, recorded, kind == Kind.CORRECTION, userId);
+            return new UpdateOutcome(record && mayEmail, riderTokenPlain);
         });
-        Boolean emailed = outcome.tellCustomer() ? notifyCustomer(orders.find(orderId), update) : null;
+        var order = orders.find(orderId);
+        Boolean emailed = outcome.tellCustomer() ? notifyCustomer(order, update) : null;
         String riderHandoffUrl = outcome.riderTokenPlain() == null ? null
                 : config.storeUrl() + "/r/" + outcome.riderTokenPlain();
-        return new Saved(details(orderId), emailed, riderHandoffUrl);
+        return new Saved(details(orderId), emailed, riderHandoffUrl, choices(order));
     }
+
+    /** Checks what this status needs before it is recorded: the customer's code, or a reason. */
+    private Update explained(String orderId, DeliveryStatus before, Update update) {
+        if (update.status() == DeliveryStatus.DELIVERED && update.deliveryCode() != null) {
+            var handoff = before == DeliveryStatus.OUT_FOR_DELIVERY ? deliveries.handoff(orderId) : null;
+            if (handoff == null || !DeliveryHandoffSupport.deliveryCodeMatches(handoff.deliveryCode(), update.deliveryCode()))
+                throw new BadRequestException("That code does not match. Check with the customer, or give a reason instead");
+            return update.note() != null ? update : delivered(update.courier());
+        }
+        if (update.reason() != null) return update;
+        if (update.status() == DeliveryStatus.DELIVERED)
+            throw new BadRequestException("Add a reason for marking this delivered without the customer's code");
+        if (update.status() == DeliveryStatus.FAILED) throw new BadRequestException("Add the reason the delivery failed");
+        if (update.status() == DeliveryStatus.RETURNED_TO_STORE && before != DeliveryStatus.FAILED)
+            throw new BadRequestException("Add the reason the order was returned");
+        return update;
+    }
+
+    private static String notNext(Order order, DeliveryStatus before, DeliveryStatus to) {
+        if (!order.pickup() && to.pickup()) return "This order is for delivery. If the customer will collect it, correct the status instead";
+        return before == null ? "Record an earlier step first"
+                : "This cannot follow the order's current status. If that status is wrong, correct it instead";
+    }
+
+    public Choices choices(Order order) {
+        var delivery = deliveries.find(order.id());
+        var now = delivery == null ? null : delivery.status();
+        return new Choices(codes(DeliveryStatus.after(now, order.pickup())), codes(DeliveryStatus.correctionsFor(now, order.pickup())));
+    }
+
+    private static List<String> codes(List<DeliveryStatus> statuses) { return statuses.stream().map(DeliveryStatus::code).toList(); }
+
+    private static ApiStatusException conflict(String message) { return new ApiStatusException(HttpStatus.CONFLICT, message); }
 
     public Details details(String orderId) {
         var delivery = deliveries.find(orderId);
         return delivery == null ? null
-                : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId));
+                : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId, true));
     }
 
     /** {@code showCode} only for the signed-in owner or a signed link: a rider can know the customer's phone. */
@@ -96,7 +162,7 @@ public class DeliveriesService {
         String code = delivery.status() == DeliveryStatus.OUT_FOR_DELIVERY && handoff != null
                 ? handoff.deliveryCode() : null;
         return new Tracking(delivery.status().code(), delivery.status().headline, code,
-                delivery.status().inTransit() ? courier(delivery.courier()) : null, events(orderId));
+                delivery.status().inTransit() ? courier(delivery.courier()) : null, events(orderId, false));
     }
 
     public List<Listed> list(boolean done) {
@@ -118,7 +184,10 @@ public class DeliveriesService {
             throw new BadRequestException("Add the rider's name and phone number first");
         if (input.status() == DeliveryStatus.SHIPPED && !rider && c.company() == null)
             throw new BadRequestException("Add the rider's name and phone number, or the delivery company");
-        return new Update(input.status(), new DeliveryRows.Courier(c.riderName(), phone, c.company(), c.trackingNumber()), input.note());
+        var retryOn = input.status() == DeliveryStatus.FAILED ? input.retryOn() : null;
+        if (retryOn != null && retryOn.isBefore(DeliveryTime.today())) throw new BadRequestException("The next try cannot be in the past");
+        return new Update(input.status(), new DeliveryRows.Courier(c.riderName(), phone, c.company(), c.trackingNumber()), input.note(),
+                input.reason(), input.deliveryCode(), retryOn);
     }
 
     private boolean notifyCustomer(Order order, Update update) {
@@ -139,15 +208,15 @@ public class DeliveriesService {
                 "pickupLine", pickupAddress == null ? "" : "Pick up from: " + pickupAddress,
                 "deliveryCodeLine", handoff == null || handoff.deliveryCode() == null ? ""
                         : "Delivery code: " + handoff.deliveryCode() + ". Give it to the rider once you have your parcel.",
-                "note", update.note() == null ? "" : update.note(),
+                "note", joined("\n", update.note(), update.retryOn() == null ? null : "We will try again on " + RETRY_DAY.format(update.retryOn()) + "."),
                 "trackingUrl", links.trackingUrl(order)),
                 // An owner who reworded this email may have done it before the code existed, or left the link out.
                 handoff == null || handoff.deliveryCode() == null ? List.of() : List.of("deliveryCodeLine", "trackingUrl"));
     }
 
-    private List<Event> events(String orderId) {
-        return deliveries.events(orderId).stream()
-                .map(e -> new Event(e.status().code(), e.note(), ApiTime.iso(e.createdAt()))).toList();
+    private List<Event> events(String orderId, boolean shop) {
+        return deliveries.events(orderId).stream().map(e -> new Event(e.status().code(), e.note(), ApiTime.iso(e.createdAt()),
+                shop ? e.reason() : null, shop && e.correction(), e.retryOn() == null ? null : e.retryOn().toString())).toList();
     }
 
     private static Courier courier(DeliveryRows.Courier c) {

@@ -97,6 +97,7 @@ class PickupE2eTest extends ApiE2eTest {
     void collected() {
         assertEquals(SHOP, track(orderId).path("pickupAddress").asText());
         providers.mails.clear();
+        update(orderId, "status", "picked_up").expect(409);
         update(orderId, "status", "ready_for_pickup").expect(200);
         var mail = providers.mails.get(0);
         assertTrue(mail.subject().contains("ready for pickup") && mail.html().contains("Pick up from: " + SHOP), mail.html());
@@ -111,7 +112,12 @@ class PickupE2eTest extends ApiE2eTest {
         db.update("update product_variants set stock=1 where id=?", variant);
         var id = pay(post("/checkout", order(variant, 1)).expect(201).body(), 2);
         assertFalse(track(id).path("pickup").asBoolean());
-        update(id, "status", "ready_for_pickup").expect(200);
+        assertTrue(update(id, "status", "ready_for_pickup").expect(409).message().contains("This order is for delivery"));
+        var collect = map("status", "ready_for_pickup", "reason", "Asked to collect", "emailCustomer", true);
+        var saved = post("/admin/orders/" + id + "/delivery/correction", collect, admin).expect(200).body();
+        assertTrue(saved.path("emailed").asBoolean());
+        assertEquals(0, saved.path("choices").path("next").size());
+        assertTrue(saved.path("choices").path("corrections").toString().contains("picked_up"));
         assertTrue(track(id).path("pickup").asBoolean());
         assertEquals(SHOP, track(id).path("pickupAddress").asText());
     }

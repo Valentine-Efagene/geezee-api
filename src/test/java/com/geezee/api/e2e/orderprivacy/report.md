@@ -46,15 +46,15 @@ flowchart TD
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
 | 1 | Checkout settings and shop details give the same delivery times | ✅ | 1.8 s | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /me/second-factor/setup → 200`<br/>`POST /me/second-factor/enable → 200`<br/>`GET /settings/checkout → 200`<br/>`GET /settings/store → 200` |
-| 2 | The browser that placed the order sees all of it, with no phone | ✅ | 301 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /orders/view → 200` |
-| 3 | The phone alone shows the order but no name, email, phone or street | ✅ | 67 ms | `POST /orders/view → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 4 | A wrong token, a wrong phone or nothing at all finds no order | ✅ | 235 ms | `POST /orders/view → 404`<br/>`POST /orders/track → 404`<br/>`POST /orders/track → 400`<br/>`POST /auth/sign-up → 201` |
-| 5 | Tracking opens with the token, and shows when it was paid and when to expect it | ✅ | 149 ms | `POST /webhooks/paystack → 200`<br/>`POST /orders/track → 200` |
+| 2 | The browser that placed the order sees all of it, with no phone | ✅ | 372 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /orders/view → 200` |
+| 3 | The phone alone shows the order but no name, email, phone or street | ✅ | 43 ms | `POST /orders/view → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 4 | A wrong token, a wrong phone or nothing at all finds no order | ✅ | 164 ms | `POST /orders/view → 404`<br/>`POST /orders/track → 404`<br/>`POST /orders/track → 400`<br/>`POST /auth/sign-up → 201` |
+| 5 | Tracking opens with the token, and shows when it was paid and when to expect it | ✅ | 186 ms | `POST /webhooks/paystack → 200`<br/>`POST /orders/track → 200` |
 | 6 | The confirmation email has the items, amounts, dates and a tracking link, in both versions | ✅ | 0 ms | — |
-| 7 | A signed-in customer opens their own order with neither phone nor token | ✅ | 203 ms | `POST /auth/sign-up → 201`<br/>`POST /checkout → 201`<br/>`POST /orders/view → 200`<br/>`POST /orders/track → 200` |
-| 8 | Out for delivery, the phone or the checkout token shows the status but never the delivery code | ✅ | 197 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`POST /orders/view → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
-| 9 | The confirmation page gets a key that opens tracking, and someone with only the phone does not | ✅ | 85 ms | `POST /orders/view → 200`<br/>`POST /orders/track → 200` |
-| 10 | An expired or altered link, or one for another order, does not open the order | ✅ | 408 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404`<br/>`POST /orders/view → 404`<br/>`POST /orders/{id}/receipt → 404` |
-| 11 | The signed-in owner sees the code, even from an expired link | ✅ | 300 ms | `POST /auth/token → 200`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/view → 200`<br/>`POST /orders/track → 200`<br/>`GET /orders/mine → 200` |
-| 12 | An owner's own wording that leaves out the code and link still reaches the customer with both | ✅ | 208 ms | `GET /admin/email-templates/delivery_update → 200`<br/>`PATCH /admin/email-templates/delivery_update → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
-| 13 | There is no estimate once the order has arrived | ✅ | 55 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 7 | A signed-in customer opens their own order with neither phone nor token | ✅ | 140 ms | `POST /auth/sign-up → 201`<br/>`POST /checkout → 201`<br/>`POST /orders/view → 200`<br/>`POST /orders/track → 200` |
+| 8 | Out for delivery, the phone or the checkout token shows the status but never the delivery code | ✅ | 402 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`POST /orders/view → 200`<br/>`GET /orders/by-reference/{reference} → 200` |
+| 9 | The confirmation page gets a key that opens tracking, and someone with only the phone does not | ✅ | 88 ms | `POST /orders/view → 200`<br/>`POST /orders/track → 200` |
+| 10 | An expired or altered link, or one for another order, does not open the order | ✅ | 211 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404`<br/>`POST /orders/view → 404`<br/>`POST /orders/{id}/receipt → 404` |
+| 11 | The signed-in owner sees the code, even from an expired link | ✅ | 252 ms | `POST /auth/token → 200`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/view → 200`<br/>`POST /orders/track → 200`<br/>`GET /orders/mine → 200` |
+| 12 | An owner's own wording that leaves out the code and link still reaches the customer with both | ✅ | 114 ms | `GET /admin/email-templates/delivery_update → 200`<br/>`PATCH /admin/email-templates/delivery_update → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 13 | There is no estimate once the order has arrived | ✅ | 40 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |

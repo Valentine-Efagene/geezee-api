@@ -245,7 +245,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         assertTrue(seen(order).path("actions").path("cancel").isNull());
         assertTrue(cancel(order, null).expect(409).message().contains("already been sent out"));
         providers.mails.clear();
-        put("/admin/orders/" + order.id() + "/delivery", map("status", "delivered"), admin).expect(200);
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "delivered", "reason", "Seen by the rider"), admin).expect(200);
         assertFalse(providers.mails.get(0).text().contains("Delivery code"));
     }
 

@@ -174,7 +174,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
     void customWording() {
         var original = get("/admin/email-templates/delivery_update", admin).expect(200).body();
         patch("/admin/email-templates/delivery_update", map("textBody", "Dear {{greeting}} it is coming!", "htmlBody", "<p>It is coming!</p>"), admin).expect(200);
-        put("/admin/orders/" + orderId + "/delivery", map("status", "failed", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
+        put("/admin/orders/" + orderId + "/delivery", map("status", "failed", "riderName", "Musa", "riderPhone", "08029998888", "reason", "Gate was locked"), admin).expect(200);
         assertFalse(providers.mails.get(providers.mails.size() - 1).text().contains("#key="), "nothing is added when there is no code");
         put("/admin/orders/" + orderId + "/delivery", OUT, admin).expect(200);
         String code = db.queryForObject("select delivery_code from order_deliveries where order_id=?", String.class, orderId);
@@ -192,7 +192,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
 
     @Test @Order(13) @DisplayName("There is no estimate once the order has arrived")
     void arrived() {
-        put("/admin/orders/" + orderId + "/delivery", map("status", "delivered"), admin).expect(200);
+        put("/admin/orders/" + orderId + "/delivery", map("status", "delivered", "reason", "Seen by the rider"), admin).expect(200);
         assertTrue(track(map("orderNumber", number, "paymentAccessToken", token), null).expect(200).body().path("deliveryEstimate").isNull());
     }
 }

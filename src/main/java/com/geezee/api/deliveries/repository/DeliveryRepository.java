@@ -5,6 +5,7 @@ import com.geezee.api.deliveries.domain.DeliveryStatus;
 import com.geezee.api.persistence.JdbcSupport;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -29,8 +30,9 @@ public class DeliveryRepository {
     }
 
     public List<Event> events(String orderId) {
-        return jdbc.rows("select status,note,created_at from order_delivery_events where order_id=? order by created_at desc",
-                (r, n) -> new Event(status(r), r.getString("note"), JdbcSupport.instant(r, "created_at")), orderId);
+        return jdbc.rows("select status,note,created_at,reason,correction,retry_on from order_delivery_events where order_id=? order by created_at desc",
+                (r, n) -> new Event(status(r), r.getString("note"), JdbcSupport.instant(r, "created_at"), r.getString("reason"),
+                        r.getBoolean("correction"), r.getObject("retry_on", LocalDate.class)), orderId);
     }
 
     public void save(String orderId, DeliveryStatus status, Courier courier) {
@@ -78,11 +80,11 @@ public class DeliveryRepository {
                 """, orderId);
     }
 
-    public void addEvent(String orderId, DeliveryStatus status, String note, String userId) {
+    public void addEvent(String orderId, Update update, boolean correction, String userId) {
         jdbc.update("""
-                insert into order_delivery_events(id,order_id,status,note,recorded_by_user_id)
-                values (?,?,cast(? as delivery_status),?,?)
-                """, UUID.randomUUID().toString(), orderId, status.code(), note, userId);
+                insert into order_delivery_events(id,order_id,status,note,recorded_by_user_id,reason,correction,retry_on)
+                values (?,?,cast(? as delivery_status),?,?,?,?,?)
+                """, UUID.randomUUID().toString(), orderId, update.status().code(), update.note(), userId, update.reason(), correction, update.retryOn());
     }
 
     public long countToFulfil() {

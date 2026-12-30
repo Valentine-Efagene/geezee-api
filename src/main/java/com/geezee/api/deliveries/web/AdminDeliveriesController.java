@@ -21,4 +21,11 @@ class AdminDeliveriesController {
                  @AuthenticationPrincipal SessionUser user) {
         return deliveries.update(orderId, body.update(), user.id());
     }
+
+    /** For mistakes: skips the usual order of statuses, but needs a reason. */
+    @PostMapping("/admin/orders/{orderId}/delivery/correction")
+    Saved correct(@PathVariable String orderId, @Valid @RequestBody DeliveryCorrectionRequest body,
+                  @AuthenticationPrincipal SessionUser user) {
+        return deliveries.correct(orderId, body.correction(), user.id());
+    }
 }

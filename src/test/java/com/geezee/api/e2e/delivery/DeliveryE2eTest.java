@@ -5,9 +5,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.*;
 
 @ApiJourney(title = "Delivery and tracking", purpose = "The shop records who is delivering a paid order and how far it has got, and only its customer can follow it.")
@@ -16,6 +20,10 @@ class DeliveryE2eTest extends ApiE2eTest {
     private String admin, orderId, unpaid, number;
 
     private Response update(Object... fields) { return put("/admin/orders/" + orderId + "/delivery", map(fields), admin); }
+    private Response correct(Object... fields) { return post("/admin/orders/" + orderId + "/delivery/correction", map(fields), admin); }
+    private JsonNode adminOrder() { return get("/admin/orders/" + orderId, admin).expect(200).body(); }
+    private List<String> next() { return strings(adminOrder().path("deliveryChoices").path("next")); }
+    private static List<String> strings(JsonNode list) { return StreamSupport.stream(list.spliterator(), false).map(JsonNode::asText).toList(); }
     private Response track(String order, String phone) { return post("/orders/track", Map.of("orderNumber", order, "phone", phone)); }
     private JsonNode tracking() { return track(number, "08031234567").expect(200).body().path("tracking"); }
     /** As the customer reads it, from the link in their email. */
@@ -62,10 +70,14 @@ class DeliveryE2eTest extends ApiE2eTest {
         put("/admin/orders/nope/delivery", body, admin).expect(404);
         update("status", "teleported").expect(400);
         update().expect(400);
+        var correction = map("status", "preparing", "reason", "Mistake", "emailCustomer", false);
+        post("/admin/orders/" + orderId + "/delivery/correction", correction, null).expect(401);
+        post("/admin/orders/" + orderId + "/delivery/correction", correction, customer).expect(403);
     }
 
     @Test @Order(3) @DisplayName("An order cannot go out without someone to deliver it")
     void needsRider() {
+        assertEquals(List.of("preparing", "shipped", "out_for_delivery"), next());
         update("status", "shipped").expect(400);
         update("status", "out_for_delivery", "company", "GIG Logistics").expect(400);
         update("status", "out_for_delivery", "riderName", "Musa Bello").expect(400);
@@ -115,19 +127,31 @@ class DeliveryE2eTest extends ApiE2eTest {
 
     @Test @Order(7) @DisplayName("The update is kept when the email cannot be sent")
     void mailDown() {
+        var gone = update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(400);
+        assertEquals("Add the reason the delivery failed", gone.message());
+        update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x", "retryOn", "2020-01-01").expect(400);
+        update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x", "retryOn", "soon").expect(400);
+        assertEquals("out_for_delivery", tracking().path("status").asText());
+        String tomorrow = LocalDate.now(ZoneId.of("Africa/Lagos")).plusDays(1).toString();
         providers.mailDown = true;
-        var saved = update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "note", "Nobody home")
-                .expect(200).body();
+        var saved = update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Gate was locked", "note", "Nobody home",
+                "retryOn", tomorrow).expect(200).body();
         providers.mailDown = false;
         assertFalse(saved.path("emailed").asBoolean(true));
         assertEquals("failed", tracking().path("status").asText());
         assertEquals("Nobody home", tracking().path("events").get(0).path("note").asText());
+        assertEquals(tomorrow, tracking().path("events").get(0).path("retryOn").asText());
+        assertTrue(tracking().path("events").get(0).path("reason").isNull(), "the reason is for the shop");
+        assertEquals("Gate was locked", adminOrder().path("tracking").path("events").get(0).path("reason").asText());
         assertEquals(1, toDeliver());
     }
 
-    @Test @Order(8) @DisplayName("A delivered order leaves the waiting list and hides the rider's phone")
+    @Test @Order(8) @DisplayName("Delivered without the customer's code needs a reason. The order then leaves the waiting list and the rider's phone is hidden")
     void delivered() {
-        update("status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200);
+        assertEquals("Add a reason for marking this delivered without the customer's code",
+                update("status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(400).message());
+        update("status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Customer called to say it came").expect(200);
+        assertEquals("Customer called to say it came", adminOrder().path("tracking").path("events").get(0).path("reason").asText());
         assertEquals(0, toDeliver());
         assertEquals(0, get("/admin/deliveries", admin).expect(200).body().size());
         assertEquals(1, get("/admin/deliveries?done=true", admin).expect(200).body().size());
@@ -138,6 +162,11 @@ class DeliveryE2eTest extends ApiE2eTest {
 
     @Test @Order(9) @DisplayName("A rider link locks after the wrong codes the shop allows, even sent at once, until it sends a new one")
     void riderCodeLimit() {
+        assertEquals(List.of(), next());
+        for (var status : List.of("preparing", "shipped", "out_for_delivery", "failed", "returned_to_store", "ready_for_pickup", "picked_up"))
+            update("status", status, "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x").expect(409);
+        assertEquals("delivered", tracking().path("status").asText());
+        correct("status", "failed", "reason", "It came back", "emailCustomer", false).expect(200);
         clearRateLimits();
         String locked = sendOut();
         String code = code(), wrong = code.equals("1000") ? "2000" : "1000", guess = wrong;
@@ -147,7 +176,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertTrue(confirm(locked, code).expect(429).message().contains("Too many wrong codes"));
         assertEquals("out_for_delivery", tracking().path("status").asText());
 
-        update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200);
+        update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Wrong codes").expect(200);
         String fresh = sendOut();
         patch("/admin/settings", map("deliveryCodeMaxAttempts", 3), admin).expect(200);
         clearRateLimits();
@@ -162,11 +191,39 @@ class DeliveryE2eTest extends ApiE2eTest {
         confirm(fresh, code).expect(200);
         assertEquals("delivered", tracking().path("status").asText());
         confirm(fresh, code).expect(404);
+        assertTrue(adminOrder().path("tracking").path("events").get(0).path("reason").isNull(), "the code is enough");
     }
 
-    @Test @Order(10) @DisplayName("A mistake can be put right, and a full refund stops the delivery")
+    @Test @Order(10) @DisplayName("A mistake is put right with a reason, emailing the customer only if asked, and a full refund stops the delivery")
     void corrected() {
-        update("status", "preparing").expect(200);
+        providers.mails.clear();
+        assertEquals("Add a reason for the correction", correct("status", "preparing", "emailCustomer", false).expect(400).message());
+        correct("status", "preparing", "reason", "x").expect(400);
+        correct("status", "delivered", "reason", "x", "emailCustomer", false).expect(409);
+        assertEquals("delivered", tracking().path("status").asText());
+        assertTrue(correct("status", "preparing", "reason", "Wrong order", "emailCustomer", false).expect(200).body().path("emailed").isNull());
+        assertEquals(0, providers.mails.size());
+        var event = adminOrder().path("tracking").path("events").get(0);
+        assertEquals("preparing", event.path("status").asText());
+        assertEquals("Wrong order", event.path("reason").asText());
+        assertTrue(event.path("correction").asBoolean());
+        assertFalse(tracking().path("events").get(0).path("correction").asBoolean(true), "nor is the customer told it was a mistake");
+        assertEquals("Tunde Ade", adminOrder().path("tracking").path("courier").path("riderName").asText(), "the rider stays");
+        assertEquals(1, toDeliver());
+
+        // Entered by the shop instead of the rider, the customer's code is reason enough.
+        sendOut();
+        String code = code();
+        var rider = new Object[] {"status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000", "deliveryCode", null};
+        rider[7] = code.equals("1000") ? "2000" : "1000";
+        update(rider).expect(400);
+        rider[7] = code;
+        update(rider).expect(200);
+        assertTrue(correct("status", "out_for_delivery", "reason", "Wrong order again", "emailCustomer", true).expect(200).body().path("emailed").asBoolean());
+
+        update("status", "returned_to_store").expect(400);
+        update("status", "returned_to_store", "reason", "Customer travelled").expect(200);
+        assertEquals(List.of("preparing", "shipped", "out_for_delivery"), next());
         assertEquals(1, toDeliver());
         post("/admin/finance/refunds", map("orderId", orderId, "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE,
                 "method", "MANUAL_TRANSFER"), admin)

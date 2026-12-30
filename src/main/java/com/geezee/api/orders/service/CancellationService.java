@@ -100,7 +100,7 @@ public class CancellationService {
     private boolean stillInShop(String id) { return canStillCancel(deliveries.find(id) == null ? null : deliveries.find(id).status()); }
 
     static boolean canStillCancel(DeliveryStatus status) {
-        return status == null || List.of(DeliveryStatus.PREPARING, DeliveryStatus.READY_FOR_PICKUP).contains(status);
+        return status == null || List.of(DeliveryStatus.PREPARING, DeliveryStatus.READY_FOR_PICKUP, DeliveryStatus.RETURNED_TO_STORE).contains(status);
     }
 
     private void tellCustomer(Order order, String headline, String message, String note) {

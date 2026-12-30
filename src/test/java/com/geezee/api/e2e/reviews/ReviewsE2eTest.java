@@ -41,7 +41,7 @@ class ReviewsE2eTest extends ApiE2eTest {
         post(path(), review(5, "Lovely"), ada).expect(409);
         post(path() + "/photo-url", map("contentType", "image/jpeg", "bytes", 1000), ada).expect(409);
         for (var status : List.of("out_for_delivery", "delivered"))
-            put("/admin/orders/" + order + "/delivery", map("status", status, "riderName", "Musa", "riderPhone", "08031234568"), admin).expect(200);
+            put("/admin/orders/" + order + "/delivery", map("status", status, "riderName", "Musa", "riderPhone", "08031234568", "reason", "Seen by the rider"), admin).expect(200);
         var mine = post(path() + "/mine", Map.of(), ada).expect(200).body();
         assertEquals("Wig loved", mine.get(0).path("productName").asText());
         assertTrue(mine.get(0).path("status").isNull());

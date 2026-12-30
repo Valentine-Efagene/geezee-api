@@ -69,10 +69,7 @@ public class RiderHandoffService {
             }
             deliveries.clearHandoff(orderId);
             var courier = delivery.courier();
-            deliveryUpdates.update(orderId, new com.geezee.api.deliveries.domain.DeliveryRows.Update(
-                    DeliveryStatus.DELIVERED,
-                    courier == null ? new Courier(null, null, null, null) : courier,
-                    "Confirmed with the customer’s delivery code"), null);
+            deliveryUpdates.confirmedByCode(orderId, courier == null ? new Courier(null, null, null, null) : courier);
             return true;
         }));
         // Thrown out here because an error inside would undo the count.

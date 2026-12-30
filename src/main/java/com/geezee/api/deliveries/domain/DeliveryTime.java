@@ -25,6 +25,8 @@ public enum DeliveryTime {
         return LAGOS.state.equalsIgnoreCase(state == null ? "" : state.trim()) ? LAGOS : OTHER_STATES;
     }
 
+    public static LocalDate today() { return LocalDate.now(SHOP); }
+
     public LocalDate earliest(Instant paidAt) { return after(paidAt, minDays); }
 
     public LocalDate latest(Instant paidAt) { return after(paidAt, maxDays); }

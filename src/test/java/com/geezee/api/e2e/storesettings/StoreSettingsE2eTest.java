@@ -213,6 +213,26 @@ class StoreSettingsE2eTest extends ApiE2eTest {
         assertEquals("<p>Hi</p>", page("about").path("body").asText());
     }
 
+    @Test @Order(18) @DisplayName("Return rules start with the policy's own conditions and no restocking fee, and only an admin can change them")
+    void returnRules() {
+        var rules = get("/settings/store").expect(200).body().path("returnRules");
+        assertTrue(rules.path("restockingPercent").isNull());
+        assertEquals("[\"Opened, worn, installed, or customised units\",\"Items marked final sale\"]", rules.path("exclusions").toString());
+        var policy = page("returns").path("body").asText();
+        for (var live : List.of("<p>{{returnExclusions}}</p>", "a {{restockingFee}} to", "<p>{{messageUs}} or reply")) assertTrue(policy.contains(live), live);
+        assertFalse(policy.contains("WhatsApp"));
+
+        patch("/admin/settings", map("restockingPercent", 12.5, "returnExclusions", " Worn \n\nCut "), admin).expect(200);
+        rules = get("/admin/settings", admin).expect(200).body().path("returnRules");
+        assertEquals(12.5, rules.path("restockingPercent").asDouble());
+        assertEquals("[\"Worn\",\"Cut\"]", rules.path("exclusions").toString());
+        for (var bad : List.of(map("restockingPercent", 101), map("restockingPercent", -1), map("restockingPercent", "10"), map("returnExclusions", " ")))
+            patch("/admin/settings", bad, admin).expect(400);
+        patch("/admin/settings", map("restockingPercent", 5), null).expect(401);
+        patch("/admin/settings", map("restockingPercent", null), admin).expect(200);
+        assertTrue(get("/settings/store").expect(200).body().path("returnRules").path("restockingPercent").isNull());
+    }
+
     private int total(Map<String, Object> order) { return post("/checkout", order).expect(201).body().path("totalKobo").asInt(); }
 
     private Map<String, Object> to(String state, String city) {

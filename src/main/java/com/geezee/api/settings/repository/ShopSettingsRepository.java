@@ -23,7 +23,8 @@ public class ShopSettingsRepository {
         return jdbc.one("""
                 SELECT default_delivery_fee_kobo, delivery_code_max_attempts, contact_email, contact_phone, whatsapp_number,
                        instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, pickup_address, updated_at,
-                       length_guide, density_guide, cap_size_guide
+                       length_guide, density_guide, cap_size_guide,
+                       restocking_percent, return_exclusions
                 FROM shop_settings WHERE id = ?
                 LIMIT 1
                 """, (r, row) -> {
@@ -36,7 +37,8 @@ public class ShopSettingsRepository {
                             r.getString("geonames_username"), r.getString("pickup_address"),
                             updated instanceof java.sql.Timestamp stamp ? ApiTime.iso(stamp.toInstant()) :
                                     updated == null ? null : updated.toString(),
-                            r.getString("length_guide"), r.getString("density_guide"), r.getString("cap_size_guide"));
+                            r.getString("length_guide"), r.getString("density_guide"), r.getString("cap_size_guide"),
+                            r.getBigDecimal("restocking_percent") == null ? null : r.getDouble("restocking_percent"), r.getString("return_exclusions"));
                 }, DEFAULT_ID);
     }
 
@@ -58,6 +60,9 @@ public class ShopSettingsRepository {
             } else if (change instanceof SettingsChange.DeliveryCodeMaxAttempts attempts) {
                 columns.add("delivery_code_max_attempts=?");
                 args.add(attempts.value());
+            } else if (change instanceof SettingsChange.RestockingPercent percent) {
+                columns.add("restocking_percent=?");
+                args.add(percent.value());
             } else if (change instanceof SettingsChange.Text text) {
                 columns.add(text.field().name().toLowerCase(Locale.ROOT) + "=?");
                 args.add(text.value());

@@ -48,7 +48,7 @@ public class ShopSettingsService {
                 contact.instagramUrl(), contact.tiktokUrl(), contact.facebookUrl(), contact.twitterUrl(), contact.businessAddress(), contact.updatedAt(),
                 row.defaultDeliveryFeeKobo(), row.deliveryCodeMaxAttempts(), blankToNull(row.geonamesUsername()), blankToNull(row.pickupAddress()),
                 geo.listStates(COUNTRY).items().stream().map(s -> new StateFee(s.code(), s.name(), s.deliveryFeeKobo())).toList(),
-                contact.sizeGuide(), contact.content());
+                contact.sizeGuide(), contact.content(), contact.returnRules());
     }
 
     @Transactional
@@ -73,7 +73,7 @@ public class ShopSettingsService {
     private ShopSettings getRow() {
         settings.ensureRow();
         var row = settings.find();
-        return row == null ? new ShopSettings(0, SettingsChange.DeliveryCodeMaxAttempts.DEFAULT, null, null, null, null, null, null, null, null, null, null, null, null, null, null) : row;
+        return row == null ? new ShopSettings(0, SettingsChange.DeliveryCodeMaxAttempts.DEFAULT, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "") : row;
     }
 
     private StoreContact toStoreContact(ShopSettings row, boolean publicDefaults) {
@@ -84,7 +84,8 @@ public class ShopSettingsService {
                 instagram, blankToNull(row.tiktokUrl()), blankToNull(row.facebookUrl()),
                 blankToNull(row.twitterUrl()), blankToNull(row.businessAddress()),
                 row.updatedAt() == null ? Instant.now().toString() : row.updatedAt(), deliveryTimes(),
-                new SizeGuide(blankToNull(row.lengthGuide()), blankToNull(row.densityGuide()), blankToNull(row.capSizeGuide())), content.get());
+                new SizeGuide(blankToNull(row.lengthGuide()), blankToNull(row.densityGuide()), blankToNull(row.capSizeGuide())), content.get(),
+                new ReturnRules(row.restockingPercent(), row.returnExclusions().lines().map(String::trim).filter(line -> !line.isEmpty()).toList()));
     }
 
     private String contactEmail(ShopSettings row, boolean publicDefaults) {

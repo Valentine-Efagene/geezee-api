@@ -24,6 +24,8 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         PatchField<String> lengthGuide,
         PatchField<String> densityGuide,
         PatchField<String> capSizeGuide,
+        PatchField<Double> restockingPercent,
+        PatchField<String> returnExclusions,
         PatchField<List<StateFee>> stateDeliveryFees,
         PatchField<List<PageEdit>> pages,
         PatchField<List<TileEdit>> textureTiles) {
@@ -64,6 +66,16 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         add(changes, LENGTH_GUIDE, lengthGuide, "lengthGuide", 2000);
         add(changes, DENSITY_GUIDE, densityGuide, "densityGuide", 2000);
         add(changes, CAP_SIZE_GUIDE, capSizeGuide, "capSizeGuide", 2000);
+        if (restockingPercent != null) {
+            var value = restockingPercent.value();
+            if (value != null && (value < 0 || value > 100)) throw new BadRequestException("Restocking fee must be from 0 to 100 percent");
+            changes.add(new SettingsChange.RestockingPercent(value));
+        }
+        if (returnExclusions != null) {
+            // The returns policy lists these, so there has to be something to list.
+            required(trim(returnExclusions.value()), "returnExclusions", 1, 2000);
+            changes.add(new SettingsChange.Text(RETURN_EXCLUSIONS, returnExclusions.value()));
+        }
         if (stateDeliveryFees != null) {
             if (stateDeliveryFees.value() == null) throw new BadRequestException("Invalid stateDeliveryFees");
             for (var fee : stateDeliveryFees.value()) {

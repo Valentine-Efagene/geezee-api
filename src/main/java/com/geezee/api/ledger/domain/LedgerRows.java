@@ -20,7 +20,8 @@ public final class LedgerRows {
 
     public record PaymentMetadata(String orderId, String paystackTransactionId) implements JournalMetadata {}
 
-    public record SettlementMetadata(String paystackSettlementId) implements JournalMetadata {}
+    /** {@code deductionKobo} is what Paystack kept back for refunds, or below 0 when it gave some back. */
+    public record SettlementMetadata(String paystackSettlementId, int deductionKobo) implements JournalMetadata {}
 
     public record RefundMetadata(String orderId, String refundId) implements JournalMetadata {}
 

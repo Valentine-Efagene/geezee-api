@@ -30,15 +30,33 @@ public class LedgerService {
                 new PaymentMetadata(id, transaction),lines);
     }
 
+    /**
+     * Paystack pays out what it processed, less its fees and any refunds, and the refunds have already left clearing.
+     * So clearing is credited with the payout and the fees only: a refund is never counted twice.
+     */
     @Transactional
     public boolean postSettlement(String id, int effective, int fees, int processed) {
         if (effective < 0 || fees < 0 || processed <= 0) throw new BadRequestException("Invalid settlement amounts");
-        if ((long) effective + fees != processed) throw new BadRequestException("Settlement amounts do not balance");
-        var lines = new ArrayList<>(List.of(new JournalLine("1200",effective,0)));
+        String reference = "paystack-settlement:" + id;
+        if (ledger.journalExists(reference)) return false;
+        int settled = Math.addExact(effective, fees), deduction = processed - settled;
+        if (deduction != 0) checkDeduction(deduction);
+        var lines = new ArrayList<JournalLine>();
+        if (effective > 0) lines.add(new JournalLine("1200",effective,0));
         if (fees > 0) lines.add(new JournalLine("5100",fees,0));
-        lines.add(new JournalLine("1100",0,processed));
-        return post("paystack-settlement:" + id,"paystack_settlement","Paystack settlement " + id,
-                new SettlementMetadata(id),lines) != null;
+        if (settled > 0) lines.add(new JournalLine("1100",0,settled));
+        return post(reference,"paystack_settlement","Paystack settlement " + id,
+                new SettlementMetadata(id, deduction),lines) != null;
+    }
+
+    /**
+     * Only refunds we know of may explain a gap, so a chargeback or a broken row is not booked as if it were one.
+     * A negative gap is Paystack giving back an earlier deduction, because that refund failed.
+     */
+    private void checkDeduction(int deduction) {
+        long total = ledger.settlementDeductions() + deduction;
+        if (total < 0 || total > ledger.paystackRefundsSent())
+            throw new BadRequestException("Settlement amounts do not balance: " + deduction + " kobo is not explained by refunds");
     }
 
     public RefundContext context(String id) { return context(id, false); }
@@ -54,7 +72,7 @@ public class LedgerService {
     @Transactional
     public PostedRefund postRefund(RefundSplit split, String orderId, String actor, String note) {
         String refundId = UUID.randomUUID().toString();
-        String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo());
+        String entry = postLedgerRefund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(), "1200");
         ledger.insertRefund(new Refund(refundId, orderId, split.productRefundKobo(), split.shippingRefundKobo(),
                 split.withheldProductKobo(), split.deductionKind(), split.deductionValue(), entry, actor,
                 note == null || note.isBlank() ? null : note.trim(), "manual_transfer", "processed", split.netRefundKobo(), null, null));
@@ -65,16 +83,18 @@ public class LedgerService {
     public String postStoredRefund(RefundRecord record) {
         if (record.journalEntryId() != null) return record.journalEntryId();
         if (record.productRefundKobo() + record.shippingRefundKobo() == 0) return null;
-        String entry = postLedgerRefund(record.id(), record.orderId(), record.productRefundKobo(), record.shippingRefundKobo());
+        // Paystack takes refunds from the money it still holds for us. Only a bank transfer leaves our own account.
+        String entry = postLedgerRefund(record.id(), record.orderId(), record.productRefundKobo(), record.shippingRefundKobo(),
+                "paystack".equals(record.method()) ? "1100" : "1200");
         ledger.linkRefundJournal(record.id(), entry);
         return entry;
     }
 
-    private String postLedgerRefund(String refundId, String orderId, int product, int shipping) {
+    private String postLedgerRefund(String refundId, String orderId, int product, int shipping, String paidFrom) {
         var lines = new ArrayList<JournalLine>();
         if (product > 0) lines.add(new JournalLine("4900", product, 0));
         if (shipping > 0) lines.add(new JournalLine("4910", shipping, 0));
-        lines.add(new JournalLine("1200", 0, Math.addExact(product, shipping)));
+        lines.add(new JournalLine(paidFrom, 0, Math.addExact(product, shipping)));
         return post("order-refund:" + refundId, "order_refund", "Order refund " + shortId(orderId),
                 new RefundMetadata(orderId, refundId), lines);
     }

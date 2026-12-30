@@ -168,7 +168,8 @@ public class PaystackClient {
                     if (processed.isMissingNode() || processed.isNull()) processed = row.path("total_amount");
                     var fees = row.path("total_fees");
                     result.add(new Settlement(row.path("id").asText(""), processed.asText(),
-                            fees.isMissingNode() || fees.isNull() ? null : fees.asText(), row.path("effective_amount").asText()));
+                            fees.isMissingNode() || fees.isNull() ? null : fees.asText(), row.path("effective_amount").asText(),
+                            hasDeductions(row.path("deductions"))));
                 }
                 count = Math.max(1,rsp.path("meta").path("pageCount").asInt(1));
             }
@@ -176,6 +177,10 @@ public class PaystackClient {
             throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack settlement sync failed");
         }
         return result;
+    }
+
+    private static boolean hasDeductions(JsonNode value) {
+        return value.isContainerNode() ? !value.isEmpty() : !List.of("", "0", "0.0", "null").contains(value.asText(""));
     }
 
     private record Metadata(String orderId, String customerName) {}

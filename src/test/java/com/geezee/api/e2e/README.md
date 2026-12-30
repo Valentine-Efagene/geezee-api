@@ -16,6 +16,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Pickup](pickup/PickupE2eTest.java) | [report](pickup/report.md) |
 | [Refunds and finance](refundsfinance/RefundsFinanceE2eTest.java) | [report](refundsfinance/report.md) |
 | [Paystack refunds](refundwebhooks/RefundWebhooksE2eTest.java) | [report](refundwebhooks/report.md) |
+| [Refunds inside payouts](refundsettlements/RefundSettlementsE2eTest.java) | [report](refundsettlements/report.md) |
 | [Reviews](reviews/ReviewsE2eTest.java) | [report](reviews/report.md) |
 | [Wishlist](wishlist/WishlistE2eTest.java) | [report](wishlist/report.md) |
 | [Waitlist](waitlist/WaitlistE2eTest.java) | [report](waitlist/report.md) |

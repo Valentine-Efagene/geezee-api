@@ -43,6 +43,21 @@ public class LedgerRepository {
         jdbc.update("update order_refunds set journal_entry_id=? where id=?", journalEntryId, refundId);
     }
 
+    /** Includes failed refunds that reached Paystack, as it deducts them first and gives the money back later. */
+    public long paystackRefundsSent() {
+        return jdbc.scalar("""
+                select coalesce(sum(net_refund_kobo),0)::bigint from order_refunds
+                where method='paystack' and (paystack_refund_id is not null or status<>'failed')
+                """, Long.class);
+    }
+
+    public long settlementDeductions() {
+        return jdbc.scalar("""
+                select coalesce(sum((metadata->>'deductionKobo')::bigint),0)::bigint from journal_entries
+                where kind='paystack_settlement'
+                """, Long.class);
+    }
+
     public boolean journalExists(String reference) {
         return jdbc.scalar("select id from journal_entries where reference=?", String.class, reference) != null;
     }

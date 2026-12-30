@@ -41,7 +41,8 @@ public class AdminOrdersService {
                     o.deliveryFeeKobo(), o.totalKobo(), ApiTime.iso(o.paidAt()), ApiTime.iso(o.createdAt()),
                     o.productRefundedKobo(), o.shippingRefundedKobo(), o.productRemainingKobo(), o.shippingRemainingKobo(),
                     OrdersService.orderNumber(o.id()), summary, o.productRemainingKobo() + o.shippingRemainingKobo(),
-                    refundPaymentStatus(o.productRemainingKobo(), o.shippingRemainingKobo(), o.productRefundedKobo(), o.shippingRefundedKobo()));
+                    refundPaymentStatus(o.productRemainingKobo(), o.shippingRemainingKobo(), o.productRefundedKobo(), o.shippingRefundedKobo()),
+                    o.deliveryStatus());
         }).toList();
     }
 

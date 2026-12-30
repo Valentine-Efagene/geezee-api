@@ -20,15 +20,15 @@ public class AdminOrdersRepository {
                   coalesce(o.paid_at,o.updated_at) paid_at,o.created_at,
                   coalesce(r.product,0) product_refunded_kobo,coalesce(r.shipping,0) shipping_refunded_kobo,
                   o.subtotal_kobo-coalesce(r.product,0) product_remaining_kobo,
-                  o.delivery_fee_kobo-coalesce(r.shipping,0) shipping_remaining_kobo
-                from orders o left join lateral(select sum(product_refund_kobo) product,sum(shipping_refund_kobo) shipping
+                  o.delivery_fee_kobo-coalesce(r.shipping,0) shipping_remaining_kobo,d.status delivery_status
+                from orders o left join order_deliveries d on d.order_id=o.id left join lateral(select sum(product_refund_kobo) product,sum(shipping_refund_kobo) shipping
                     from order_refunds where order_id=o.id and status='processed') r on true
                 where o.status='paid' order by o.paid_at desc,o.updated_at desc limit 200
                 """, (r, n) -> new PaidOrder(r.getString("id"), r.getString("customer_name"),
                 r.getString("customer_email"), r.getString("customer_phone"), r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"),
                 r.getInt("total_kobo"), JdbcSupport.instant(r, "paid_at"), JdbcSupport.instant(r, "created_at"),
                 r.getLong("product_refunded_kobo"), r.getLong("shipping_refunded_kobo"),
-                r.getLong("product_remaining_kobo"), r.getLong("shipping_remaining_kobo")));
+                r.getLong("product_remaining_kobo"), r.getLong("shipping_remaining_kobo"), r.getString("delivery_status")));
     }
 
     public List<OrderRefund> refunds(String id) {

@@ -18,7 +18,7 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
     }
     private com.fasterxml.jackson.databind.JsonNode order() { return get("/admin/orders/" + orderId, admin).expect(200).body(); }
 
-    @Test @Order(1) @DisplayName("A paid order shows in finance with nothing refunded")
+    @Test @Order(1) @DisplayName("A paid order shows in finance with nothing refunded, and how far its delivery has got")
     void paidOrder() {
         admin = adminToken();
         var variant = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 9)), admin).expect(201)
@@ -31,6 +31,9 @@ class RefundsFinanceE2eTest extends ApiE2eTest {
         assertEquals(1, paid.size());
         assertEquals("paid", paid.get(0).path("refundStatus").asText());
         assertEquals(TOTAL, paid.get(0).path("totalRemainingKobo").asInt());
+        assertTrue(paid.get(0).path("deliveryStatus").isNull());
+        put("/admin/orders/" + orderId + "/delivery", map("status", "preparing"), admin).expect(200);
+        assertEquals("preparing", get("/admin/orders", admin).expect(200).body().get(0).path("deliveryStatus").asText());
     }
 
     @Test @Order(2) @DisplayName("Refunds need an amount, a paid order and stay within what was paid")

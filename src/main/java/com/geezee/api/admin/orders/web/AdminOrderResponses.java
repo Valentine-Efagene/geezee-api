@@ -10,7 +10,8 @@ public final class AdminOrderResponses {
     private AdminOrderResponses() {}
 
     public record Paid(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String paidAt, String createdAt,
-            long productRefundedKobo, long shippingRefundedKobo, long productRemainingKobo, long shippingRemainingKobo, String orderNumber, String itemsSummary, long totalRemainingKobo, String refundStatus) {}
+            long productRefundedKobo, long shippingRefundedKobo, long productRemainingKobo, long shippingRemainingKobo, String orderNumber, String itemsSummary, long totalRemainingKobo, String refundStatus,
+            String deliveryStatus) {}
 
     public record Details(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String status, String createdAt, String paystackReference, String paystackTransactionId,
             String orderNumber, String paidAt, Delivery delivery, List<Line> items, List<Refund> refunds, Caps refundCaps, List<Journal> journal,

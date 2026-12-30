@@ -12,7 +12,8 @@ public final class DeliveryRows {
 
     public record Delivery(DeliveryStatus status, Courier courier) {}
 
-    public record Handoff(String deliveryCode, String riderHandoffTokenHash, int confirmAttempts) {}
+    public record Handoff(String deliveryCode, String riderHandoffTokenHash, int confirmAttempts, Instant issuedAt,
+            Instant openedAt, Instant confirmedAt) {}
 
     /** {@code note} is for the customer. {@code reason} stays with the shop. */
     public record Event(DeliveryStatus status, String note, Instant createdAt, String reason, boolean correction, LocalDate retryOn) {}

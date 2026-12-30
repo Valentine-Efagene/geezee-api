@@ -34,8 +34,10 @@ class DeliveryE2eTest extends ApiE2eTest {
     private Response confirm(String token, String code) { return post("/rider/handoff/" + token + "/confirm", Map.of("code", code)); }
     /** Sends the order out and returns the key in the rider's link. */
     private String sendOut() {
-        String link = update("status", "out_for_delivery", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200)
-                .body().path("riderHandoffUrl").asText();
+        return tokenOf(update("status", "out_for_delivery", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200).body());
+    }
+    private static String tokenOf(JsonNode saved) {
+        String link = saved.path("riderHandoffUrl").asText();
         return link.substring(link.lastIndexOf('/') + 1);
     }
     private long toDeliver() { return get("/admin/dashboard", admin).expect(200).body().path("toFulfil").asLong(); }
@@ -188,9 +190,21 @@ class DeliveryE2eTest extends ApiE2eTest {
         confirm(fresh, code).expect(429);
         // Allowing more tries opens the same link again.
         patch("/admin/settings", map("deliveryCodeMaxAttempts", 4), admin).expect(200);
-        confirm(fresh, code).expect(200);
+        assertTrue(adminOrder().path("tracking").path("riderLink").path("openedAt").isNull());
+        assertTrue(get("/rider/handoff/" + fresh, null).expect(200).body().path("confirmedAt").isNull());
+        String opened = adminOrder().path("tracking").path("riderLink").path("openedAt").asText();
+        assertTrue(opened.startsWith("20"), opened);
+        var done = confirm(fresh, code).expect(200).body();
         assertEquals("delivered", tracking().path("status").asText());
-        confirm(fresh, code).expect(404);
+        assertEquals(number, done.path("orderNumber").asText());
+        var again = get("/rider/handoff/" + fresh, null).expect(200).body();
+        assertEquals(done.path("confirmedAt").asText(), again.path("confirmedAt").asText());
+        assertEquals(number, again.path("orderNumber").asText());
+        confirm(fresh, code).expect(410);
+        var link = adminOrder().path("tracking").path("riderLink");
+        assertEquals(done.path("confirmedAt").asText(), link.path("confirmedAt").asText());
+        assertEquals(opened, link.path("openedAt").asText(), "only the first time counts");
+        post("/admin/orders/" + orderId + "/delivery/rider-link", null, admin).expect(409);
         assertTrue(adminOrder().path("tracking").path("events").get(0).path("reason").isNull(), "the code is enough");
     }
 
@@ -210,6 +224,27 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertFalse(tracking().path("events").get(0).path("correction").asBoolean(true), "nor is the customer told it was a mistake");
         assertEquals("Tunde Ade", adminOrder().path("tracking").path("courier").path("riderName").asText(), "the rider stays");
         assertEquals(1, toDeliver());
+
+        // The shop ends a link, then makes new ones. The code in the customer's email keeps working.
+        String path = "/admin/orders/" + orderId + "/delivery/rider-link";
+        delete(path, admin).expect(409);
+        clearRateLimits();
+        String first = sendOut(), known = code();
+        get("/rider/handoff/" + first, null).expect(200);
+        delete(path, null).expect(401);
+        var revoked = delete(path, admin).expect(200).body();
+        assertTrue(revoked.path("riderHandoffUrl").isNull() && revoked.path("delivery").path("riderLink").isNull(), revoked.toString());
+        get("/rider/handoff/" + first, null).expect(404);
+        confirm(first, known).expect(404);
+        String second = tokenOf(post(path, null, admin).expect(200).body());
+        get("/rider/handoff/" + second, null).expect(200);
+        var renewed = post(path, null, admin).expect(200).body();
+        assertTrue(renewed.path("delivery").path("riderLink").path("openedAt").isNull(), "the new link was not opened yet");
+        confirm(second, known).expect(404);
+        assertEquals(known, code());
+        confirm(tokenOf(renewed), known).expect(200);
+        correct("status", "preparing", "reason", "Wrong order", "emailCustomer", false).expect(200);
+        get("/rider/handoff/" + tokenOf(renewed), null).expect(404);
 
         // Entered by the shop instead of the rider, the customer's code is reason enough.
         sendOut();

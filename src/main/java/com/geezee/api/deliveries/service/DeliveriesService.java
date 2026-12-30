@@ -101,17 +101,15 @@ public class DeliveriesService {
                 deliveries.saveHandoff(orderId, DeliveryHandoffSupport.newDeliveryCode(),
                         DeliveryHandoffSupport.hashRiderToken(riderTokenPlain));
             }
-            if (update.status() == DeliveryStatus.DELIVERED || update.status() == DeliveryStatus.PICKED_UP) {
-                deliveries.clearHandoff(orderId);
-            }
+            if (kind == Kind.CONFIRMED_BY_CODE) deliveries.riderConfirmed(orderId);
+            else if (changed && update.status() != DeliveryStatus.OUT_FOR_DELIVERY) deliveries.clearHandoff(orderId);
             boolean record = changed || update.note() != null;
             if (record) deliveries.addEvent(orderId, recorded, kind == Kind.CORRECTION, userId);
             return new UpdateOutcome(record && mayEmail, riderTokenPlain);
         });
         var order = orders.find(orderId);
         Boolean emailed = outcome.tellCustomer() ? notifyCustomer(order, update) : null;
-        String riderHandoffUrl = outcome.riderTokenPlain() == null ? null
-                : config.storeUrl() + "/r/" + outcome.riderTokenPlain();
+        String riderHandoffUrl = outcome.riderTokenPlain() == null ? null : riderUrl(outcome.riderTokenPlain());
         return new Saved(details(orderId), emailed, riderHandoffUrl, choices(order));
     }
 
@@ -148,10 +146,46 @@ public class DeliveriesService {
 
     private static ApiStatusException conflict(String message) { return new ApiStatusException(HttpStatus.CONFLICT, message); }
 
+    private String riderUrl(String token) { return config.storeUrl() + "/r/" + token; }
+
+    public RiderLinkChanged newRiderLink(String orderId) {
+        String token = DeliveryHandoffSupport.newRiderToken();
+        tx.executeWithoutResult(status -> {
+            var handoff = lockOutForDelivery(orderId);
+            String code = handoff.deliveryCode() != null ? handoff.deliveryCode() : DeliveryHandoffSupport.newDeliveryCode();
+            deliveries.saveHandoff(orderId, code, DeliveryHandoffSupport.hashRiderToken(token));
+        });
+        return new RiderLinkChanged(details(orderId), riderUrl(token));
+    }
+
+    public RiderLinkChanged revokeRiderLink(String orderId) {
+        tx.executeWithoutResult(status -> {
+            lockOutForDelivery(orderId);
+            deliveries.revokeRiderLink(orderId);
+        });
+        return new RiderLinkChanged(details(orderId), null);
+    }
+
+    private Handoff lockOutForDelivery(String orderId) {
+        var order = orders.lock(orderId);
+        if (order == null) throw new NotFoundException("Order not found");
+        var delivery = deliveries.find(orderId);
+        if (!"paid".equals(order.status()) || delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY)
+            throw conflict("A rider link only works while the order is out for delivery");
+        return deliveries.handoff(orderId);
+    }
+
+    private RiderLink riderLink(String orderId) {
+        var handoff = deliveries.handoff(orderId);
+        if (handoff == null || handoff.riderHandoffTokenHash() == null) return null;
+        return new RiderLink(ApiTime.iso(handoff.issuedAt()), ApiTime.iso(handoff.openedAt()), ApiTime.iso(handoff.confirmedAt()),
+                handoff.confirmedAt() == null && handoff.confirmAttempts() >= settings.deliveryCodeMaxAttempts());
+    }
+
     public Details details(String orderId) {
         var delivery = deliveries.find(orderId);
         return delivery == null ? null
-                : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId, true));
+                : new Details(delivery.status().code(), courier(delivery.courier()), events(orderId, true), riderLink(orderId));
     }
 
     /** {@code showCode} only for the signed-in owner or a signed link: a rider can know the customer's phone. */

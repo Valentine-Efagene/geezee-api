@@ -11,6 +11,7 @@ import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.ApiStatusException;
+import com.geezee.api.web.ApiTime;
 import com.geezee.api.web.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,13 +41,15 @@ public class RiderHandoffService {
         var order = orders.find(orderId);
         if (order == null) throw new NotFoundException("Link not found");
         var delivery = deliveries.find(orderId);
-        if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY)
+        var confirmedAt = deliveries.handoff(orderId).confirmedAt();
+        if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY && confirmedAt == null)
             throw new ApiStatusException(HttpStatus.GONE, "This delivery link is no longer active");
+        deliveries.riderLinkOpened(DeliveryHandoffSupport.hashRiderToken(token.trim()));
         var location = locations.find(order.deliveryLocationId());
         String area = location == null ? ""
                 : joined(", ", location.state(), location.city());
         return new RiderHandoff(OrdersService.orderNumber(orderId), area,
-                delivery.status().code());
+                delivery.status().code(), ApiTime.iso(confirmedAt));
     }
 
     public RiderConfirm confirm(String token, String code) {
@@ -58,7 +61,8 @@ public class RiderHandoffService {
             var delivery = deliveries.find(orderId);
             var handoff = deliveries.handoff(orderId);
             if (delivery == null || delivery.status() != DeliveryStatus.OUT_FOR_DELIVERY || handoff == null
-                    || handoff.riderHandoffTokenHash() == null)
+                    // The shop may have replaced the link while this waited for its turn.
+                    || !DeliveryHandoffSupport.hashRiderToken(token.trim()).equals(handoff.riderHandoffTokenHash()))
                 throw new ApiStatusException(HttpStatus.GONE, "This delivery link is no longer active");
             if (handoff.confirmAttempts() >= maxAttempts)
                 throw new ApiStatusException(HttpStatus.TOO_MANY_REQUESTS,
@@ -67,14 +71,14 @@ public class RiderHandoffService {
                 deliveries.incrementHandoffAttempts(orderId);
                 return false;
             }
-            deliveries.clearHandoff(orderId);
             var courier = delivery.courier();
             deliveryUpdates.confirmedByCode(orderId, courier == null ? new Courier(null, null, null, null) : courier);
             return true;
         }));
         // Thrown out here because an error inside would undo the count.
         if (!matched) throw new ApiStatusException(HttpStatus.UNAUTHORIZED, "That code does not match. Check with the customer.");
-        return new RiderConfirm(true, "Delivery recorded. You can close this page.");
+        return new RiderConfirm(true, "Delivery recorded. You can close this page.",
+                OrdersService.orderNumber(orderId), ApiTime.iso(deliveries.handoff(orderId).confirmedAt()));
     }
 
     private String orderForToken(String token) {

@@ -46,18 +46,37 @@ public class DeliveryRepository {
 
     public Handoff handoff(String orderId) {
         return jdbc.one("""
-                select delivery_code,rider_handoff_token_hash,handoff_confirm_attempts
+                select delivery_code,rider_handoff_token_hash,handoff_confirm_attempts,rider_link_issued_at,rider_link_opened_at,rider_confirmed_at
                 from order_deliveries where order_id=?
                 """, (r, n) -> new Handoff(r.getString("delivery_code"), r.getString("rider_handoff_token_hash"),
-                r.getInt("handoff_confirm_attempts")), orderId);
+                r.getInt("handoff_confirm_attempts"), JdbcSupport.instant(r, "rider_link_issued_at"),
+                JdbcSupport.instant(r, "rider_link_opened_at"), JdbcSupport.instant(r, "rider_confirmed_at")), orderId);
     }
 
+    /** Ends any earlier link. */
     public void saveHandoff(String orderId, String deliveryCode, String tokenHash) {
         jdbc.update("""
-                update order_deliveries
-                set delivery_code=?,rider_handoff_token_hash=?,handoff_confirm_attempts=0,updated_at=now()
+                update order_deliveries set delivery_code=?,rider_handoff_token_hash=?,handoff_confirm_attempts=0,
+                  rider_link_issued_at=now(),rider_link_opened_at=null,rider_confirmed_at=null,updated_at=now()
                 where order_id=?
                 """, deliveryCode, tokenHash, orderId);
+    }
+
+    /** Keeps the customer's code for the next link. */
+    public void revokeRiderLink(String orderId) {
+        jdbc.update("""
+                update order_deliveries set rider_handoff_token_hash=null,rider_link_issued_at=null,rider_link_opened_at=null,updated_at=now()
+                where order_id=?
+                """, orderId);
+    }
+
+    public void riderLinkOpened(String tokenHash) {
+        jdbc.update("update order_deliveries set rider_link_opened_at=now() where rider_handoff_token_hash=? and rider_link_opened_at is null", tokenHash);
+    }
+
+    /** The link stays, to show the rider that it worked. */
+    public void riderConfirmed(String orderId) {
+        jdbc.update("update order_deliveries set delivery_code=null,rider_confirmed_at=now(),updated_at=now() where order_id=?", orderId);
     }
 
     public String orderIdForTokenHash(String tokenHash) {
@@ -74,8 +93,8 @@ public class DeliveryRepository {
 
     public void clearHandoff(String orderId) {
         jdbc.update("""
-                update order_deliveries
-                set delivery_code=null,rider_handoff_token_hash=null,handoff_confirm_attempts=0,updated_at=now()
+                update order_deliveries set delivery_code=null,rider_handoff_token_hash=null,handoff_confirm_attempts=0,
+                  rider_link_issued_at=null,rider_link_opened_at=null,rider_confirmed_at=null,updated_at=now()
                 where order_id=?
                 """, orderId);
     }

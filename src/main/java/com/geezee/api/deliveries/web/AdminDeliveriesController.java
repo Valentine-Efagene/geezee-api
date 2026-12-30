@@ -22,6 +22,13 @@ class AdminDeliveriesController {
         return deliveries.update(orderId, body.update(), user.id());
     }
 
+    /** Replaces the rider's link. The customer's code stays the same. */
+    @PostMapping("/admin/orders/{orderId}/delivery/rider-link")
+    RiderLinkChanged newRiderLink(@PathVariable String orderId) { return deliveries.newRiderLink(orderId); }
+
+    @DeleteMapping("/admin/orders/{orderId}/delivery/rider-link")
+    RiderLinkChanged revokeRiderLink(@PathVariable String orderId) { return deliveries.revokeRiderLink(orderId); }
+
     /** For mistakes: skips the usual order of statuses, but needs a reason. */
     @PostMapping("/admin/orders/{orderId}/delivery/correction")
     Saved correct(@PathVariable String orderId, @Valid @RequestBody DeliveryCorrectionRequest body,

@@ -32,14 +32,17 @@ public final class LedgerRows {
 
     public record Account(String code, String name, String type, BigDecimal balanceKobo) {}
 
-    public record RefundStats(long count, long withheld) {}
+    public record RefundStats(long count, long withheld, long kept) {}
+
+    public record DayRevenue(String day, long collectedKobo, long refundsKobo) {}
 
     public record JournalEntry(String id, String reference, String kind, Instant postedAt, String description, JsonNode metadata) {}
 
     public record JournalLineView(String id, int debitKobo, int creditKobo, String accountCode, String accountName) {}
 
     public record RefundRow(String id, String orderId, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo,
-            int netRefundKobo, String method, String status, String paystackRefundId, String note, Instant createdAt, String customerName) {}
+            int netRefundKobo, String method, String status, String paystackRefundId, String note, Instant createdAt, String customerName,
+            Instant processedAt, int restockingKeptKobo) {}
 
     public record ReportQuery(Instant from, Instant to, int limit, String kind, String account) {}
 }

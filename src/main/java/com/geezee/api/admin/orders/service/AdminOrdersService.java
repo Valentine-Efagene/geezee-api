@@ -42,7 +42,7 @@ public class AdminOrdersService {
                     o.productRefundedKobo(), o.shippingRefundedKobo(), o.productRemainingKobo(), o.shippingRemainingKobo(),
                     OrdersService.orderNumber(o.id()), summary, o.productRemainingKobo() + o.shippingRemainingKobo(),
                     refundPaymentStatus(o.productRemainingKobo(), o.shippingRemainingKobo(), o.productRefundedKobo(), o.shippingRefundedKobo()),
-                    o.deliveryStatus());
+                    o.deliveryStatus(), o.restockingKeptKobo());
         }).toList();
     }
 
@@ -55,7 +55,7 @@ public class AdminOrdersService {
                 i.unitPriceKobo(), (long) i.quantity() * i.unitPriceKobo(), i.colour(), i.imageUrl())).toList();
         var refunds = admin.refunds(id).stream().map(r -> new Refund(r.id(), r.productRefundKobo(), r.shippingRefundKobo(),
                 r.withheldProductKobo(), r.netRefundKobo(), r.method(), r.status(), r.paystackRefundId(), r.note(),
-                ApiTime.iso(r.createdAt()))).toList();
+                ApiTime.iso(r.createdAt()), ApiTime.iso(r.processedAt()), r.restockingKeptKobo())).toList();
         Caps caps = null;
         String refundStatus = null;
         if (paid) {
@@ -69,7 +69,8 @@ public class AdminOrdersService {
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
                 delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus,
-                customers.cancellation(id), deliveries.choices(o), cancellations.canCancelByShop(o));
+                customers.cancellation(id), deliveries.choices(o), cancellations.canCancelByShop(o),
+                reporting.paymentFee(id));
     }
 
     private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {

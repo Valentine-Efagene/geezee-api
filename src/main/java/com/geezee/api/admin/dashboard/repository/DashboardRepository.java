@@ -18,13 +18,9 @@ public class DashboardRepository {
                 select count(*) filter (where status='paid' and paid_at >=
                     (date_trunc('day',now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos')
                     and paid_at < ((date_trunc('day',now() at time zone 'Africa/Lagos')+interval '1 day') at time zone 'Africa/Lagos')) paid_order_count,
-                    coalesce(sum(total_kobo) filter (where status='paid' and paid_at >=
-                    (date_trunc('day',now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos')
-                    and paid_at < ((date_trunc('day',now() at time zone 'Africa/Lagos')+interval '1 day') at time zone 'Africa/Lagos')),0) net_revenue_kobo,
                     count(*) filter (where status='placed') count,
                     coalesce(sum(total_kobo) filter (where status='placed'),0) total_kobo from orders
-                """, (r, n) -> new Stats(r.getLong("paid_order_count"), r.getLong("net_revenue_kobo"),
-                r.getLong("count"), r.getLong("total_kobo")));
+                """, (r, n) -> new Stats(r.getLong("paid_order_count"), r.getLong("count"), r.getLong("total_kobo")));
     }
 
     public List<LowStock> lowStock() {

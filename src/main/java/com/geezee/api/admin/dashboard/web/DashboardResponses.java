@@ -15,7 +15,8 @@ public final class DashboardResponses {
 
     public record TopProduct(String productName, long unitsSold, BigDecimal revenueKobo) {}
 
-    public record Today(long netRevenueKobo, long paidOrderCount) {}
+    /** Net revenue is what was collected less refunds, as on the finance summary. */
+    public record Today(long netRevenueKobo, long paidOrderCount, long collectedKobo, long refundsKobo) {}
 
     public record AwaitingPayment(long count, long totalKobo) {}
 

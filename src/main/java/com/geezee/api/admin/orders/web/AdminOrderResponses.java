@@ -11,12 +11,12 @@ public final class AdminOrderResponses {
 
     public record Paid(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String paidAt, String createdAt,
             long productRefundedKobo, long shippingRefundedKobo, long productRemainingKobo, long shippingRemainingKobo, String orderNumber, String itemsSummary, long totalRemainingKobo, String refundStatus,
-            String deliveryStatus) {}
+            String deliveryStatus, long restockingKeptKobo) {}
 
     public record Details(String id, String customerName, String customerEmail, String customerPhone, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String status, String createdAt, String paystackReference, String paystackTransactionId,
             String orderNumber, String paidAt, Delivery delivery, List<Line> items, List<Refund> refunds, Caps refundCaps, List<Journal> journal,
             boolean pickup, DeliveryResponses.Details tracking, String refundStatus, CancellationView cancellation,
-            DeliveryResponses.Choices deliveryChoices, boolean canCancel) {}
+            DeliveryResponses.Choices deliveryChoices, boolean canCancel, Integer paystackFeeKobo) {}
 
     public record Caps(int productRefundedKobo, int shippingRefundedKobo, int productRemainingKobo, int shippingRemainingKobo) {}
 
@@ -24,5 +24,6 @@ public final class AdminOrderResponses {
             String colour, String imageUrl) {}
 
     public record Refund(String id, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo, int netRefundKobo,
-            String method, String status, String paystackRefundId, String note, String createdAt) {}
+            String method, String status, String paystackRefundId, String note, String createdAt,
+            String processedAt, int restockingKeptKobo) {}
 }

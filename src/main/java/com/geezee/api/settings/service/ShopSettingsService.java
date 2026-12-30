@@ -1,12 +1,14 @@
 package com.geezee.api.settings.service;
 
 import com.geezee.api.config.GeezeeProperties;
+import com.geezee.api.deliveries.domain.DeliveryTime;
 import com.geezee.api.geo.service.GeoService;
 import com.geezee.api.settings.domain.SettingsChange;
 import com.geezee.api.settings.domain.ShopSettings;
 import com.geezee.api.settings.repository.ShopSettingsRepository;
 import com.geezee.api.settings.web.SettingsResponses.*;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +27,7 @@ public class ShopSettingsService {
 
     public Checkout getCheckoutSettings() {
         var row = getRow();
-        return new Checkout(row.defaultDeliveryFeeKobo(), blankToNull(row.pickupAddress()));
+        return new Checkout(row.defaultDeliveryFeeKobo(), blankToNull(row.pickupAddress()), deliveryTimes());
     }
 
     public int deliveryCodeMaxAttempts() { return getRow().deliveryCodeMaxAttempts(); }
@@ -75,7 +77,11 @@ public class ShopSettingsService {
         return new StoreContact(email, blankToNull(row.contactPhone()), number, whatsappUrl(number),
                 instagram, blankToNull(row.tiktokUrl()), blankToNull(row.facebookUrl()),
                 blankToNull(row.twitterUrl()), blankToNull(row.businessAddress()),
-                row.updatedAt() == null ? Instant.now().toString() : row.updatedAt());
+                row.updatedAt() == null ? Instant.now().toString() : row.updatedAt(), deliveryTimes());
+    }
+
+    private static List<DeliveryTimes> deliveryTimes() {
+        return Arrays.stream(DeliveryTime.values()).map(t -> new DeliveryTimes(t.label, t.state, t.minDays, t.maxDays)).toList();
     }
 
     private static String blankToNull(String value) {

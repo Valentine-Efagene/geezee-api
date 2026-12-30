@@ -50,7 +50,7 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         var corrected = with(request, "customerPhone", "08099999999", "customerEmail", "ada.new@example.test",
                 "delivery", map("country", "Nigeria", "state", "Oyo", "city", "Ibadan", "address", "1 Ring Road"));
         assertEquals(orderId, place(corrected).path("orderId").asText());
-        var order = get("/orders/by-reference/" + reference + "?phone=08099999999").expect(200).body();
+        var order = post("/orders/view", map("reference", reference, "paymentAccessToken", token)).expect(200).body();
         assertEquals("Ibadan", order.path("delivery").path("city").asText());
         assertEquals("ada.new@example.test", order.path("customerEmail").asText());
         assertEquals(49, stock(plenty));

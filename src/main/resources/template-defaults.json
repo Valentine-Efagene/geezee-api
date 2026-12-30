@@ -73,15 +73,20 @@
       "name": "Order confirmation",
       "description": "Sent to the customer after a successful payment.",
       "subject": "Order {{orderNumber}} confirmed",
-      "textBody": "{{greeting}}\n\nThanks for your order {{orderNumber}} on {{orderDate}}.\nTotal: {{totalFormatted}}\n\nDelivery:\n{{deliveryAddress}}",
-      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\">Thanks for your order <strong>{{orderNumber}}</strong> on {{orderDate}}.</p>\n<p style=\"margin:0 0 8px;\">Total: <strong>{{totalFormatted}}</strong></p>\n<p style=\"margin:16px 0 4px;font-size:13px;font-weight:600;color:#78716c;\">Delivery</p>\n<p style=\"margin:0;\">{{deliveryAddress}}</p>\n{{orderItemsHtml}}",
+      "textBody": "{{greeting}}\n\nThanks for your order {{orderNumber}} on {{orderDate}}.\n\n{{orderItems}}\n\nSubtotal: {{subtotalFormatted}}\nDelivery: {{deliveryFormatted}}\nTotal: {{totalFormatted}}\n\nDelivery:\n{{deliveryAddress}}\n{{deliveryEstimate}}\n\nTrack your order: {{trackingUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0;\">Thanks for your order <strong>{{orderNumber}}</strong> on {{orderDate}}.</p>\n{{orderItemsHtml}}\n<table style=\"width:100%;margin-top:12px;padding-top:8px;border-top:1px solid #e7e5e4;font-size:14px;\"><tr><td style=\"padding-top:4px;\">Subtotal</td><td align=\"right\" style=\"padding-top:4px;\">{{subtotalFormatted}}</td></tr><tr><td style=\"padding-top:4px;\">Delivery</td><td align=\"right\" style=\"padding-top:4px;\">{{deliveryFormatted}}</td></tr><tr><td style=\"padding-top:4px;font-weight:600;\">Total</td><td align=\"right\" style=\"padding-top:4px;font-weight:600;\">{{totalFormatted}}</td></tr></table>\n<p style=\"margin:24px 0 4px;font-size:13px;font-weight:600;color:#78716c;\">Delivery</p>\n<p style=\"margin:0;\">{{deliveryAddress}}</p>\n<p style=\"margin:4px 0 0;\">{{deliveryEstimate}}</p>\n<p style=\"margin:24px 0 0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">Track your order</a></p>",
       "sampleVariables": {
         "greeting": "Hello Jane,",
         "orderNumber": "GZ-1042",
         "orderDate": "27 Nov 2026",
-        "totalFormatted": "₦128,500.00",
+        "totalFormatted": "₦128,500",
         "deliveryAddress": "12 Admiralty Way, Lekki, Lagos",
-        "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>"
+        "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\" × 1</td><td align=\"right\">₦125,000</td></tr></table>",
+        "subtotalFormatted": "₦125,000",
+        "deliveryFormatted": "₦3,500",
+        "deliveryEstimate": "Expected Tue 1 Dec to Wed 2 Dec (about 2–3 business days after payment)",
+        "orderItems": "Silk straight 22\" × 1: ₦125,000",
+        "trackingUrl": "https://example.com/track?order=3F9A12BC"
       }
     },
     {

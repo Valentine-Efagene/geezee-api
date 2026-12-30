@@ -83,7 +83,12 @@ public class TemplateService {
                 render(row.htmlTemplate(), vars, true)));
     }
 
-    public EmailPreview previewEmail(String code, Map<String,String> overrides) {
+    public EmailPreview previewEmail(String code, Map<String,String> overrides) { return email(code, overrides, true); }
+
+    /** For a real email. A value nobody passed is left out, never filled with the sample one. */
+    public EmailPreview renderEmail(String code, Map<String,String> variables) { return email(code, variables, false); }
+
+    private EmailPreview email(String code, Map<String,String> overrides, boolean samples) {
         var row = findEmail(code);
         var vars = new HashMap<String,String>();
         vars.put("brandName", "Geezee");
@@ -93,7 +98,7 @@ public class TemplateService {
         vars.put("logoUrl", config.email().logoUrl().isBlank() ? store + "/logo.png" : config.email().logoUrl().trim());
         String contact = settings.getStoreContact().contactEmail();
         vars.put("supportEmail", contact != null ? contact : config.email().support());
-        vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
+        if (samples) vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
         vars.putAll(overrides);
         if ("layout".equals(row.kind())) return renderLayout(row, vars, null);
         String layoutCode = row.layoutCode() == null ? "layout_standard" : row.layoutCode();

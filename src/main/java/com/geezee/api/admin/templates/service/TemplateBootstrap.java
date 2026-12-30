@@ -20,6 +20,7 @@ class TemplateBootstrap implements ApplicationRunner {
             var defs = json.readTree(input);
             for (var t : defs.get("email")) templates.seedEmail(value(t,"code"),value(t,"name"),value(t,"description"),value(t,"kind"),value(t,"layoutCode"),
                     value(t,"subject"),value(t,"textBody"),value(t,"htmlBody"),t.get("sampleVariables").toString());
+            for (var t : defs.get("email")) templates.addEmailSamples(value(t,"code"), t.get("sampleVariables").toString());
             for (var t : defs.get("document")) templates.seedDocument(value(t,"code"),value(t,"name"),value(t,"description"),value(t,"htmlTemplate"),
                     value(t,"cssStyles"),t.get("sampleVariables").toString());
         } catch (Exception ex) {

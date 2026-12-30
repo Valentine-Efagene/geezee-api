@@ -77,6 +77,14 @@ public class TemplateRepository {
                     """, code, name, description, kind, layoutCode, subject, textBody, htmlBody, sampleVariables);
     }
 
+    /** Gives an older row the sample values its preview has gained since. Samples the owner edited stay. */
+    public void addEmailSamples(String code, String samples) {
+        jdbc.update("""
+                update email_templates set sample_variables=cast(? as jsonb)||sample_variables
+                where code=? and not jsonb_exists_all(sample_variables,array(select jsonb_object_keys(cast(? as jsonb))))
+                """, samples, code, samples);
+    }
+
     public void seedDocument(String code, String name, String description, String htmlTemplate, String cssStyles,
                              String sampleVariables) {
         jdbc.update("""

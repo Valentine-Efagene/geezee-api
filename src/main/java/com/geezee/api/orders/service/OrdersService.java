@@ -6,6 +6,7 @@ import com.geezee.api.admin.templates.service.TemplateService;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.deliveries.domain.DeliveryStatus;
+import com.geezee.api.deliveries.domain.DeliveryTime;
 import com.geezee.api.deliveries.service.DeliveriesService;
 import com.geezee.api.deliveries.web.DeliveryResponses.Tracking;
 import com.geezee.api.ledger.service.LedgerService;
@@ -25,6 +26,8 @@ import com.geezee.api.web.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -34,6 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import static java.util.Map.entry;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -48,6 +52,8 @@ public class OrdersService {
     private static final Logger LOG = LoggerFactory.getLogger(OrdersService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_REFERENCE_ATTEMPTS = 4;
+    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK).withZone(ZoneId.of("Africa/Lagos"));
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK);
     private final OrderRepository orders;
     private final DeliveryLocationService locations;
     private final ShopSettingsService settings;
@@ -272,8 +278,7 @@ public class OrdersService {
 
     public Payment startPayment(String id, String token) {
         var order = orders.find(id);
-        if (order == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
-                order.paymentAccessToken().getBytes(StandardCharsets.UTF_8))) throw notFound();
+        if (order == null || !holdsToken(order, token)) throw notFound();
         requireContact(order);
         if ("cancelled".equals(order.status())) order = reconcile(order, reference(order));
         for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
@@ -298,21 +303,46 @@ public class OrdersService {
         return "GZ-" + parts[1] + "-" + (parts.length < 3 ? 2 : Integer.parseInt(parts[2]) + 1);
     }
 
-    public PublicOrder byReference(String reference, String phone) {
+    /** Whoever knows the phone sees how the order is doing. Only the buyer sees who and where it is for. */
+    public PublicOrder view(String reference, String phone, String token, SessionUser user) {
         var order = orders.resolve(reference, false);
-        if (order == null || phone == null || !NigerianPhone.same(order.customerPhone(), phone)
-                && !normalizePhone(order.customerPhone()).equals(normalizePhone(phone))) throw notFound();
+        if (order == null) throw notFound();
+        boolean buyer = isBuyer(order, token, user);
+        if (!buyer && !knowsPhone(order, phone)) throw notFound();
         // Check the link the shopper came back from, which a retry may since have replaced.
-        return publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
+        var current = publicOrder(reconcile(order, reference.equals(order.id()) ? reference(order) : reference));
+        return buyer ? current : withoutPersonalDetails(current);
+    }
+
+    private static boolean isBuyer(Order order, String token, SessionUser user) {
+        return holdsToken(order, token) || user != null && user.id().equals(order.userId());
+    }
+
+    private static boolean holdsToken(Order order, String token) {
+        return token != null && MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
+                order.paymentAccessToken().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static boolean knowsPhone(Order order, String phone) {
+        return !blank(phone) && (NigerianPhone.same(order.customerPhone(), phone)
+                || normalizePhone(order.customerPhone()).equals(normalizePhone(phone)));
+    }
+
+    private static PublicOrder withoutPersonalDetails(PublicOrder o) {
+        var to = o.delivery();
+        var area = to == null ? null : new Delivery(to.state(), to.city(), null,
+                Stream.of(to.city(), to.state()).filter(s -> !blank(s)).collect(Collectors.joining(", ")), null, null, null, null, null);
+        return new PublicOrder(o.id(), o.status(), null, null, null, o.subtotalKobo(), o.deliveryFeeKobo(), o.totalKobo(), o.createdAt(),
+                o.orderNumber(), area, o.items(), o.pickup(), o.pickupAddress(), o.tracking(), o.paidAt(), o.deliveryEstimate());
     }
 
     /** For guests with the order number from their email. It is short, so this shows less than the order page does. */
-    public TrackedOrder track(String orderNumber, String phone) {
+    public TrackedOrder track(String orderNumber, String phone, String token, SessionUser user) {
+        if (blank(phone) && blank(token) && user == null) throw new BadRequestException("Enter the phone number used at checkout");
         String number = orderNumber.trim().replaceFirst("^#", "");
         if (!number.matches("(?i)[0-9a-f]{8}")) throw notFound();
         var order = orders.findByNumber(number).stream()
-                .filter(o -> NigerianPhone.same(o.customerPhone(), phone)
-                        || normalizePhone(o.customerPhone()).equals(normalizePhone(phone)))
+                .filter(o -> isBuyer(o, token, user) || knowsPhone(o, phone))
                 .findFirst().orElseThrow(OrdersService::notFound);
         if ("placed".equals(order.status())) order = reconcile(order, reference(order));
         var tracking = deliveries.tracking(order.id());
@@ -323,7 +353,17 @@ public class OrdersService {
                         .collect(Collectors.joining(", "));
         String paidAt = order.paidAt() == null ? null : ApiTime.iso(order.paidAt());
         return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
-                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking);
+                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location));
+    }
+
+    /** Null when there is nothing left to wait for. */
+    private static Estimate estimate(Order order, boolean pickup, Tracking tracking, DeliveryLocation location) {
+        boolean arrived = tracking != null && DeliveryStatus.of(tracking.status()) == DeliveryStatus.DELIVERED;
+        if (pickup || arrived || location == null || "cancelled".equals(order.status())) return null;
+        var time = DeliveryTime.to(location.state());
+        var paid = order.paidAt();
+        return new Estimate(time.minDays, time.maxDays, paid == null ? null : time.earliest(paid).toString(),
+                paid == null ? null : time.latest(paid).toString());
     }
 
     public List<PublicOrder> mine(String user) {
@@ -400,10 +440,11 @@ public class OrdersService {
     private PublicOrder publicOrder(Order order) {
         var tracking = deliveries.tracking(order.id());
         boolean pickup = pickup(order, tracking);
+        var location = locations.find(order.deliveryLocationId());
         return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.customerPhone(),
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
-                delivery(locations.find(order.deliveryLocationId())), items(order.id()),
-                pickup, pickup ? pickupAddress() : null, tracking);
+                delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
+                order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location));
     }
 
     private List<OrderItem> items(String id) {
@@ -420,14 +461,34 @@ public class OrdersService {
         var order = orders.find(id);
         if (order == null) return;
         var formatter = nairaFormat();
-        email.sendTemplateSafe("order_confirmation", order.customerEmail(), Map.of(
-                "greeting", greeting(order),
-                "orderNumber", orderNumber(id), "orderDate", ApiTime.iso(order.createdAt()).substring(0, 10),
-                "totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0),
-                "deliveryAddress", order.pickup() ? "Pickup from " + Objects.requireNonNullElse(pickupAddress(), "our shop")
+        var items = orders.items(id);
+        var location = locations.find(order.deliveryLocationId());
+        email.sendTemplateSafe("order_confirmation", order.customerEmail(), Map.ofEntries(
+                entry("greeting", greeting(order)),
+                entry("orderNumber", orderNumber(id)), entry("orderDate", LONG_DATE.format(order.createdAt())),
+                entry("subtotalFormatted", "₦" + formatter.format(order.subtotalKobo() / 100.0)),
+                entry("deliveryFormatted", order.pickup() ? "Pickup" : order.deliveryFeeKobo() == 0 ? "Free"
+                        : "₦" + formatter.format(order.deliveryFeeKobo() / 100.0)),
+                entry("totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0)),
+                entry("deliveryAddress", order.pickup() ? "Pickup from " + Objects.requireNonNullElse(pickupAddress(), "our shop")
                         + ". We will email you when it is ready."
-                        : DeliveryLocationService.line(locations.find(order.deliveryLocationId())),
-                "orderItemsHtml", itemsHtml(orders.items(id), formatter)));
+                        : DeliveryLocationService.line(location)),
+                entry("deliveryEstimate", estimateLine(order, location)),
+                entry("orderItems", itemsText(items, formatter)),
+                entry("orderItemsHtml", itemsHtml(items, formatter)),
+                entry("trackingUrl", config.storeUrl() + "/track?order=" + orderNumber(id))));
+    }
+
+    private static String estimateLine(Order order, DeliveryLocation location) {
+        if (order.pickup() || location == null || order.paidAt() == null) return "";
+        var time = DeliveryTime.to(location.state());
+        return "Expected " + SHORT_DATE.format(time.earliest(order.paidAt())) + " to " + SHORT_DATE.format(time.latest(order.paidAt()))
+                + " (about " + time.minDays + "–" + time.maxDays + " business days after payment)";
+    }
+
+    private static String itemsText(List<Item> items, java.text.DecimalFormat formatter) {
+        return items.stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity() + ": ₦"
+                + formatter.format((long) i.unitPriceKobo() * i.quantity() / 100.0)).collect(Collectors.joining("\n"));
     }
 
     /** Goes to the shop's contact email, or to the admins while there is none. */

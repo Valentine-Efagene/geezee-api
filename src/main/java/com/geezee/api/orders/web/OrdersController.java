@@ -31,11 +31,18 @@ class OrdersController {
 
     @GetMapping("/orders/by-reference/{reference}")
     PublicOrder byReference(@PathVariable String reference, @RequestParam(required = false) String phone) {
-        return orders.byReference(reference, phone);
+        return orders.view(reference, phone, null, null);
+    }
+
+    @PostMapping("/orders/view")
+    PublicOrder view(@Valid @RequestBody ViewOrderRequest body, @AuthenticationPrincipal SessionUser user) {
+        return orders.view(body.reference(), body.phone(), body.paymentAccessToken(), user);
     }
 
     @PostMapping("/orders/track")
-    TrackedOrder track(@Valid @RequestBody TrackOrderRequest body) { return orders.track(body.orderNumber(), body.phone()); }
+    TrackedOrder track(@Valid @RequestBody TrackOrderRequest body, @AuthenticationPrincipal SessionUser user) {
+        return orders.track(body.orderNumber(), body.phone(), body.paymentAccessToken(), user);
+    }
 
     @GetMapping("/orders/mine")
     List<PublicOrder> mine(@AuthenticationPrincipal SessionUser user) { return orders.mine(user.id()); }

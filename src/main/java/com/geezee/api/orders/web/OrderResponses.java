@@ -15,10 +15,14 @@ public final class OrderResponses {
 
     public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo) {}
 
+    /** Business days after payment. The dates are null until the order is paid. */
+    public record Estimate(int minDays, int maxDays, String from, String to) {}
+
+    /** The name, email, phone and street are null unless the buyer is asking: see {@code OrdersService.view}. */
     public record PublicOrder(String id, String status, String customerName, String customerEmail, String customerPhone, int subtotalKobo,
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
-            boolean pickup, String pickupAddress, Tracking tracking) {}
+            boolean pickup, String pickupAddress, Tracking tracking, String paidAt, Estimate deliveryEstimate) {}
 
     public record TrackedOrder(String orderNumber, String status, String createdAt, String paidAt, String deliverySummary,
-            List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking) {}
+            List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking, Estimate deliveryEstimate) {}
 }

@@ -22,7 +22,8 @@ public class ShopSettingsRepository {
     public ShopSettings find() {
         return jdbc.one("""
                 SELECT default_delivery_fee_kobo, delivery_code_max_attempts, contact_email, contact_phone, whatsapp_number,
-                       instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, pickup_address, updated_at
+                       instagram_url, tiktok_url, facebook_url, twitter_url, business_address, geonames_username, pickup_address, updated_at,
+                       length_guide, density_guide, cap_size_guide
                 FROM shop_settings WHERE id = ?
                 LIMIT 1
                 """, (r, row) -> {
@@ -34,7 +35,8 @@ public class ShopSettingsRepository {
                             r.getString("twitter_url"), r.getString("business_address"),
                             r.getString("geonames_username"), r.getString("pickup_address"),
                             updated instanceof java.sql.Timestamp stamp ? ApiTime.iso(stamp.toInstant()) :
-                                    updated == null ? null : updated.toString());
+                                    updated == null ? null : updated.toString(),
+                            r.getString("length_guide"), r.getString("density_guide"), r.getString("cap_size_guide"));
                 }, DEFAULT_ID);
     }
 

@@ -14,7 +14,7 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
     void seed() {
         var admin = adminToken();
         post("/admin/products", product("cheap-wavy", "published", variant("cw-18", 9_000_000, 3)), admin).expect(201);
-        post("/admin/products", with(product("dear-straight", "published", variant("ds-18", 25_000_000, 1), variant("ds-20", 30_000_000, 0)),
+        post("/admin/products", with(product("dear-straight", "published", variant("ds-18", 25_000_000, 1), with(variant("ds-20", 30_000_000, 0), "length", "20\"")),
                 "texture", "straight", "laceType", "5x5", "colour", "Blonde", "collectionSlugs", List.of("elite"), "isNewSeason", true), admin).expect(201);
         post("/admin/products", product("sold-out", "published", variant("so-18", 15_000_000, 0)), admin).expect(201);
         post("/admin/products", product("soon", "coming_soon"), admin).expect(201);
@@ -87,5 +87,28 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
     void home() {
         assertTrue(get("/home").expect(200).text().contains("dear-straight"));
         assertEquals(List.of("classic", "elite"), get("/collections").expect(200).body().findValuesAsText("slug"));
+    }
+
+    @Test @Order(12) @DisplayName("Length and price filters look for one option that matches both")
+    void lengthAndPrice() {
+        assertEquals(List.of("cheap-wavy", "dear-straight", "sold-out"), slugs("?length=18").stream().sorted().toList());
+        assertEquals(List.of("cheap-wavy"), slugs("?maxPriceKobo=10000000"));
+        assertEquals(List.of("dear-straight"), slugs("?length=20&minPriceKobo=26000000"));
+        assertEquals(List.of(), slugs("?length=20&maxPriceKobo=26000000"));
+        assertEquals(List.of(), slugs("?length=99"));
+        assertEquals(List.of(), slugs("?length=long"));
+        assertEquals(List.of(), slugs("?minPriceKobo=5&maxPriceKobo=1"));
+    }
+
+    @Test @Order(13) @DisplayName("The filters offer the lengths and prices the shop has, however lengths were typed")
+    void filterChoices() {
+        db.update("update product_variants set length='20 inches' where sku='ds-20'");
+        db.update("update product_variants set length=null,label='HD 13x6 22\" 250%' where sku='so-18'");
+        var filters = get("/catalog/filters").expect(200).body();
+        assertEquals("[18,20,22]", filters.path("lengths").toString());
+        assertEquals(9_000_000, filters.path("minPriceKobo").asInt());
+        assertEquals(30_000_000, filters.path("maxPriceKobo").asInt());
+        assertEquals(List.of("sold-out"), slugs("?length=22"));
+        assertEquals(List.of("dear-straight"), slugs("?length=20"));
     }
 }

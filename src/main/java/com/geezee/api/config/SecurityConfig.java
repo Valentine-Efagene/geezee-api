@@ -73,13 +73,13 @@ public class SecurityConfig {
                 .addFilterBefore(docsBasicAuth, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/home", "/collections", "/products", "/products/*",
+                        .requestMatchers(HttpMethod.GET, "/home", "/collections", "/products", "/products/*", "/products/*/reviews", "/catalog/filters",
                                 "/settings/checkout", "/settings/store", "/geo/*/states", "/geo/*/*/cities",
                                 "/health/live", "/health/ready", "/orders/by-reference/*", "/rider/handoff/*").permitAll()
                         .requestMatchers("/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
-                                "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/*/cancel", "/orders/*/receipt", "/orders/view", "/orders/track",
+                                "/auth/forgot-password", "/auth/reset-password", "/checkout", "/orders/*/payment", "/orders/*/cancel", "/orders/*/receipt", "/orders/*/reviews", "/orders/*/reviews/*", "/orders/view", "/orders/track",
                                 "/rider/handoff/*/confirm", "/webhooks/paystack", "/products/*/waitlist").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
@@ -94,7 +94,7 @@ public class SecurityConfig {
 
     @Bean OpenApiCustomizer authenticatedRoutes() {
         return api -> api.getPaths().forEach((path,item) -> {
-            if (path.startsWith("/admin/") || List.of("/me","/auth/change-password","/orders/mine","/checkout").contains(path))
+            if (path.startsWith("/admin/") || List.of("/me","/auth/change-password","/orders/mine","/checkout").contains(path) || path.startsWith("/wishlist"))
                 item.readOperations().forEach(operation -> {
                     if (path.equals("/checkout")) operation.addSecurityItem(new SecurityRequirement());
                     operation.addSecurityItem(new SecurityRequirement().addList("access-token"));

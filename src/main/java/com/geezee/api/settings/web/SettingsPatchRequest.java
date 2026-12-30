@@ -21,6 +21,9 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         PatchField<String> businessAddress,
         PatchField<String> pickupAddress,
         PatchField<String> geonamesUsername,
+        PatchField<String> lengthGuide,
+        PatchField<String> densityGuide,
+        PatchField<String> capSizeGuide,
         PatchField<List<StateFee>> stateDeliveryFees) {
 
     /** States left out of the list keep the fee they have. */
@@ -50,6 +53,9 @@ public record SettingsPatchRequest(PatchField<Integer> defaultDeliveryFeeKobo,
         add(changes, BUSINESS_ADDRESS, businessAddress, "businessAddress", 1000);
         add(changes, PICKUP_ADDRESS, pickupAddress, "pickupAddress", 1000);
         add(changes, GEONAMES_USERNAME, geonamesUsername, "geonamesUsername", 64);
+        add(changes, LENGTH_GUIDE, lengthGuide, "lengthGuide", 2000);
+        add(changes, DENSITY_GUIDE, densityGuide, "densityGuide", 2000);
+        add(changes, CAP_SIZE_GUIDE, capSizeGuide, "capSizeGuide", 2000);
         if (stateDeliveryFees != null) {
             if (stateDeliveryFees.value() == null) throw new BadRequestException("Invalid stateDeliveryFees");
             for (var fee : stateDeliveryFees.value()) {

@@ -10,7 +10,7 @@ _Written by [`DeliveryE2eTest.java`](./DeliveryE2eTest.java) on every run. Do no
 | ----- | ----- |
 | **Result** | ✅ **PASS** (11 of 11 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 612 ms |
+| **Duration** | 749 ms |
 | **Command** | `npm run test:e2e -- DeliveryE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -43,14 +43,14 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A paid order waits to be delivered, an unpaid one does not | ✅ | 124 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /orders/track → 200` |
-| 2 | Only the owner can update a delivery, and only for a paid order | ✅ | 63 ms | `POST /auth/sign-up → 201`<br/>`PUT /admin/orders/{id}/delivery → 401`<br/>`PUT /admin/orders/{id}/delivery → 403`<br/>`GET /admin/deliveries → 403`<br/>`PUT /admin/orders/{id}/delivery → 409`<br/>`PUT /admin/orders/nope/delivery → 404`<br/>`PUT /admin/orders/{id}/delivery → 400` |
-| 3 | An order cannot go out without someone to deliver it | ✅ | 22 ms | `PUT /admin/orders/{id}/delivery → 400`<br/>`POST /orders/track → 200` |
-| 4 | Each new status is emailed to the customer, with the rider once it is on its way | ✅ | 37 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
-| 5 | Changing only the rider's details does not email or add to the history | ✅ | 14 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
-| 6 | Tracking needs the order number and the phone used at checkout | ✅ | 13 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404` |
-| 7 | The update is kept when the email cannot be sent | ✅ | 25 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/dashboard → 200` |
-| 8 | A delivered order leaves the waiting list and hides the rider's phone | ✅ | 30 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`GET /admin/deliveries → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/orders/{id} → 200` |
-| 9 | A rider link locks after the wrong codes the shop allows, even sent at once, until it sends a new one | ✅ | 156 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`POST /rider/handoff/rSjU9KOEYBq53qlMHwzCOjyppU0z6WPW/confirm → 401`<br/>`POST /rider/handoff/rSjU9KOEYBq53qlMHwzCOjyppU0z6WPW/confirm → 429`<br/>`PATCH /admin/settings → 200`<br/>`POST /rider/handoff/rSjU9KOEYBq53qlMHwzCOjyppU0z6WPW/confirm → 404`<br/>`POST /rider/handoff/yNPSE5HWO4lq3ruycVoBbmXVlqQU-udu/confirm → 401`<br/>`POST /rider/handoff/yNPSE5HWO4lq3ruycVoBbmXVlqQU-udu/confirm → 429`<br/>`POST /rider/handoff/yNPSE5HWO4lq3ruycVoBbmXVlqQU-udu/confirm → 200`<br/>`POST /rider/handoff/yNPSE5HWO4lq3ruycVoBbmXVlqQU-udu/confirm → 404` |
-| 10 | A mistake can be put right, and a full refund stops the delivery | ✅ | 31 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /admin/finance/refunds → 201` |
-| 11 | Guessing order numbers is cut off | ✅ | 39 ms | `POST /orders/track → 404`<br/>`POST /orders/track → 429` |
+| 1 | A paid order waits to be delivered, an unpaid one does not | ✅ | 130 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /orders/track → 200` |
+| 2 | Only the owner can update a delivery, and only for a paid order | ✅ | 62 ms | `POST /auth/sign-up → 201`<br/>`PUT /admin/orders/{id}/delivery → 401`<br/>`PUT /admin/orders/{id}/delivery → 403`<br/>`GET /admin/deliveries → 403`<br/>`PUT /admin/orders/{id}/delivery → 409`<br/>`PUT /admin/orders/nope/delivery → 404`<br/>`PUT /admin/orders/{id}/delivery → 400` |
+| 3 | An order cannot go out without someone to deliver it | ✅ | 17 ms | `PUT /admin/orders/{id}/delivery → 400`<br/>`POST /orders/track → 200` |
+| 4 | Each new status is emailed to the customer, with the rider once it is on its way | ✅ | 40 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 5 | Changing only the rider's details does not email or add to the history | ✅ | 17 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200` |
+| 6 | Tracking needs the order number and the phone used at checkout | ✅ | 17 ms | `POST /orders/track → 200`<br/>`POST /orders/track → 404` |
+| 7 | The update is kept when the email cannot be sent | ✅ | 35 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/dashboard → 200` |
+| 8 | A delivered order leaves the waiting list and hides the rider's phone | ✅ | 40 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`GET /admin/deliveries → 200`<br/>`POST /orders/track → 200`<br/>`GET /admin/orders/{id} → 200` |
+| 9 | A rider link locks after the wrong codes the shop allows, even sent at once, until it sends a new one | ✅ | 206 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/track → 200`<br/>`POST /rider/handoff/YJrI3SiAPTTilRQfp1q6dr4qaAtpA0uS/confirm → 401`<br/>`POST /rider/handoff/YJrI3SiAPTTilRQfp1q6dr4qaAtpA0uS/confirm → 429`<br/>`PATCH /admin/settings → 200`<br/>`POST /rider/handoff/YJrI3SiAPTTilRQfp1q6dr4qaAtpA0uS/confirm → 404`<br/>`POST /rider/handoff/dxnEyzJDrLjg3i3KMWJTe4zys7uyJTl4/confirm → 401`<br/>`POST /rider/handoff/dxnEyzJDrLjg3i3KMWJTe4zys7uyJTl4/confirm → 429`<br/>`POST /rider/handoff/dxnEyzJDrLjg3i3KMWJTe4zys7uyJTl4/confirm → 200`<br/>`POST /rider/handoff/dxnEyzJDrLjg3i3KMWJTe4zys7uyJTl4/confirm → 404` |
+| 10 | A mistake can be put right, and a full refund stops the delivery | ✅ | 41 ms | `PUT /admin/orders/{id}/delivery → 200`<br/>`GET /admin/dashboard → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 11 | Guessing order numbers is cut off | ✅ | 63 ms | `POST /orders/track → 404`<br/>`POST /orders/track → 429` |

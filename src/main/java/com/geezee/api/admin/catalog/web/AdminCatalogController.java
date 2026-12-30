@@ -3,6 +3,7 @@ package com.geezee.api.admin.catalog.web;
 import com.geezee.api.admin.catalog.service.AdminCatalogService;
 import com.geezee.api.admin.catalog.web.AdminCatalogRequests.*;
 import com.geezee.api.admin.catalog.web.AdminCatalogResponses.*;
+import com.geezee.api.waitlist.service.StockAlerts;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -14,8 +15,17 @@ class AdminCatalogController {
 
     private final AdminCatalogService catalog;
 
-    AdminCatalogController(AdminCatalogService catalog) {
+    private final StockAlerts alerts;
+
+    AdminCatalogController(AdminCatalogService catalog, StockAlerts alerts) {
         this.catalog = catalog;
+        this.alerts = alerts;
+    }
+
+    /** After the save, so nobody is told about stock that was not kept. */
+    private AdminProductResponse tellWaiting(AdminProductResponse saved) {
+        alerts.sendFor(saved.id());
+        return saved;
     }
 
     @GetMapping("/products")
@@ -36,7 +46,7 @@ class AdminCatalogController {
 
     @PatchMapping("/products/{id}")
     AdminProductResponse update(@PathVariable String id, @Valid @RequestBody ProductRequest body) {
-        return catalog.save(id, body);
+        return tellWaiting(catalog.save(id, body));
     }
 
     @DeleteMapping("/products/{id}")
@@ -55,7 +65,7 @@ class AdminCatalogController {
             @PathVariable String id,
             @PathVariable String variantId,
             @Valid @RequestBody VariantRequest body) {
-        return catalog.updateVariant(id, variantId, body);
+        return tellWaiting(catalog.updateVariant(id, variantId, body));
     }
 
     @DeleteMapping("/products/{id}/variants/{variantId}")

@@ -11,6 +11,9 @@ import java.util.stream.Collectors;
 
 @Repository
 public class CatalogRepository {
+    /** Lengths are typed by hand ("18", "18 inches"), or only in the option's name. Three digits or more is not a length. */
+    private static final String INCHES = """
+            coalesce(substring(v.length from '^[^0-9]*([1-9][0-9]?)([^0-9]|$)'), substring(v.label from '([1-9][0-9]?) *(["”″]|in)'))""";
     private final JdbcSupport jdbc;
 
     public CatalogRepository(JdbcSupport jdbc) {
@@ -66,13 +69,36 @@ public class CatalogRepository {
             sql.append(" AND lace_type::text = ?");
             args.add(query.laceType());
         }
-        if (query.collectionProductIds() != null) {
-            var ids = query.collectionProductIds();
+        if (query.productIds() != null) {
+            var ids = query.productIds();
             sql.append(" AND id IN (").append(inClause(ids)).append(")");
             args.addAll(ids);
         }
+        if (query.length() != null || query.minPriceKobo() != null || query.maxPriceKobo() != null) {
+            // One option has to match everything: an 18" within the budget, not an 18" and a cheaper 14".
+            sql.append(" AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id");
+            if (query.length() != null) {
+                sql.append(" AND ").append(INCHES).append(" = ?");
+                args.add(query.length());
+            }
+            if (query.minPriceKobo() != null || query.maxPriceKobo() != null) {
+                sql.append(" AND v.price_kobo > 0 AND v.price_kobo BETWEEN ? AND ?");
+                args.add(query.minPriceKobo() == null ? 0 : query.minPriceKobo());
+                args.add(query.maxPriceKobo() == null ? Integer.MAX_VALUE : query.maxPriceKobo());
+            }
+            sql.append(")");
+        }
         sql.append(" ORDER BY created_at DESC");
         return jdbc.rows(sql.toString(), CatalogRepository::product, args.toArray());
+    }
+
+    public Filters filters() {
+        var lengths = jdbc.rows("SELECT DISTINCT " + INCHES + "::int AS inches FROM product_variants v JOIN products p ON p.id = v.product_id"
+                + " WHERE p.status IN ('published', 'coming_soon') AND " + INCHES + " IS NOT NULL ORDER BY 1", (r, n) -> r.getInt("inches"));
+        return jdbc.one("""
+                SELECT min(v.price_kobo) AS low, max(v.price_kobo) AS high FROM product_variants v JOIN products p ON p.id = v.product_id
+                WHERE p.status = 'published' AND v.price_kobo > 0
+                """, (r, n) -> new Filters(lengths, r.getObject("low", Integer.class), r.getObject("high", Integer.class)));
     }
 
     public Product find(String slug) {

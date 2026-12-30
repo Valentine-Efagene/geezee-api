@@ -20,13 +20,15 @@ public class WaitlistService {
     private final TransactionalEmailService emails;
     private final GeezeeProperties config;
     private final TransactionTemplate transactions;
+    private final StockAlerts alerts;
 
     public WaitlistService(WaitlistRepository waitlist, TransactionalEmailService emails, GeezeeProperties config,
-                           TransactionTemplate transactions) {
-        this.waitlist = waitlist; this.emails = emails; this.config = config; this.transactions = transactions;
+                           TransactionTemplate transactions, StockAlerts alerts) {
+        this.waitlist = waitlist; this.emails = emails; this.config = config; this.transactions = transactions; this.alerts = alerts;
     }
 
     public Joined join(String slug, JoinWaitlistRequest body) {
+        if (body.variantId() != null) return joinAlert(slug, body);
         var product = waitlist.findComingSoonProduct(slug);
         if (product == null) throw new NotFoundException("Product not found");
         var name = body.cleanName();
@@ -38,16 +40,28 @@ public class WaitlistService {
         return new Joined(row.id(), row.email(), true);
     }
 
+    private Joined joinAlert(String slug, JoinWaitlistRequest body) {
+        var stock = waitlist.stockOnSale(slug, body.variantId());
+        if (stock == null) throw new NotFoundException("Product not found");
+        if (stock > 0) throw new ApiStatusException(HttpStatus.CONFLICT, "This option is in stock now. Reload the page to buy it");
+        var address = body.address();
+        var row = waitlist.joinAlert(UUID.randomUUID().toString(), body.variantId(), body.optionalName(), address);
+        if (row != null) return new Joined(row.id(), row.email(), false);
+        row = waitlist.findAlert(body.variantId(), address);
+        return new Joined(row.id(), row.email(), true);
+    }
+
     public List<Entry> list(String id) {
         return waitlist.list(id).stream().map(r -> new Entry(r.id(), r.productId(), r.name(), r.email(), r.phone(),
-                r.preferredLength(), ApiTime.iso(r.createdAt()), ApiTime.iso(r.notifiedAt()), r.notifyStatus(), r.notifyError())).toList();
+                r.preferredLength(), ApiTime.iso(r.createdAt()), ApiTime.iso(r.notifiedAt()), r.notifyStatus(), r.notifyError(),
+                r.variantId(), r.variantLabel())).toList();
     }
 
     public String csv(String id) {
         var lines = new ArrayList<String>();
-        lines.add("name,email,phone,preferred_length,created_at,notified_at");
+        lines.add("name,email,phone,preferred_length,created_at,notified_at,back_in_stock_option");
         for (var e : list(id)) lines.add(String.join(",", csvValue(e.name()), csvValue(e.email()), csvValue(e.phone()),
-                csvValue(e.preferredLength()), csvValue(e.createdAt()), csvValue(e.notifiedAt())));
+                csvValue(e.preferredLength()), csvValue(e.createdAt()), csvValue(e.notifiedAt()), csvValue(e.variantLabel())));
         return String.join("\n", lines);
     }
 
@@ -55,10 +69,7 @@ public class WaitlistService {
         var product = waitlist.findPublishedProduct(id);
         if (product == null) throw new ApiStatusException(HttpStatus.CONFLICT, "Product must be published before notifying waitlist");
         if (!waitlist.hasStock(id)) throw new ApiStatusException(HttpStatus.CONFLICT, "Add prices and stock before notifying the waitlist");
-        String base = config.storefrontUrl();
-        if (base.isBlank()) base = config.paystack().callbackBaseUrl();
-        if (base.isBlank()) base = "http://localhost:3000";
-        String url = base.replaceFirst("/$", "") + "/products/" + product.slug();
+        String url = config.storeUrl() + "/products/" + product.slug();
         int sent = 0, failed = 0;
         for (var candidate : waitlist.pending(id)) {
             Boolean result = transactions.execute(tx -> {
@@ -73,7 +84,8 @@ public class WaitlistService {
             if (Boolean.TRUE.equals(result)) sent++;
             else if (Boolean.FALSE.equals(result)) failed++;
         }
-        return new NotifyResult(sent + failed, sent, failed);
+        var back = alerts.sendFor(id);
+        return new NotifyResult(sent + failed + back.attempted(), sent + back.sent(), failed + back.failed());
     }
 
     private static String csvValue(Object value) {

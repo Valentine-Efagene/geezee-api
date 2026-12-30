@@ -20,7 +20,8 @@ public class CatalogService {
     private final UnpaidOrders unpaid;
     public CatalogService(CatalogRepository catalog, UnpaidOrders unpaid) { this.catalog = catalog; this.unpaid = unpaid; }
 
-    public record ProductListQuery(String texture, String colour, String laceType, String collection, String sort, String availability) {}
+    public record ProductListQuery(String texture, String colour, String laceType, String collection, String sort, String availability,
+            String length, Integer minPriceKobo, Integer maxPriceKobo, List<String> ids) {}
 
     public Home getHome() {
         unpaid.releaseWhileBrowsing();
@@ -38,15 +39,27 @@ public class CatalogService {
         unpaid.releaseWhileBrowsing();
         var collection = filter(query.collection());
         var ids = collection == null ? null : catalog.productIdsForCollection(collection);
+        if (query.ids() != null) ids = ids == null ? query.ids() : ids.stream().filter(query.ids()::contains).toList();
         if (ids != null && ids.isEmpty()) return List.of();
         var items = attachListMeta(catalog.products(new ProductFilter(filter(query.texture()), filter(query.colour()),
-                filter(query.laceType()), ids, query.availability())));
+                filter(query.laceType()), ids, query.availability(),
+                filter(query.length()), query.minPriceKobo(), query.maxPriceKobo())));
         // Pieces without a price yet (coming soon) go last in both directions.
         var unpricedLast = Comparator.comparing((ProductCard card) -> card.priceKobo() == 0);
         if ("price_asc".equals(query.sort())) items.sort(unpricedLast.thenComparing(ProductCard::priceKobo));
         else if ("price_desc".equals(query.sort()))
             items.sort(unpricedLast.thenComparing(ProductCard::priceKobo, Comparator.reverseOrder()));
         return items;
+    }
+
+    public Filters filters() { return catalog.filters(); }
+
+    /** The same cards the shop shows, in the order of {@code ids}. Pieces taken off sale are left out. */
+    public List<ProductCard> cards(List<String> ids) {
+        if (ids.isEmpty()) return List.of();
+        var cards = attachListMeta(catalog.products(new ProductFilter(null, null, null, ids, null, null, null, null)));
+        cards.sort(Comparator.comparingInt(card -> ids.indexOf(card.id())));
+        return cards;
     }
 
     private static String filter(String value) { return value == null || value.isBlank() ? null : value.trim(); }

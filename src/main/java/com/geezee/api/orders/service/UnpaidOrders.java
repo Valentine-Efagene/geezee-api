@@ -1,6 +1,7 @@
 package com.geezee.api.orders.service;
 
 import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.waitlist.service.StockAlerts;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,16 +19,22 @@ public class UnpaidOrders {
     private static final long BROWSING_INTERVAL_MS = 60_000;
     private final OrderRepository orders;
     private final TransactionTemplate tx;
+    private final StockAlerts alerts;
     private final AtomicLong lastRun = new AtomicLong();
 
-    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx) { this.orders = orders; this.tx = tx; }
+    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx, StockAlerts alerts) {
+        this.orders = orders; this.tx = tx; this.alerts = alerts;
+    }
 
     /** At most once a minute, and never a reason for a page to fail. */
     public void releaseWhileBrowsing() {
         long now = System.currentTimeMillis(), previous = lastRun.get();
         if (now - previous < BROWSING_INTERVAL_MS || !lastRun.compareAndSet(previous, now)) return;
-        try { release(); }
-        catch (RuntimeException ex) { LOG.warn("Could not release unpaid orders", ex); }
+        try {
+            release();
+            // Also covers stock that came back from a cancelled order.
+            alerts.sendSome();
+        } catch (RuntimeException ex) { LOG.warn("Could not release unpaid orders", ex); }
     }
 
     public void release() {

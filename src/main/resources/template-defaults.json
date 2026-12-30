@@ -67,6 +67,22 @@
       }
     },
     {
+      "code": "back_in_stock",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Back in stock",
+      "description": "Sent by itself to people who asked to be told when a sold-out option returns.",
+      "subject": "{{product_name}} is back in stock",
+      "textBody": "{{greeting}}\n\n{{product_name}} ({{option}}) is back in stock. We have not set one aside for you, so it may sell out again.\n\nShop it here: {{product_url}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\"><strong>{{product_name}}</strong> ({{option}}) is back in stock. We have not set one aside for you, so it may sell out again.</p>\n<p style=\"margin:0;\"><a href=\"{{product_url}}\" style=\"color:#1c1917;\">Shop this piece</a></p>",
+      "sampleVariables": {
+        "greeting": "Hello Jane,",
+        "product_name": "Raw SEA wavy",
+        "option": "18\" · 200%",
+        "product_url": "https://example.com/products/raw-sea-wavy"
+      }
+    },
+    {
       "code": "order_confirmation",
       "kind": "message",
       "layoutCode": "layout_standard",

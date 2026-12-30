@@ -122,6 +122,19 @@ class StoreSettingsE2eTest extends ApiE2eTest {
         assertFalse(get("/settings/checkout").expect(200).text().contains("deliveryCode"));
     }
 
+    @Test @Order(12) @DisplayName("The size guide is empty until the owner writes it, then shoppers see their words")
+    void sizeGuide() {
+        assertTrue(get("/settings/store").expect(200).body().path("sizeGuide").path("length").isNull());
+        patch("/admin/settings", map("lengthGuide", " Our words on length ", "capSizeGuide", "Our words on caps"), admin).expect(200);
+        var guide = get("/settings/store").expect(200).body().path("sizeGuide");
+        assertEquals("Our words on length", guide.path("length").asText());
+        assertEquals("Our words on caps", guide.path("capSize").asText());
+        assertTrue(guide.path("density").isNull());
+        patch("/admin/settings", map("lengthGuide", ""), admin).expect(200);
+        assertTrue(get("/admin/settings", admin).expect(200).body().path("sizeGuide").path("length").isNull());
+        patch("/admin/settings", map("lengthGuide", "x".repeat(2001)), admin).expect(400);
+    }
+
     private int total(Map<String, Object> order) { return post("/checkout", order).expect(201).body().path("totalKobo").asInt(); }
 
     private Map<String, Object> to(String state, String city) {

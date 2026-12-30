@@ -336,7 +336,7 @@ public class OrdersService {
     }
 
     /** The order, for whoever placed it. Anyone else is told it does not exist. */
-    Order requireBuyer(String id, String token, SessionUser user) {
+    public Order requireBuyer(String id, String token, SessionUser user) {
         var order = orders.find(id);
         if (order == null || !isBuyer(order, token, user)) throw notFound();
         return order;

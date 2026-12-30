@@ -10,7 +10,7 @@ _Written by [`RefundsFinanceE2eTest.java`](./RefundsFinanceE2eTest.java) on ever
 | ----- | ----- |
 | **Result** | ✅ **PASS** (13 of 13 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 839 ms |
+| **Duration** | 926 ms |
 | **Command** | `npm run test:e2e -- RefundsFinanceE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -45,16 +45,16 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A paid order shows in finance with nothing refunded | ✅ | 153 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders → 200` |
-| 2 | Refunds need an amount, a paid order and stay within what was paid | ✅ | 37 ms | `POST /admin/finance/refunds → 400` |
-| 3 | A 10% restocking fee refunds the other 90% | ✅ | 40 ms | `POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
-| 4 | A second refund is limited to the remainder | ✅ | 35 ms | `POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 201` |
-| 5 | Order page shows the time it was paid, not last touched | ✅ | 34 ms | `GET /admin/orders/{id} → 200` |
-| 6 | Settlement sync books each payout once and skips broken rows | ✅ | 40 ms | `POST /admin/finance/sync-settlements → 200` |
-| 7 | Summary matches the orders, refunds and payouts | ✅ | 21 ms | `GET /admin/finance/summary → 200` |
-| 8 | Every journal entry balances | ✅ | 13 ms | `GET /admin/finance/journal → 200` |
-| 9 | Journal filters work and bad ones are refused | ✅ | 40 ms | `GET /admin/finance/journal → 200`<br/>`GET /admin/finance/journal → 400` |
-| 10 | Dashboard counts paid and unpaid orders | ✅ | 13 ms | `GET /admin/dashboard → 200` |
-| 11 | Paystack refunds book the ledger when processed | ✅ | 127 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/finance/journal → 200` |
-| 12 | A 10% Paystack restocking refund sends 90% of product to Paystack | ✅ | 88 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
-| 13 | Repeated Paystack webhook events are ignored | ✅ | 126 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/finance/journal → 200` |
+| 1 | A paid order shows in finance with nothing refunded | ✅ | 175 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders → 200` |
+| 2 | Refunds need an amount, a paid order and stay within what was paid | ✅ | 35 ms | `POST /admin/finance/refunds → 400` |
+| 3 | A 10% restocking fee refunds the other 90% | ✅ | 50 ms | `POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
+| 4 | A second refund is limited to the remainder | ✅ | 26 ms | `POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 201` |
+| 5 | Order page shows the time it was paid, not last touched | ✅ | 21 ms | `GET /admin/orders/{id} → 200` |
+| 6 | Settlement sync books each payout once and skips broken rows | ✅ | 44 ms | `POST /admin/finance/sync-settlements → 200` |
+| 7 | Summary matches the orders, refunds and payouts | ✅ | 43 ms | `GET /admin/finance/summary → 200` |
+| 8 | Every journal entry balances | ✅ | 15 ms | `GET /admin/finance/journal → 200` |
+| 9 | Journal filters work and bad ones are refused | ✅ | 75 ms | `GET /admin/finance/journal → 200`<br/>`GET /admin/finance/journal → 400` |
+| 10 | Dashboard counts paid and unpaid orders | ✅ | 15 ms | `GET /admin/dashboard → 200` |
+| 11 | Paystack refunds book the ledger when processed | ✅ | 158 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/finance/journal → 200` |
+| 12 | A 10% Paystack restocking refund sends 90% of product to Paystack | ✅ | 67 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 13 | Repeated Paystack webhook events are ignored | ✅ | 135 ms | `POST /admin/products → 201`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/finance/journal → 200` |

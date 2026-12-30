@@ -19,5 +19,8 @@ public final class CatalogRows {
 
     public record CollectionLink(String productId, String slug) {}
 
-    public record ProductFilter(String texture, String colour, String laceType, List<String> collectionProductIds, String availability) {}
+    public record ProductFilter(String texture, String colour, String laceType, List<String> productIds, String availability,
+            String length, Integer minPriceKobo, Integer maxPriceKobo) {}
+
+    public record Filters(List<Integer> lengths, Integer minPriceKobo, Integer maxPriceKobo) {}
 }

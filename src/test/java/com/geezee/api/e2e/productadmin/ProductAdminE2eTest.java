@@ -98,6 +98,8 @@ class ProductAdminE2eTest extends ApiE2eTest {
     void media() {
         var upload = post("/admin/media/upload-url", Map.of("filename", "a.jpg", "contentType", "image/jpeg"), admin);
         assertTrue(upload.status() < 300, upload.text());
+        assertTrue(post("/admin/media/upload-url", Map.of("filename", "a.mp4", "contentType", "video/mp4"), admin).expect(201).body().path("key").asText().endsWith(".mp4"));
+        post("/admin/media/upload-url", Map.of("filename", "a.mov", "contentType", "video/quicktime"), admin).expect(400);
         String a = null, b = null;
         for (var name : List.of("a", "b")) {
             var media = post("/admin/products/" + id + "/media", map("url", "https://media.test/" + name + ".jpg", "sortOrder", name.equals("a") ? 0 : 1), admin)

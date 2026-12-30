@@ -7,10 +7,13 @@ import jakarta.validation.constraints.*;
 import java.util.Locale;
 import static com.geezee.api.web.RequestFields.*;
 
-public record JoinWaitlistRequest(@Text @NotNull String name, @Text @NotNull String email,
-        @Text @Size(max = 24) String phone, PatchField<String> preferredLength) {
+/** With a {@code variantId} it asks to be told when that sold-out option is back, and needs only an email. */
+public record JoinWaitlistRequest(@Text String name, @Text @NotNull String email,
+        @Text @Size(max = 24) String phone, PatchField<String> preferredLength,
+        @Text @Size(max = 64) String variantId) {
 
-    public String cleanName() { return required(name.trim(), "name", 1, 120); }
+    public String cleanName() { return required(trim(name), "name", 1, 120); }
+    public String optionalName() { return name == null || name.isBlank() ? null : cleanName(); }
     public String address() {
         var address = required(email.trim(), "email", 1, 200);
         if (!address.matches(EMAIL)) throw new BadRequestException("Invalid email");

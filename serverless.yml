@@ -21,7 +21,7 @@ custom:
       authLogEmailCodes: 'true'
       enableSwagger: 'true'
       authRequireEmailVerification: 'false'
-      authRequireAdminSecondFactor: 'true'
+      authRequireAdminSecondFactor: 'false'
       googleClientId: ''
     prod:
       corsOrigins: 'http://localhost:3000,https://geezeehairs.com,https://www.geezeehairs.com'
@@ -38,7 +38,7 @@ custom:
       authLogEmailCodes: 'false'
       enableSwagger: 'true'
       authRequireEmailVerification: 'false'
-      authRequireAdminSecondFactor: 'true'
+      authRequireAdminSecondFactor: 'false'
       # Web client ID from Google Cloud (not a secret). Google sign-in is off while this is empty.
       googleClientId: ''
   cfg: ${self:custom.stageConfig.${self:custom.stage}}

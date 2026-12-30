@@ -2,6 +2,7 @@ package com.geezee.api.orders.web;
 
 import com.geezee.api.location.web.DeliveryRequest;
 import com.geezee.api.orders.domain.CheckoutCommand;
+import com.geezee.api.orders.domain.PreviousOrder;
 import com.geezee.api.web.BadRequestException;
 import com.geezee.api.web.PatchField;
 import com.geezee.api.web.RequestFields.*;
@@ -19,9 +20,16 @@ public record CheckoutRequest(@Text @Size(min = 1, max = 200) String customerNam
         PatchField<String> addressId,
         PatchField<Boolean> saveAddress,
         @Valid DeliveryRequest delivery,
+        @Text @Size(max = 64) String previousOrderId,
+        @Text @Size(max = 128) String previousPaymentAccessToken,
         @NotEmpty List<@NotNull @Valid Line> lines) {
 
     public record Line(@Text @NotNull @Size(min = 1) String variantId, @Int @NotNull @Positive Integer quantity) {}
+
+    /** The order this browser last left unpaid, so a changed bag replaces it. */
+    public PreviousOrder previous() {
+        return previousOrderId == null || previousOrderId.isBlank() ? null : new PreviousOrder(previousOrderId, previousPaymentAccessToken);
+    }
 
     public CheckoutCommand command() {
         boolean collects = pickup != null && Boolean.TRUE.equals(pickup.value());

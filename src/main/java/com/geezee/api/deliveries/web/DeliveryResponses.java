@@ -23,5 +23,5 @@ public final class DeliveryResponses {
     public record RiderConfirm(boolean delivered, String message) {}
 
     public record Listed(String orderId, String orderNumber, String customerName, String customerPhone, boolean pickup, String addressLine,
-            String itemsSummary, String paidAt, String status, String riderName, String riderPhone, String company) {}
+            String itemsSummary, String paidAt, String status, String riderName, String riderPhone, String company, boolean cancellationRequested) {}
 }

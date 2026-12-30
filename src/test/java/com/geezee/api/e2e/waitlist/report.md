@@ -10,7 +10,7 @@ _Written by [`WaitlistE2eTest.java`](./WaitlistE2eTest.java) on every run. Do no
 | ----- | ----- |
 | **Result** | ✅ **PASS** (7 of 7 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 1.2 s |
+| **Duration** | 2.0 s |
 | **Command** | `npm run test:e2e -- WaitlistE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -39,10 +39,10 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A guest joins the waitlist | ✅ | 606 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /products/drop/waitlist → 201` |
-| 2 | Joining again is recognised, not duplicated | ✅ | 14 ms | `POST /products/drop/waitlist → 200`<br/>`GET /admin/products/{id}/waitlist → 200` |
-| 3 | Bad details and products on sale are refused | ✅ | 15 ms | `POST /products/drop/waitlist → 400`<br/>`POST /products/missing/waitlist → 404` |
-| 4 | CSV export cannot run formulas in a spreadsheet | ✅ | 15 ms | `POST /products/drop/waitlist → 201`<br/>`GET /admin/products/{id}/waitlist/export.csv → 401`<br/>`GET /admin/products/{id}/waitlist/export.csv → 200` |
-| 5 | Notify waits until the product is published with stock | ✅ | 25 ms | `POST /admin/products/{id}/waitlist/notify → 409`<br/>`PATCH /admin/products/{id} → 200` |
-| 6 | If email is down nobody is marked as told | ✅ | 48 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
-| 7 | Everyone gets one email with the product link | ✅ | 27 ms | `POST /admin/products/{id}/waitlist/notify → 201` |
+| 1 | A guest joins the waitlist | ✅ | 1.0 s | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201`<br/>`POST /products/drop/waitlist → 201` |
+| 2 | Joining again is recognised, not duplicated | ✅ | 24 ms | `POST /products/drop/waitlist → 200`<br/>`GET /admin/products/{id}/waitlist → 200` |
+| 3 | Bad details and products on sale are refused | ✅ | 21 ms | `POST /products/drop/waitlist → 400`<br/>`POST /products/missing/waitlist → 404` |
+| 4 | CSV export cannot run formulas in a spreadsheet | ✅ | 33 ms | `POST /products/drop/waitlist → 201`<br/>`GET /admin/products/{id}/waitlist/export.csv → 401`<br/>`GET /admin/products/{id}/waitlist/export.csv → 200` |
+| 5 | Notify waits until the product is published with stock | ✅ | 42 ms | `POST /admin/products/{id}/waitlist/notify → 409`<br/>`PATCH /admin/products/{id} → 200` |
+| 6 | If email is down nobody is marked as told | ✅ | 135 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
+| 7 | Everyone gets one email with the product link | ✅ | 51 ms | `POST /admin/products/{id}/waitlist/notify → 201` |

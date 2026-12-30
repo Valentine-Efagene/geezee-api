@@ -17,5 +17,5 @@ public final class DeliveryRows {
 
     /** {@code status} is null until the shop first updates the delivery. */
     public record Listed(String orderId, String customerName, String customerPhone, boolean pickup, String city, String state, String address,
-            Instant paidAt, DeliveryStatus status, String riderName, String riderPhone, String company) {}
+            Instant paidAt, DeliveryStatus status, String riderName, String riderPhone, String company, boolean cancellationRequested) {}
 }

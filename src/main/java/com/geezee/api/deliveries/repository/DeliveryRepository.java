@@ -11,11 +11,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class DeliveryRepository {
-    /** Paid orders the customer does not have yet, leaving out those refunded in full. */
+    /** Paid orders the customer does not have yet, leaving out those cancelled or refunded in full. */
     private static final String TO_FULFIL = """
             o.status='paid' and (d.status is null or d.status not in ('delivered','picked_up')) and o.total_kobo >
               (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds
                 where order_id=o.id and status='processed')
+              and coalesce(c.status,'')<>'approved'
             """;
     private final JdbcSupport jdbc;
 
@@ -85,7 +86,7 @@ public class DeliveryRepository {
     }
 
     public long countToFulfil() {
-        return jdbc.scalar("select count(*) from orders o left join order_deliveries d on d.order_id=o.id where " + TO_FULFIL,
+        return jdbc.scalar("select count(*) from orders o left join order_deliveries d on d.order_id=o.id left join order_cancellations c on c.order_id=o.id where " + TO_FULFIL,
                 Long.class);
     }
 
@@ -97,14 +98,14 @@ public class DeliveryRepository {
     private List<Listed> list(String condition) {
         return jdbc.rows("""
                 select o.id,o.customer_name,o.customer_phone,o.pickup,l.city,l.state,l.address,coalesce(o.paid_at,o.updated_at) paid_at,
-                  d.status,d.rider_name,d.rider_phone,d.company
+                  d.status,d.rider_name,d.rider_phone,d.company,coalesce(c.status,'')='requested' cancellation_requested
                 from orders o left join locations l on l.id=o.delivery_location_id
-                  left join order_deliveries d on d.order_id=o.id
+                  left join order_deliveries d on d.order_id=o.id left join order_cancellations c on c.order_id=o.id
                 where
                 """ + condition, (r, n) -> new Listed(r.getString("id"), r.getString("customer_name"),
                 r.getString("customer_phone"), r.getBoolean("pickup"), r.getString("city"), r.getString("state"), r.getString("address"),
                 JdbcSupport.instant(r, "paid_at"), status(r), r.getString("rider_name"), r.getString("rider_phone"),
-                r.getString("company")));
+                r.getString("company"), r.getBoolean("cancellation_requested")));
     }
 
     private static DeliveryStatus status(ResultSet r) throws SQLException {

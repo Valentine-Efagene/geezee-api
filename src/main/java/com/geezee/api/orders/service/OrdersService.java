@@ -16,6 +16,9 @@ import com.geezee.api.location.service.DeliveryLocationService;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.orders.domain.CheckoutCommand;
 import com.geezee.api.orders.domain.OrderRows.*;
+import com.geezee.api.orders.domain.PreviousOrder;
+import com.geezee.api.orders.repository.CancellationRepository;
+import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.*;
 import com.geezee.api.payments.service.PaystackClient;
@@ -52,7 +55,7 @@ public class OrdersService {
     private static final Logger LOG = LoggerFactory.getLogger(OrdersService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_REFERENCE_ATTEMPTS = 4;
-    private static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK).withZone(ZoneId.of("Africa/Lagos"));
+    static final DateTimeFormatter LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK).withZone(ZoneId.of("Africa/Lagos"));
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK);
     private final OrderRepository orders;
     private final DeliveryLocationService locations;
@@ -65,21 +68,25 @@ public class OrdersService {
     private final TransactionTemplate tx;
     private final UsersService users;
     private final CustomerAddressService addresses;
+    private final CancellationRepository cancellations;
+    private final RefundRepository refunds;
 
     public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
-                         TransactionTemplate tx, UsersService users, CustomerAddressService addresses) {
+                         TransactionTemplate tx, UsersService users, CustomerAddressService addresses,
+                         CancellationRepository cancellations, RefundRepository refunds) {
         this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
+        this.cancellations = cancellations; this.refunds = refunds;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
 
     @Transactional
-    public Checkout checkout(CheckoutCommand raw, SessionUser user) {
+    public Checkout checkout(CheckoutCommand raw, SessionUser user, PreviousOrder previous) {
         var resolved = resolve(raw, user);
         var input = resolved.command();
         String phone = resolved.phone();
@@ -98,9 +105,7 @@ public class OrdersService {
             if (existing != null && deliveryFeeDiffers(existing, input, shop.defaultDeliveryFeeKobo()) && replaceable(existing.id(), userId)) {
                 // The total changes with the delivery fee, and a payment link already open still charges the old one.
                 // So this becomes a new order. Paying the old link revives the old order, like any cancelled one.
-                orders.cancel(existing.id());
-                orders.releaseCheckoutKey(existing.id());
-                for (var item : orders.quantitiesToRestock(existing.id())) orders.restock(item);
+                release(existing.id());
                 existing = null;
             }
             if (existing != null) {
@@ -115,6 +120,28 @@ public class OrdersService {
                     throw new ApiStatusException(HttpStatus.CONFLICT, "Checkout idempotency key already used");
                 return checkoutResponse(existing);
             }
+        }
+
+        if (userId != null) {
+            // The same bag from another device or browser continues the order already holding those pieces.
+            orders.lockCheckoutKey("user:" + userId);
+            var same = orders.findByUser(userId).stream().filter(o -> "placed".equals(o.status()) && sameBag(o.id(), input)).findFirst().orElse(null);
+            if (same != null) {
+                if (!deliveryFeeDiffers(same, input, shop.defaultDeliveryFeeKobo())) {
+                    var continued = orders.updateContact(same.id(), userId, resolved.name(), phone, address,
+                            input.pickup() ? null : locations.create(input.delivery()));
+                    if (continued != null) {
+                        saveAddress(resolved, userId);
+                        return checkoutResponse(continued);
+                    }
+                } else if (replaceable(same.id(), userId)) release(same.id());
+            }
+        }
+        // A changed bag replaces the order it was changed from, which may be holding the last of the same piece.
+        if (previous != null) {
+            var left = orders.lock(previous.id());
+            if (left != null && "placed".equals(left.status()) && isBuyer(left, previous.paymentAccessToken(), user) && sharesPiece(left.id(), input))
+                release(left.id());
         }
 
         var variants = new ArrayList<SelectedVariant>();
@@ -137,15 +164,47 @@ public class OrdersService {
         String reference = newReference();
         var order = orders.insert(new NewOrder(id, userId, reference, resolved.name(), phone, address, input.pickup(), location,
                 (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key));
-        if (resolved.saveAddress() && userId != null && input.delivery() != null)
-            addresses.saveFromCheckout(userId, input.delivery().recipientFirstName(), input.delivery().recipientLastName(),
-                    input.delivery().phone() == null ? phone : input.delivery().phone(), input.delivery().whatsappNumber(),
-                    input.delivery().state(), input.delivery().city(), input.delivery().address(), input.delivery().landmark());
+        saveAddress(resolved, userId);
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
         for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
             if (!orders.reserveStock(item.variant().id(), item.quantity())) throw stock(item.variant());
         for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity());
         return checkoutResponse(order);
+    }
+
+    private void saveAddress(Resolved resolved, String userId) {
+        var input = resolved.command();
+        if (!resolved.saveAddress() || userId == null || input.delivery() == null) return;
+        addresses.saveFromCheckout(userId, input.delivery().recipientFirstName(), input.delivery().recipientLastName(),
+                input.delivery().phone() == null ? resolved.phone() : input.delivery().phone(), input.delivery().whatsappNumber(),
+                input.delivery().state(), input.delivery().city(), input.delivery().address(), input.delivery().landmark());
+    }
+
+    /** Puts an unpaid order's pieces back on sale and lets the same bag be ordered again. */
+    private void release(String id) {
+        orders.cancel(id);
+        orders.releaseCheckoutKey(id);
+        for (var item : orders.quantitiesToRestock(id)) orders.restock(item);
+    }
+
+    private boolean sameBag(String id, CheckoutCommand input) {
+        var held = orders.quantitiesToRestock(id).stream().collect(Collectors.toMap(Restock::variantId, Restock::quantity));
+        return held.size() == input.lines().size()
+                && input.lines().stream().allMatch(line -> Objects.equals(held.get(line.variantId()), line.quantity()));
+    }
+
+    private boolean sharesPiece(String id, CheckoutCommand input) {
+        var wanted = input.lines().stream().map(CheckoutCommand.Line::variantId).collect(Collectors.toSet());
+        return orders.quantitiesToRestock(id).stream().anyMatch(held -> wanted.contains(held.variantId()));
+    }
+
+    /** Before a changed bag replaces an order, makes sure it was not paid a moment ago. */
+    public void confirmUnpaid(PreviousOrder previous, SessionUser user) {
+        var order = orders.find(previous.id());
+        if (order == null || !"placed".equals(order.status()) || !isBuyer(order, previous.paymentAccessToken(), user)) return;
+        if ("paid".equals(reconcile(order, reference(order)).status()))
+            throw new ApiStatusException(HttpStatus.CONFLICT, "Your payment for order " + orderNumber(order.id())
+                    + " has arrived. Check your bag before ordering again", "PREVIOUS_ORDER_PAID");
     }
 
     private record Resolved(CheckoutCommand command, String name, String phone, String email, boolean saveAddress) {}
@@ -276,11 +335,28 @@ public class OrdersService {
         return "placed".equals(order.status()) && (order.userId() == null || order.userId().equals(userId));
     }
 
-    public Payment startPayment(String id, String token) {
+    /** The order, for whoever placed it. Anyone else is told it does not exist. */
+    Order requireBuyer(String id, String token, SessionUser user) {
         var order = orders.find(id);
-        if (order == null || !holdsToken(order, token)) throw notFound();
+        if (order == null || !isBuyer(order, token, user)) throw notFound();
+        return order;
+    }
+
+    /** False when it turns out to be paid. */
+    boolean cancelUnpaid(Order order) {
+        if (!"placed".equals(reconcile(order, reference(order)).status())) return false;
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            if (!"placed".equals(orders.lock(order.id()).status())) return false;
+            release(order.id());
+            return true;
+        }));
+    }
+
+    public Payment startPayment(String id, String token, SessionUser user) {
+        var order = requireBuyer(id, token, user);
         requireContact(order);
         if ("cancelled".equals(order.status())) order = reconcile(order, reference(order));
+        orders.keepHolding(id);
         for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
             if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
             try { return new Payment(paystack.initialize(order, reference(order))); }
@@ -333,7 +409,25 @@ public class OrdersService {
         var area = to == null ? null : new Delivery(to.state(), to.city(), null,
                 Stream.of(to.city(), to.state()).filter(s -> !blank(s)).collect(Collectors.joining(", ")), null, null, null, null, null);
         return new PublicOrder(o.id(), o.status(), null, null, null, o.subtotalKobo(), o.deliveryFeeKobo(), o.totalKobo(), o.createdAt(),
-                o.orderNumber(), area, o.items(), o.pickup(), o.pickupAddress(), o.tracking(), o.paidAt(), o.deliveryEstimate());
+                o.orderNumber(), area, o.items(), o.pickup(), o.pickupAddress(), o.tracking(), o.paidAt(), o.deliveryEstimate(), null,
+                withoutWords(o.cancellation()), o.refundedKobo());
+    }
+
+    private static CancellationView withoutWords(CancellationView c) {
+        return c == null ? null : new CancellationView(c.status(), null, null, c.requestedAt(), c.decidedAt());
+    }
+
+    public CancellationView cancellation(String id) {
+        var c = cancellations.find(id);
+        return c == null ? null : new CancellationView(c.status(), c.reason(), c.note(), ApiTime.iso(c.requestedAt()), ApiTime.iso(c.decidedAt()));
+    }
+
+    private static BuyerActions actions(Order order, Tracking tracking, CancellationView cancellation, long refunded) {
+        boolean unpaid = "placed".equals(order.status()), paid = "paid".equals(order.status());
+        boolean canAsk = paid && cancellation == null && refunded < order.totalKobo()
+                && CancellationService.canStillCancel(tracking == null ? null : DeliveryStatus.of(tracking.status()));
+        return new BuyerActions(order.id(), unpaid ? ApiTime.iso(order.updatedAt().plus(java.time.Duration.ofMinutes(UnpaidOrders.HOLD_MINUTES))) : null,
+                unpaid ? "now" : canAsk ? "request" : null, paid);
     }
 
     /** For guests with the order number from their email. It is short, so this shows less than the order page does. */
@@ -352,8 +446,12 @@ public class OrdersService {
                 : Stream.of(location.state(), location.city()).filter(s -> s != null && !s.isBlank())
                         .collect(Collectors.joining(", "));
         String paidAt = order.paidAt() == null ? null : ApiTime.iso(order.paidAt());
+        boolean buyer = isBuyer(order, token, user);
+        var cancellation = cancellation(order.id());
+        long refunded = refunds.processed(order.id());
         return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
-                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location));
+                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location),
+                buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? cancellation : withoutWords(cancellation), refunded);
     }
 
     /** Null when there is nothing left to wait for. */
@@ -441,10 +539,13 @@ public class OrdersService {
         var tracking = deliveries.tracking(order.id());
         boolean pickup = pickup(order, tracking);
         var location = locations.find(order.deliveryLocationId());
+        var cancellation = cancellation(order.id());
+        long refunded = refunds.processed(order.id());
         return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.customerPhone(),
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
-                order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location));
+                order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location),
+                actions(order, tracking, cancellation, refunded), cancellation, refunded);
     }
 
     private List<OrderItem> items(String id) {
@@ -476,7 +577,7 @@ public class OrdersService {
                 entry("deliveryEstimate", estimateLine(order, location)),
                 entry("orderItems", itemsText(items, formatter)),
                 entry("orderItemsHtml", itemsHtml(items, formatter)),
-                entry("trackingUrl", config.storeUrl() + "/track?order=" + orderNumber(id))));
+                entry("trackingUrl", trackingUrl(config, order))));
     }
 
     private static String estimateLine(Order order, DeliveryLocation location) {
@@ -495,7 +596,6 @@ public class OrdersService {
     private void tellOwner(String id) {
         var order = orders.find(id);
         if (order == null) return;
-        String contact = settings.storedContactEmail();
         var formatter = nairaFormat();
         var items = orders.items(id);
         var variables = Map.of(
@@ -507,9 +607,24 @@ public class OrdersService {
                         .collect(java.util.stream.Collectors.joining("\n")),
                 "orderItemsHtml", itemsHtml(items, formatter),
                 "orderUrl", config.storeUrl() + "/admin/orders/" + id);
-        for (String to : (contact != null ? contact : config.auth().adminEmails()).split(","))
-            if (!to.isBlank()) email.sendTemplateSafe("new_order", to.trim(), variables);
+        for (String to : ownerEmails()) email.sendTemplateSafe("new_order", to, variables);
     }
+
+    List<String> ownerEmails() {
+        String contact = settings.storedContactEmail();
+        return Stream.of((contact != null ? contact : config.auth().adminEmails()).split(",")).map(String::trim)
+                .filter(to -> !to.isEmpty()).toList();
+    }
+
+    /**
+     * Opens the order for whoever got the email, who already knows everything on it. The token comes after the #, which
+     * browsers keep to themselves, so it stays out of server logs and links to other sites.
+     */
+    public static String trackingUrl(GeezeeProperties config, Order order) {
+        return config.storeUrl() + "/track?order=" + orderNumber(order.id()) + "#key=" + order.paymentAccessToken();
+    }
+
+    static String naira(long kobo) { return "₦" + nairaFormat().format(kobo / 100.0); }
 
     private static java.text.DecimalFormat nairaFormat() {
         return new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(Locale.US));

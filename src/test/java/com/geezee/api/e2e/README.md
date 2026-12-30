@@ -9,6 +9,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Managing products](productadmin/ProductAdminE2eTest.java) | [report](productadmin/report.md) |
 | [Checkout and payment](checkoutpayment/CheckoutPaymentE2eTest.java) | [report](checkoutpayment/report.md) |
 | [Who can see an order](orderprivacy/OrderPrivacyE2eTest.java) | [report](orderprivacy/report.md) |
+| [Resuming, cancelling and receipts](orderselfservice/OrderSelfServiceE2eTest.java) | [report](orderselfservice/report.md) |
 | [Delivery and tracking](delivery/DeliveryE2eTest.java) | [report](delivery/report.md) |
 | [Pickup](pickup/PickupE2eTest.java) | [report](pickup/report.md) |
 | [Refunds and finance](refundsfinance/RefundsFinanceE2eTest.java) | [report](refundsfinance/report.md) |

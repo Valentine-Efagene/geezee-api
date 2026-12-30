@@ -10,7 +10,7 @@ _Written by [`AddressesE2eTest.java`](./AddressesE2eTest.java) on every run. Do 
 | ----- | ----- |
 | **Result** | ✅ **PASS** (8 of 8 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 271 ms |
+| **Duration** | 353 ms |
 | **Command** | `npm run test:e2e -- AddressesE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -40,11 +40,11 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | The address book starts empty and guests cannot open it | ✅ | 127 ms | `GET /addresses → 401`<br/>`POST /auth/sign-up → 201`<br/>`GET /addresses → 200`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201` |
-| 2 | The first address becomes the default and phones are stored as +234 | ✅ | 10 ms | `POST /addresses → 201` |
-| 3 | A second address can take over as default | ✅ | 14 ms | `POST /addresses → 201`<br/>`POST /addresses/{id}/default → 200`<br/>`GET /addresses → 200` |
-| 4 | Unknown areas and another customer's address are refused | ✅ | 14 ms | `POST /addresses → 400`<br/>`PATCH /addresses/{id} → 404`<br/>`GET /addresses → 200` |
-| 5 | Checkout can use a saved address and later edits do not change the order | ✅ | 20 ms | `POST /checkout → 201`<br/>`PATCH /addresses/{id} → 200`<br/>`GET /orders/mine → 200` |
-| 6 | A signed-in shopper with no phone is asked for one | ✅ | 8 ms | `POST /checkout → 400` |
-| 7 | A new checkout address can be saved to the book | ✅ | 18 ms | `GET /addresses → 200`<br/>`POST /checkout → 201` |
-| 8 | Deleting the default promotes another address | ✅ | 12 ms | `DELETE /addresses/{id} → 204`<br/>`GET /addresses → 200`<br/>`PATCH /addresses/{id} → 200` |
+| 1 | The address book starts empty and guests cannot open it | ✅ | 143 ms | `GET /addresses → 401`<br/>`POST /auth/sign-up → 201`<br/>`GET /addresses → 200`<br/>`POST /auth/confirm-email → 200`<br/>`POST /admin/products → 201` |
+| 2 | The first address becomes the default and phones are stored as +234 | ✅ | 25 ms | `POST /addresses → 201` |
+| 3 | A second address can take over as default | ✅ | 19 ms | `POST /addresses → 201`<br/>`POST /addresses/{id}/default → 200`<br/>`GET /addresses → 200` |
+| 4 | Unknown areas and another customer's address are refused | ✅ | 28 ms | `POST /addresses → 400`<br/>`PATCH /addresses/{id} → 404`<br/>`GET /addresses → 200` |
+| 5 | Checkout can use a saved address and later edits do not change the order | ✅ | 25 ms | `POST /checkout → 201`<br/>`PATCH /addresses/{id} → 200`<br/>`GET /orders/mine → 200` |
+| 6 | A signed-in shopper with no phone is asked for one | ✅ | 7 ms | `POST /checkout → 400` |
+| 7 | A new checkout address can be saved to the book | ✅ | 42 ms | `GET /addresses → 200`<br/>`POST /checkout → 201` |
+| 8 | Deleting the default promotes another address | ✅ | 18 ms | `DELETE /addresses/{id} → 204`<br/>`GET /addresses → 200`<br/>`PATCH /addresses/{id} → 200` |

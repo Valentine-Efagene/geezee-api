@@ -96,8 +96,8 @@
       "name": "Delivery update",
       "description": "Sent to the customer each time the delivery or pickup status changes.",
       "subject": "{{statusHeadline}} ({{orderNumber}})",
-      "textBody": "{{greeting}}\n\n{{statusHeadline}}.\nOrder {{orderNumber}}\n\n{{note}}\n\n{{riderLine}}\n{{companyLine}}\n{{pickupLine}}\n\nTrack your order: {{trackingUrl}}",
-      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{statusHeadline}}</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0 0 16px;\">{{note}}</p>\n<p style=\"margin:0;\">{{riderLine}}</p>\n<p style=\"margin:0 0 16px;\">{{companyLine}}</p>\n<p style=\"margin:0 0 16px;\">{{pickupLine}}</p>\n<p style=\"margin:0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">Track your order</a></p>",
+      "textBody": "{{greeting}}\n\n{{statusHeadline}}.\nOrder {{orderNumber}}\n\n{{note}}\n\n{{riderLine}}\n{{companyLine}}\n{{deliveryCodeLine}}\n{{pickupLine}}\n\nTrack your order: {{trackingUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{statusHeadline}}</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0 0 16px;\">{{note}}</p>\n<p style=\"margin:0;\">{{riderLine}}</p>\n<p style=\"margin:0 0 16px;\">{{companyLine}}</p>\n<p style=\"margin:0 0 16px;font-weight:600;\">{{deliveryCodeLine}}</p>\n<p style=\"margin:0 0 16px;\">{{pickupLine}}</p>\n<p style=\"margin:0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">Track your order</a></p>",
       "sampleVariables": {
         "greeting": "Hello Jane,",
         "orderNumber": "3F9A12BC",
@@ -106,6 +106,25 @@
         "riderLine": "Rider: Musa Bello, +2348030000000",
         "companyLine": "Delivery company: GIG Logistics · Tracking no. GL-2201",
         "note": "Please keep your phone close.",
+        "trackingUrl": "https://example.com/track?order=3F9A12BC",
+        "deliveryCodeLine": "Delivery code: 4821. Give it to the rider once you have your parcel."
+      }
+    },
+    {
+      "code": "cancellation_update",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Cancellation update",
+      "description": "Sent to the customer when they ask to cancel a paid order, and when you approve or decline it.",
+      "subject": "{{statusHeadline}} ({{orderNumber}})",
+      "textBody": "{{greeting}}\n\n{{statusHeadline}}.\nOrder {{orderNumber}}\n\n{{message}}\n\n{{note}}\n\nSee your order: {{trackingUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{statusHeadline}}</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0 0 16px;\">{{message}}</p>\n<p style=\"margin:0 0 16px;\">{{note}}</p>\n<p style=\"margin:0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">See your order</a></p>",
+      "sampleVariables": {
+        "greeting": "Hi Ada,",
+        "orderNumber": "3F9A12BC",
+        "statusHeadline": "Your order has been cancelled",
+        "message": "Your refund is on its way. We will email you when it has been processed.",
+        "note": "",
         "trackingUrl": "https://example.com/track?order=3F9A12BC"
       }
     },
@@ -143,6 +162,23 @@
         "deliveryAddress": "12 Admiralty Way, Lekki, Lagos",
         "orderItems": "Silk straight — 22\" × 1",
         "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>",
+        "orderUrl": "https://example.com/admin/orders/3f9a12bc"
+      }
+    },
+    {
+      "code": "cancellation_request",
+      "kind": "message",
+      "layoutCode": "layout_standard",
+      "name": "Cancellation request (to you)",
+      "description": "Sent to the shop's contact email when a customer asks to cancel a paid order.",
+      "subject": "Cancel order {{orderNumber}}? {{totalFormatted}}",
+      "textBody": "{{customerName}} asked to cancel order {{orderNumber}} ({{totalFormatted}}).\n\nReason: {{reason}}\n\nApprove or decline it: {{orderUrl}}",
+      "htmlBody": "<p style=\"margin:0 0 16px;\"><strong>{{customerName}}</strong> asked to cancel order {{orderNumber}} ({{totalFormatted}}).</p>\n<p style=\"margin:0 0 16px;\">Reason: {{reason}}</p>\n<p style=\"margin:0;\"><a href=\"{{orderUrl}}\" style=\"color:#1c1917;\">Approve or decline it</a></p>",
+      "sampleVariables": {
+        "orderNumber": "3F9A12BC",
+        "customerName": "Jane Doe",
+        "totalFormatted": "₦128,500",
+        "reason": "I chose the wrong length",
         "orderUrl": "https://example.com/admin/orders/3f9a12bc"
       }
     }

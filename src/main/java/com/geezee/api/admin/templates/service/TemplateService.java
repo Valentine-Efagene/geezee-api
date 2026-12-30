@@ -61,12 +61,19 @@ public class TemplateService {
     }
 
     public DocumentPreview previewDocument(String code, Map<String,String> overrides) {
+        return new DocumentPreview(document(code, overrides, true));
+    }
+
+    /** For a real document. Like {@link #renderEmail}, it never shows a sample value. */
+    public String renderDocument(String code, Map<String,String> variables) { return document(code, variables, false); }
+
+    private String document(String code, Map<String,String> overrides, boolean samples) {
         var row = findDocument(code);
         var vars = new HashMap<String,String>();
         vars.put("brandName", "Geezee");
-        vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
+        if (samples) vars.putAll(stringMap(row.sampleVariables(), "sampleVariables"));
         vars.putAll(overrides);
-        return new DocumentPreview("""
+        return """
                 <!DOCTYPE html>
                 <html lang="en">
                 <head>
@@ -80,7 +87,7 @@ public class TemplateService {
                 %s
                 </body>
                 </html>""".formatted(row.cssStyles() == null ? "" : row.cssStyles().trim(),
-                render(row.htmlTemplate(), vars, true)));
+                render(row.htmlTemplate(), vars, true));
     }
 
     public EmailPreview previewEmail(String code, Map<String,String> overrides) { return email(code, overrides, true); }

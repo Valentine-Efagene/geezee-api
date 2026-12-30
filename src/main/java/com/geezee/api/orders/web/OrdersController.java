@@ -1,7 +1,9 @@
 package com.geezee.api.orders.web;
 
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.orders.service.CancellationService;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.orders.service.ReceiptService;
 import com.geezee.api.orders.service.UnpaidOrders;
 import com.geezee.api.orders.web.OrderResponses.*;
 import jakarta.validation.Valid;
@@ -14,19 +16,38 @@ import org.springframework.web.bind.annotation.*;
 class OrdersController {
     private final OrdersService orders;
     private final UnpaidOrders unpaid;
-    OrdersController(OrdersService orders, UnpaidOrders unpaid) { this.orders = orders; this.unpaid = unpaid; }
+    private final CancellationService cancellations;
+    private final ReceiptService receipts;
+    OrdersController(OrdersService orders, UnpaidOrders unpaid, CancellationService cancellations, ReceiptService receipts) {
+        this.orders = orders; this.unpaid = unpaid; this.cancellations = cancellations; this.receipts = receipts;
+    }
 
     @PostMapping("/checkout")
     @ResponseStatus(HttpStatus.CREATED)
     Checkout checkout(@Valid @RequestBody CheckoutRequest body, @AuthenticationPrincipal SessionUser user) {
         unpaid.release();
-        return orders.checkout(body.command(), user);
+        var previous = body.previous();
+        if (previous != null) orders.confirmUnpaid(previous, user);
+        return orders.checkout(body.command(), user, previous);
     }
 
     @PostMapping("/orders/{id}/payment")
     @ResponseStatus(HttpStatus.CREATED)
-    Payment payment(@PathVariable String id, @Valid @RequestBody StartPaymentRequest body) {
-        return orders.startPayment(id, body.paymentAccessToken());
+    Payment payment(@PathVariable String id, @Valid @RequestBody OrderAccessRequest body,
+                    @AuthenticationPrincipal SessionUser user) {
+        return orders.startPayment(id, body.paymentAccessToken(), user);
+    }
+
+    /** Cancels an unpaid order, or asks the shop to cancel a paid one. */
+    @PostMapping("/orders/{id}/cancel")
+    PublicOrder cancel(@PathVariable String id, @Valid @RequestBody CancelOrderRequest body, @AuthenticationPrincipal SessionUser user) {
+        cancellations.cancel(id, body.paymentAccessToken(), user, body.reason());
+        return orders.view(id, null, body.paymentAccessToken(), user);
+    }
+
+    @PostMapping("/orders/{id}/receipt")
+    Receipt receipt(@PathVariable String id, @Valid @RequestBody OrderAccessRequest body, @AuthenticationPrincipal SessionUser user) {
+        return receipts.receipt(id, body.paymentAccessToken(), user);
     }
 
     @GetMapping("/orders/by-reference/{reference}")

@@ -3,6 +3,7 @@ package com.geezee.api.admin.dashboard.service;
 import com.geezee.api.admin.dashboard.repository.DashboardRepository;
 import com.geezee.api.admin.dashboard.web.DashboardResponses.*;
 import com.geezee.api.deliveries.repository.DeliveryRepository;
+import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.web.ApiTime;
 import java.time.Instant;
@@ -15,8 +16,9 @@ import org.springframework.stereotype.Service;
 public class DashboardService {
     private final DashboardRepository dashboard;
     private final DeliveryRepository deliveries;
-    public DashboardService(DashboardRepository dashboard, DeliveryRepository deliveries) {
-        this.dashboard = dashboard; this.deliveries = deliveries;
+    private final CancellationRepository cancellations;
+    public DashboardService(DashboardRepository dashboard, DeliveryRepository deliveries, CancellationRepository cancellations) {
+        this.dashboard = dashboard; this.deliveries = deliveries; this.cancellations = cancellations;
     }
 
     public Snapshot snapshot() {
@@ -33,6 +35,8 @@ public class DashboardService {
         var top = dashboard.topProducts().stream()
                 .map(p -> new TopProduct(p.productName(), p.unitsSold(), p.revenueKobo())).toList();
         return new Snapshot(ApiTime.iso(Instant.now()), new Today(stats.netRevenueKobo(), stats.paidOrderCount()),
-                new AwaitingPayment(stats.count(), stats.totalKobo()), deliveries.countToFulfil(), low, recent, top);
+                new AwaitingPayment(stats.count(), stats.totalKobo()), deliveries.countToFulfil(), low, recent, top,
+                cancellations.open().stream().map(c -> new CancellationRequest(c.orderId(), OrdersService.orderNumber(c.orderId()),
+                        c.customerName(), c.totalKobo(), c.reason(), ApiTime.iso(c.requestedAt()))).toList());
     }
 }

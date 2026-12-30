@@ -9,6 +9,7 @@ import com.geezee.api.deliveries.web.DeliveryResponses.*;
 import com.geezee.api.deliveries.domain.DeliveryRows.Handoff;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.orders.domain.OrderRows.Order;
+import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.settings.service.ShopSettingsService;
@@ -30,11 +31,14 @@ public class DeliveriesService {
     private final ShopSettingsService settings;
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
+    private final CancellationRepository cancellations;
 
     public DeliveriesService(DeliveryRepository deliveries, OrderRepository orders, TransactionalEmailService email,
-                             ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx) {
+                             ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx,
+                             CancellationRepository cancellations) {
         this.deliveries = deliveries; this.orders = orders; this.email = email;
         this.settings = settings; this.config = config; this.tx = tx;
+        this.cancellations = cancellations;
     }
 
     private record UpdateOutcome(boolean tellCustomer, String riderTokenPlain) {}
@@ -47,6 +51,11 @@ public class DeliveriesService {
             if (order == null) throw new NotFoundException("Order not found");
             if (!"paid".equals(order.status()))
                 throw new ApiStatusException(HttpStatus.CONFLICT, "Only paid orders can be updated");
+            var cancellation = cancellations.find(orderId);
+            if (cancellation != null && cancellation.open())
+                throw new ApiStatusException(HttpStatus.CONFLICT, "The customer asked to cancel this order. Approve or decline that first");
+            if (cancellation != null && cancellation.approved())
+                throw new ApiStatusException(HttpStatus.CONFLICT, "This order was cancelled");
             if (order.pickup() && update.status() != DeliveryStatus.PREPARING && !update.status().pickup())
                 throw new BadRequestException("This order is for pickup, so there is no address to deliver to");
             var before = deliveries.find(orderId);
@@ -94,7 +103,7 @@ public class DeliveriesService {
                 orders.items(d.orderId()).stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity())
                         .collect(Collectors.joining("; ")),
                 ApiTime.iso(d.paidAt()), d.status() == null ? null : d.status().code(), d.riderName(), d.riderPhone(),
-                d.company())).toList();
+                d.company(), d.cancellationRequested())).toList();
     }
 
     private static Update checked(Update input) {
@@ -115,6 +124,7 @@ public class DeliveriesService {
         String number = OrdersService.orderNumber(order.id());
         String rider = joined(", ", c.riderName(), c.riderPhone());
         String company = joined(" · ", c.company(), c.trackingNumber() == null ? null : "Tracking no. " + c.trackingNumber());
+        var handoff = update.status() == DeliveryStatus.OUT_FOR_DELIVERY ? deliveries.handoff(order.id()) : null;
         String pickupAddress = update.status() == DeliveryStatus.READY_FOR_PICKUP
                 ? settings.getCheckoutSettings().pickupAddress() : null;
         return email.deliver("delivery_update", order.customerEmail(), Map.of(
@@ -124,8 +134,10 @@ public class DeliveriesService {
                 "riderLine", !show || rider.isEmpty() ? "" : "Rider: " + rider,
                 "companyLine", !show || company.isEmpty() ? "" : "Delivery company: " + company,
                 "pickupLine", pickupAddress == null ? "" : "Pick up from: " + pickupAddress,
+                "deliveryCodeLine", handoff == null || handoff.deliveryCode() == null ? ""
+                        : "Delivery code: " + handoff.deliveryCode() + ". Give it to the rider once you have your parcel.",
                 "note", update.note() == null ? "" : update.note(),
-                "trackingUrl", config.storeUrl() + "/track?order=" + number));
+                "trackingUrl", OrdersService.trackingUrl(config, order)));
     }
 
     private List<Event> events(String orderId) {

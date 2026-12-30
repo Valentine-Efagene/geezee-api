@@ -10,7 +10,7 @@ _Written by [`RefundWebhooksE2eTest.java`](./RefundWebhooksE2eTest.java) on ever
 | ----- | ----- |
 | **Result** | ✅ **PASS** (12 of 12 steps) |
 | **Date** | 2026-12-30 |
-| **Duration** | 874 ms |
+| **Duration** | 1.9 s |
 | **Command** | `npm run test:e2e -- RefundWebhooksE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -44,15 +44,15 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Paystack's documented refund.processed event books the refund once, however often it is sent | ✅ | 115 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
-| 2 | A failed refund books nothing and allows another | ✅ | 57 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
-| 3 | A refund Paystack refuses is kept as failed, with the reason | ✅ | 36 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 400` |
-| 4 | When Paystack accepts a refund but its answer is lost, the refund is found and not sent twice | ✅ | 46 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400` |
-| 5 | A refund Paystack never received blocks another only until that is certain | ✅ | 56 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 502` |
-| 6 | A refund that needs attention blocks a second one, and can still complete | ✅ | 72 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400` |
-| 7 | A dashboard refund for the same amount is not mistaken for ours | ✅ | 52 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
-| 8 | Dashboard refunds are recorded, but never beyond what is left on the order | ✅ | 73 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
-| 9 | An event we cannot settle yet is refused, so Paystack sends it again | ✅ | 69 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /webhooks/paystack → 502`<br/>`POST /webhooks/paystack → 503` |
-| 10 | Returning an accidental second payment does not count as refunding the order | ✅ | 35 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders/{id} → 200` |
-| 11 | A payment event that fails part-way works when Paystack sends it again | ✅ | 42 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 400`<br/>`POST /webhooks/paystack → 200` |
-| 12 | An order leaves the delivery queue only when its full refund has gone through | ✅ | 86 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/orders/{id} → 200` |
+| 1 | Paystack's documented refund.processed event books the refund once, however often it is sent | ✅ | 297 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
+| 2 | A failed refund books nothing and allows another | ✅ | 136 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 3 | A refund Paystack refuses is kept as failed, with the reason | ✅ | 90 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 400` |
+| 4 | When Paystack accepts a refund but its answer is lost, the refund is found and not sent twice | ✅ | 106 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400` |
+| 5 | A refund Paystack never received blocks another only until that is certain | ✅ | 138 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400`<br/>`POST /admin/finance/refunds → 502` |
+| 6 | A refund that needs attention blocks a second one, and can still complete | ✅ | 183 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /admin/finance/refunds → 400` |
+| 7 | A dashboard refund for the same amount is not mistaken for ours | ✅ | 133 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201` |
+| 8 | Dashboard refunds are recorded, but never beyond what is left on the order | ✅ | 137 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/orders/{id} → 200` |
+| 9 | An event we cannot settle yet is refused, so Paystack sends it again | ✅ | 96 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`POST /webhooks/paystack → 502`<br/>`POST /webhooks/paystack → 503` |
+| 10 | Returning an accidental second payment does not count as refunding the order | ✅ | 74 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`GET /admin/orders/{id} → 200` |
+| 11 | A payment event that fails part-way works when Paystack sends it again | ✅ | 80 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 400`<br/>`POST /webhooks/paystack → 200` |
+| 12 | An order leaves the delivery queue only when its full refund has gone through | ✅ | 188 ms | `POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`POST /admin/finance/refunds → 201`<br/>`GET /admin/deliveries → 200`<br/>`GET /admin/orders/{id} → 200` |

@@ -1,0 +1,263 @@
+package com.geezee.api.e2e.orderselfservice;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.geezee.api.e2e.support.ApiE2eTest;
+import com.geezee.api.e2e.support.ApiJourney;
+import com.geezee.api.e2e.support.FakeProviders.RefundMode;
+import com.geezee.api.e2e.support.FakeProviders.Transaction;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.*;
+
+@ApiJourney(title = "Resuming, cancelling and receipts", purpose = "A customer can finish paying for the same order, cancel it before it is sent out, and keep a receipt. Money only goes back once the shop approves.")
+class OrderSelfServiceE2eTest extends ApiE2eTest {
+    private static final int PRICE = 10_000_000, TOTAL = PRICE + DELIVERY_FEE;
+    private String admin, ada, last, other;
+    private Placed order;
+    private long transaction = 7000;
+
+    private record Placed(String id, String reference, String token) {
+        static Placed of(JsonNode b) { return new Placed(b.path("orderId").asText(), b.path("paystackReference").asText(), b.path("paymentAccessToken").asText()); }
+        String number() { return id.substring(0, 8).toUpperCase(); }
+    }
+
+    @BeforeAll
+    void seed() {
+        admin = adminToken();
+        ada = signUp("ada@example.test").path("accessToken").asText();
+        last = variantOf("last-one", 1);
+        other = variantOf("plenty", 50);
+        providers.mails.clear();
+    }
+    @BeforeEach
+    void reset() { clearRateLimits(); providers.refundMode = RefundMode.OK; }
+
+    private String variantOf(String slug, int stock) {
+        return post("/admin/products", product(slug, "published", variant(slug + "-18", PRICE, stock)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+    }
+    private Placed place(Map<String, Object> body, String session) { return Placed.of(post("/checkout", body, session).expect(201).body()); }
+    private void pay(Placed o) { webhook("charge.success", "success", o.reference(), TOTAL, ++transaction, o.id()).expect(200); }
+    private Placed paidGuest() { var o = place(order(other, 1), null); pay(o); return o; }
+    private Response cancel(Placed o, String reason) { return post("/orders/" + o.id() + "/cancel", map("paymentAccessToken", o.token(), "reason", reason)); }
+    private Response decide(Placed o, boolean approve, String note) {
+        return post("/admin/orders/" + o.id() + "/cancellation", map("approve", approve, "note", note), admin);
+    }
+    private JsonNode seen(Placed o) { return post("/orders/view", map("reference", o.id(), "paymentAccessToken", o.token())).expect(200).body(); }
+    private List<String> mailsTo(String to) { return providers.mails.stream().filter(m -> m.to().equals(to)).map(m -> m.subject()).toList(); }
+
+    @Test @Order(1) @DisplayName("The account shows when an unpaid order will be let go, and pays for that same order with no token")
+    void resumes() {
+        order = place(order(last, 1), ada);
+        assertEquals(0, stock(last));
+        var mine = get("/orders/mine", ada).expect(200).body().get(0);
+        assertEquals("now", mine.path("actions").path("cancel").asText());
+        var due = java.time.Instant.parse(mine.path("actions").path("payBefore").asText());
+        assertTrue(due.isAfter(java.time.Instant.now().plusSeconds(118 * 60)), "about two hours: " + due);
+        assertTrue(post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(201).body().path("checkoutUrl").asText().contains(order.reference()));
+        post("/orders/" + order.id() + "/payment", Map.of()).expect(404);
+        post("/orders/" + order.id() + "/payment", Map.of(), signUp("ben@example.test").path("accessToken").asText()).expect(404);
+    }
+
+    @Test @Order(2) @DisplayName("Going back to pay keeps the pieces held for longer")
+    void holdsLonger() {
+        db.update("update orders set updated_at=now()-interval '119 minutes' where id=?", order.id());
+        post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(201);
+        assertTrue(db.queryForObject("select updated_at>now()-interval '1 minute' from orders where id=?", Boolean.class, order.id()));
+    }
+
+    @Test @Order(3) @DisplayName("The same bag from another device continues the order instead of finding it out of stock")
+    void sameBagElsewhere() {
+        assertEquals(order.id(), place(order(last, 1), ada).id());
+        assertEquals(1, get("/orders/mine", ada).expect(200).body().size());
+        post("/checkout", order(last, 1)).expect(409);
+    }
+
+    @Test @Order(4) @DisplayName("Changing the bag replaces the unpaid order, but only for whoever placed it")
+    void changedBag() {
+        var guest = place(order(other, 2), null);
+        assertEquals(48, stock(other));
+        var three = with(order(other, 3), "previousOrderId", guest.id());
+        var kept = place(with(three, "previousPaymentAccessToken", "0".repeat(64)), null);
+        assertEquals("placed", orderStatus(guest.id()), "a stranger's token changes nothing");
+        assertEquals(45, stock(other));
+        var next = place(with(order(other, 4), "previousOrderId", guest.id(), "previousPaymentAccessToken", guest.token()), null);
+        assertEquals("cancelled", orderStatus(guest.id()));
+        assertEquals(43, stock(other));
+        cancel(next, null).expect(200);
+        cancel(kept, null).expect(200);
+        assertEquals(50, stock(other));
+    }
+
+    @Test @Order(5) @DisplayName("A bag with nothing in common leaves the unpaid order alone")
+    void unrelatedBag() {
+        var next = place(with(order(other, 1), "previousOrderId", order.id()), ada);
+        assertEquals("placed", orderStatus(order.id()));
+        cancel(next, null).expect(200);
+    }
+
+    @Test @Order(6) @DisplayName("Changing the bag just after paying is stopped, so nothing is bought twice")
+    void paidMeanwhile() {
+        var guest = place(order(other, 1), null);
+        providers.transactions.put(guest.reference(), new Transaction("success", TOTAL, ++transaction));
+        var refused = post("/checkout", with(order(other, 2), "previousOrderId", guest.id(), "previousPaymentAccessToken", guest.token())).expect(409);
+        assertEquals("PREVIOUS_ORDER_PAID", refused.body().path("code").asText());
+        assertEquals("paid", orderStatus(guest.id()));
+        db.update("update product_variants set stock=50 where id=?", other);
+    }
+
+    @Test @Order(7) @DisplayName("Cancelling an unpaid order frees its stock at once, and it can no longer be paid for or cancelled")
+    void cancelsUnpaid() {
+        post("/orders/" + order.id() + "/cancel", Map.of()).expect(404);
+        var cancelled = post("/orders/" + order.id() + "/cancel", Map.of(), ada).expect(200).body();
+        assertEquals("cancelled", cancelled.path("status").asText());
+        assertTrue(cancelled.path("actions").path("cancel").isNull() && cancelled.path("actions").path("payBefore").isNull());
+        assertEquals(1, stock(last));
+        post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(409);
+        post("/orders/" + order.id() + "/cancel", Map.of(), ada).expect(409);
+        assertEquals(1, stock(last));
+    }
+
+    @Test @Order(8) @DisplayName("Cancelling as the payment arrives does not cancel the paid order")
+    void cancelRacesPayment() {
+        var guest = place(order(other, 1), null);
+        providers.transactions.put(guest.reference(), new Transaction("success", TOTAL, ++transaction));
+        assertTrue(cancel(guest, null).expect(409).message().contains("has just arrived"));
+        assertEquals("paid", orderStatus(guest.id()));
+        assertTrue(seen(guest).path("cancellation").isNull());
+    }
+
+    @Test @Order(9) @DisplayName("Cancelling a paid order asks the shop, tells both sides, and moves no money or stock")
+    void asks() {
+        order = paidGuest();
+        providers.mails.clear();
+        int before = stock(other);
+        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        var asked = cancel(order, "  Wrong length  ").expect(200).body();
+        assertEquals("requested", asked.path("cancellation").path("status").asText());
+        assertEquals("Wrong length", asked.path("cancellation").path("reason").asText());
+        assertEquals("paid", asked.path("status").asText());
+        assertEquals(before, stock(other));
+        assertEquals(0, providers.refundsIssued.size());
+        cancel(order, null).expect(409);
+        assertEquals(1, mailsTo("ada@example.test").size());
+        assertEquals(List.of("Cancel order " + order.number() + "? ₦103,500"), mailsTo(ADMIN));
+    }
+
+    @Test @Order(10) @DisplayName("Someone with only the phone sees that a request exists, but not why, and cannot act on the order")
+    void phoneOnly() {
+        for (var response : List.of(post("/orders/view", map("reference", order.id(), "phone", "08031234567")).expect(200),
+                post("/orders/track", map("orderNumber", order.number(), "phone", "08031234567")).expect(200))) {
+            assertEquals("requested", response.body().path("cancellation").path("status").asText());
+            assertTrue(response.body().path("actions").isNull());
+            assertFalse(response.text().contains("Wrong length"));
+        }
+        post("/orders/" + order.id() + "/receipt", Map.of()).expect(404);
+    }
+
+    @Test @Order(11) @DisplayName("The shop sees the request, and cannot send the order out before answering it")
+    void blocksDispatch() {
+        var listed = get("/admin/dashboard", admin).expect(200).body().path("cancellationRequests");
+        assertEquals(1, listed.size());
+        assertEquals("Wrong length", listed.get(0).path("reason").asText());
+        var row = get("/admin/deliveries", admin).expect(200).body();
+        assertTrue(java.util.stream.StreamSupport.stream(row.spliterator(), false)
+                .anyMatch(d -> d.path("orderId").asText().equals(order.id()) && d.path("cancellationRequested").asBoolean()));
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(409);
+        post("/admin/orders/" + order.id() + "/cancellation", map("approve", true), ada).expect(403);
+    }
+
+    @Test @Order(12) @DisplayName("When Paystack refuses the refund, the request stays open and nothing changes")
+    void refundRefused() {
+        providers.refundMode = RefundMode.REJECT;
+        int before = stock(other);
+        decide(order, true, null).expect(400);
+        assertEquals("requested", seen(order).path("cancellation").path("status").asText());
+        assertEquals(before, stock(other));
+    }
+
+    @Test @Order(13) @DisplayName("Approving refunds the full amount once, returns the stock and takes it off the delivery list")
+    void approves() {
+        providers.mails.clear();
+        int before = stock(other);
+        assertEquals("approved", decide(order, true, "Sorry to see it go").expect(200).body().path("cancellation").path("status").asText());
+        assertEquals(1, providers.refundsIssued.size());
+        assertEquals((long) TOTAL, providers.refundsIssued.get(0).get("amount"));
+        assertEquals(before + 1, stock(other));
+        decide(order, true, null).expect(409);
+        assertEquals(before + 1, stock(other));
+        assertEquals(1, providers.refundsIssued.size());
+        assertFalse(get("/admin/deliveries", admin).expect(200).text().contains(order.id()));
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(409);
+        var mail = providers.mails.get(0);
+        assertTrue(mail.subject().startsWith("Your order has been cancelled") && mail.text().contains("Sorry to see it go"), mail.text());
+        assertEquals(0, seen(order).path("refundedKobo").asInt(), "Paystack has not finished yet");
+    }
+
+    @Test @Order(14) @DisplayName("The customer sees the amount once Paystack has processed it")
+    void refundLands() {
+        providers.refundsIssued.get(0).put("status", "processed");
+        signedWebhook(map("event", "refund.processed", "data", map("status", "processed", "transaction_reference", order.reference(),
+                "refund_reference", null, "amount", Long.toString(TOTAL), "currency", "NGN"))).expect(200);
+        assertEquals(TOTAL, seen(order).path("refundedKobo").asInt());
+        assertEquals(0, db.queryForObject("select sum(debit_kobo-credit_kobo) from journal_lines", Integer.class));
+    }
+
+    @Test @Order(15) @DisplayName("A refund the shop already sent is not sent again on approval")
+    void alreadyRefunded() {
+        var o = paidGuest();
+        cancel(o, null).expect(200);
+        post("/admin/finance/refunds", map("orderId", o.id(), "method", "PAYSTACK", "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE), admin).expect(201);
+        int sent = providers.refundsIssued.size();
+        decide(o, true, null).expect(200);
+        assertEquals(sent, providers.refundsIssued.size());
+    }
+
+    @Test @Order(16) @DisplayName("Declining explains why, and the order goes ahead")
+    void declines() {
+        order = paidGuest();
+        cancel(order, null).expect(200);
+        providers.mails.clear();
+        decide(order, false, "It is already packed").expect(200);
+        assertTrue(providers.mails.get(0).text().contains("It is already packed"));
+        assertEquals("It is already packed", seen(order).path("cancellation").path("note").asText());
+        assertTrue(seen(order).path("actions").path("cancel").isNull());
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(200);
+    }
+
+    @Test @Order(17) @DisplayName("The delivery email carries the code once a rider has the parcel, and it can no longer be cancelled")
+    void sentOut() {
+        order = paidGuest();
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(200);
+        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        providers.mails.clear();
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
+        String code = seen(order).path("tracking").path("deliveryCode").asText();
+        var mail = providers.mails.get(0);
+        assertTrue(mail.html().contains("Delivery code: " + code) && mail.text().contains("Delivery code: " + code), mail.text());
+        assertTrue(mail.html().contains("/track?order=" + order.number() + "#key=" + order.token()), "the link opens the order");
+        assertTrue(seen(order).path("actions").path("cancel").isNull());
+        assertTrue(cancel(order, null).expect(409).message().contains("already been sent out"));
+        providers.mails.clear();
+        put("/admin/orders/" + order.id() + "/delivery", map("status", "delivered"), admin).expect(200);
+        assertFalse(providers.mails.get(0).text().contains("Delivery code"));
+    }
+
+    @Test @Order(18) @DisplayName("The receipt shows what was paid, escapes names, and is only for the buyer of a paid order")
+    void receipt() {
+        var body = with(order(other, 1), "customerName", "Ada <b>Obi</b>");
+        var o = place(body, null);
+        var access = map("paymentAccessToken", o.token());
+        post("/orders/" + o.id() + "/receipt", access).expect(409);
+        pay(o);
+        var receipt = post("/orders/" + o.id() + "/receipt", access).expect(200).body();
+        assertEquals("geezee-receipt-" + o.number() + ".html", receipt.path("fileName").asText());
+        var html = receipt.path("html").asText();
+        for (var text : List.of(o.number(), "Wig plenty", "₦100,000", "₦3,500", "₦103,500", "12 Admiralty Way", "Ada &lt;b&gt;Obi"))
+            assertTrue(html.contains(text), "receipt has " + text + ": " + html);
+        assertFalse(html.contains("Jane") || html.contains("{{"), "no sample values");
+        post("/orders/" + o.id() + "/receipt", map("paymentAccessToken", "0".repeat(64))).expect(404);
+    }
+}

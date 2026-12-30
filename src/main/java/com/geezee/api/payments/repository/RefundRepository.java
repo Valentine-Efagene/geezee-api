@@ -19,6 +19,18 @@ public class RefundRepository {
                 """, Boolean.class, orderId));
     }
 
+    /** What has been given back so far. */
+    public long processed(String orderId) {
+        return jdbc.scalar("select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds where order_id=? and status='processed'",
+                Long.class, orderId);
+    }
+
+    /** Given back, or on its way. */
+    public long committed(String orderId) {
+        return jdbc.scalar("select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds where order_id=? and status<>'failed'",
+                Long.class, orderId);
+    }
+
     public void insert(RefundRecord refund) {
         jdbc.update("""
                 insert into order_refunds(id,order_id,product_refund_kobo,shipping_refund_kobo,withheld_product_kobo,

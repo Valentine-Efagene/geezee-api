@@ -77,7 +77,11 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
         assertPrivate(tracked);
         assertFalse(tracked.body().path("paidAt").asText().isEmpty());
         assertFalse(tracked.body().path("deliveryEstimate").path("to").asText().isEmpty());
-        assertEquals(tracked.body(), track(map("orderNumber", number, "phone", "08031234567"), null).expect(200).body());
+        var byPhone = track(map("orderNumber", number, "phone", "08031234567"), null).expect(200);
+        assertEquals(tracked.body().path("deliveryEstimate"), byPhone.body().path("deliveryEstimate"));
+        assertEquals(orderId, tracked.body().path("actions").path("orderId").asText());
+        assertTrue(byPhone.body().path("actions").isNull(), "a phone alone cannot act on the order");
+        assertFalse(byPhone.text().contains(orderId));
     }
 
     @Test @Order(6) @DisplayName("The confirmation email has the items, amounts, dates and a tracking link, in both versions")

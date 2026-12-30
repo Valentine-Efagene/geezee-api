@@ -22,12 +22,13 @@ public class AdminOrdersService {
     private final DeliveryLocationService locations;
     private final LedgerReportingService reporting;
     private final DeliveriesService deliveries;
+    private final OrdersService customers;
 
     public AdminOrdersService(OrderRepository orders, AdminOrdersRepository admin, LedgerService ledger,
                               DeliveryLocationService locations, LedgerReportingService reporting,
-                              DeliveriesService deliveries) {
+                              DeliveriesService deliveries, OrdersService customers) {
         this.orders = orders; this.admin = admin; this.ledger = ledger; this.locations = locations; this.reporting = reporting;
-        this.deliveries = deliveries;
+        this.deliveries = deliveries; this.customers = customers;
     }
 
     public List<Paid> paid() {
@@ -64,7 +65,8 @@ public class AdminOrdersService {
         return new Details(id, o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(), o.deliveryFeeKobo(),
                 o.totalKobo(), o.status(), ApiTime.iso(o.createdAt()), o.paystackReference() == null ? id : o.paystackReference(),
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
-                delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus);
+                delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus,
+                customers.cancellation(id));
     }
 
     private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {

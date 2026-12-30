@@ -122,6 +122,11 @@ public class OrderRepository {
                 id, minutes) == 1;
     }
 
+    /** Someone is trying to pay, so their pieces are held for longer. */
+    public void keepHolding(String id) {
+        jdbc.update("update orders set updated_at=now() where id=? and status='placed'", id);
+    }
+
     /** Lets the same bag be ordered again. */
     public void releaseCheckoutKey(String id) {
         jdbc.update("update orders set checkout_idempotency_key=null,updated_at=now() where id=?", id);
@@ -148,6 +153,6 @@ public class OrderRepository {
                 r.getString("customer_phone"), r.getString("customer_email"), r.getBoolean("pickup"), r.getString("delivery_location_id"),
                 r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"), r.getInt("total_kobo"),
                 r.getString("payment_access_token"), r.getString("paystack_reference"), r.getString("paystack_transaction_id"),
-                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"));
+                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"), JdbcSupport.instant(r, "updated_at"));
     }
 }

@@ -18,11 +18,21 @@ public final class OrderResponses {
     /** Business days after payment. The dates are null until the order is paid. */
     public record Estimate(int minDays, int maxDays, String from, String to) {}
 
+    /** Only for the buyer. {@code payBefore} is null unless it is unpaid; {@code cancel} is "now", "request" or null. */
+    public record BuyerActions(String orderId, String payBefore, String cancel, boolean receipt) {}
+
+    /** {@code reason} and {@code note} are null unless the buyer is asking. */
+    public record CancellationView(String status, String reason, String note, String requestedAt, String decidedAt) {}
+
+    public record Receipt(String fileName, String html) {}
+
     /** The name, email, phone and street are null unless the buyer is asking: see {@code OrdersService.view}. */
     public record PublicOrder(String id, String status, String customerName, String customerEmail, String customerPhone, int subtotalKobo,
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
-            boolean pickup, String pickupAddress, Tracking tracking, String paidAt, Estimate deliveryEstimate) {}
+            boolean pickup, String pickupAddress, Tracking tracking, String paidAt, Estimate deliveryEstimate,
+            BuyerActions actions, CancellationView cancellation, long refundedKobo) {}
 
     public record TrackedOrder(String orderNumber, String status, String createdAt, String paidAt, String deliverySummary,
-            List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking, Estimate deliveryEstimate) {}
+            List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking, Estimate deliveryEstimate,
+            BuyerActions actions, CancellationView cancellation, long refundedKobo) {}
 }

@@ -9,7 +9,9 @@ import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.orders.repository.CancellationRepository;
+import com.geezee.api.orders.repository.OrderPaymentRepository;
 import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.orders.web.OrderResponses.CancellationTerms;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.payments.service.RefundService;
 import com.geezee.api.web.ApiStatusException;
@@ -28,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class CancellationService {
     private static final String CANCELLED = "Your order has been cancelled";
+    private static final String PARTLY_SENT = "Only part of the refund was sent. Approve the cancellation below to send the rest";
     private final OrdersService orders;
     private final OrderRepository rows;
     private final CancellationRepository cancellations;
@@ -35,6 +38,8 @@ public class CancellationService {
     private final RefundService refunds;
     private final RefundRepository refundRows;
     private final LedgerService ledger;
+    private final OrderPaymentRepository payments;
+    private final OrderPlans plans;
     private final TransactionalEmailService email;
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
@@ -42,10 +47,12 @@ public class CancellationService {
 
     public CancellationService(OrdersService orders, OrderRepository rows, CancellationRepository cancellations,
             DeliveryRepository deliveries, RefundService refunds, RefundRepository refundRows, LedgerService ledger,
-            TransactionalEmailService email, GeezeeProperties config, TransactionTemplate tx, OrderLinks links) {
+            TransactionalEmailService email, GeezeeProperties config, TransactionTemplate tx, OrderLinks links,
+            OrderPaymentRepository payments, OrderPlans plans) {
         this.orders = orders; this.rows = rows; this.cancellations = cancellations; this.deliveries = deliveries;
         this.refunds = refunds; this.refundRows = refundRows; this.ledger = ledger;
         this.email = email; this.config = config; this.tx = tx; this.links = links;
+        this.payments = payments; this.plans = plans;
     }
 
     public void cancel(String id, String token, SessionUser user, String reason) {
@@ -92,16 +99,19 @@ public class CancellationService {
             if (!cancellations.startByShop(id, why, actor)) throw conflict(cancellations.find(id).approved()
                     ? "This order is already cancelled" : "A cancellation is already waiting for this order. Approve or decline that instead");
         });
-        try { refundRemainder(id, actor, "Cancelled by the shop"); }
+        long before = refundRows.committed(id);
+        try { refundRemainder(id, false, actor, "Cancelled by the shop"); }
         catch (RuntimeException ex) {
-            tx.executeWithoutResult(t -> cancellations.dropByShop(id));
+            // One payment of several may have gone back, and then the order cannot carry on.
+            if (!order.plan().full() && refundRows.committed(id) > before) throw conflict(PARTLY_SENT);
+            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); rows.setCancellationFee(id, null); });
             throw ex;
         }
         finish(id, message, actor);
     }
 
     public boolean canCancelByShop(Order order) {
-        if (!"paid".equals(order.status())) return "placed".equals(order.status());
+        if (!List.of("paid", "part_paid").contains(order.status())) return "placed".equals(order.status());
         var cancellation = cancellations.find(order.id());
         return stillInShop(order.id()) && (cancellation == null || "declined".equals(cancellation.status()));
     }
@@ -113,33 +123,67 @@ public class CancellationService {
         if (!request.open()) throw conflict("This request was already " + request.status());
         String message = trimmed(note);
         if (approve) {
-            refundRemainder(id, actor, request.byShop() ? "Cancelled by the shop" : "Cancelled by the customer");
+            refundRemainder(id, !request.byShop(), actor, request.byShop() ? "Cancelled by the shop" : "Cancelled by the customer");
             finish(id, message, actor);
             return;
         }
+        var order = rows.find(id);
+        if ("cancelled".equals(order.status())) throw conflict("This order is already cancelled. Approve this to send back the payment that came in later");
+        if (!order.plan().full() && refundRows.committed(id) > 0) throw conflict("Part of the refund was already sent, so finish cancelling this order");
         if (request.byShop()) {
             // The customer was never told, so there is nothing to take back.
             if (refundRows.committed(id) >= rows.find(id).totalKobo()) throw conflict("The refund was already sent, so finish cancelling this order");
-            tx.executeWithoutResult(t -> cancellations.dropByShop(id));
+            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); rows.setCancellationFee(id, null); });
             return;
         }
         if (!cancellations.decide(id, "declined", message, actor)) throw conflict("This request was already decided");
+        rows.setCancellationFee(id, null);
         tellCustomer(rows.find(id), "We could not cancel your order", "Your order is going ahead as planned.", message);
     }
 
     private void finish(String id, String note, String actor) {
         tx.executeWithoutResult(t -> {
-            rows.lock(id);
+            var order = rows.lock(id);
             if (!cancellations.decide(id, "approved", note, actor)) throw conflict("This request was already decided");
+            // Already cancelled means only a later payment was sent back.
+            if ("cancelled".equals(order.status())) return;
             for (var item : rows.quantitiesToRestock(id)) rows.restock(item);
+            if (!"part_paid".equals(order.status())) return;
+            rows.cancel(id);
+            var fee = order.plan().cancellationFeeKobo();
+            if (fee != null) ledger.postCancellationFee(id, fee);
         });
-        tellCustomer(rows.find(id), CANCELLED, "Your refund is on its way. We will email you when it has been processed.", note);
+        tellCustomer(rows.find(id), CANCELLED, refundMessage(rows.find(id)), note);
     }
 
     private static String trimmed(String text) { return text == null || text.isBlank() ? null : text.trim(); }
 
-    private void refundRemainder(String id, String actor, String note) {
+    private String refundMessage(Order order) {
+        var fee = order.plan().cancellationFeeKobo();
+        if (fee == null || fee == 0) return "Your refund is on its way. We will email you when it has been processed.";
+        long back = refundRows.committed(order.id());
+        return back == 0 ? "The cancellation fee of " + OrdersService.naira(fee) + " covers what you had paid, so there is nothing to refund."
+                : "Your refund of " + OrdersService.naira(back) + " is on its way, after a cancellation fee of " + OrdersService.naira(fee)
+                        + ". We will email you when it has been processed.";
+    }
+
+    /** What cancelling a part-paid order now would keep and give back. Null for any other order. */
+    public CancellationTerms terms(Order order) {
+        if (!"part_paid".equals(order.status())) return null;
+        var open = cancellations.find(order.id());
+        int fee = plans.fee(order, open != null && open.open() && !open.byShop());
+        return new CancellationTerms(fee, (int) (payments.paidTotal(order.id()) - fee - refundRows.committed(order.id())));
+    }
+
+    private void refundRemainder(String id, boolean byCustomer, String actor, String note) {
         var order = rows.find(id);
+        if (ledger.holdsDeposit(id)) {
+            int fee = plans.fee(order, byCustomer);
+            // Fixed before any money moves, so trying again after a failure keeps the same amount.
+            rows.setCancellationFee(id, fee);
+            refunds.returnDeposits(order, fee, actor, note);
+            return;
+        }
         // The money may already be on its way back: from the refunds page, or an approval that was cut short.
         if (refundRows.committed(id) >= order.totalKobo()) return;
         var left = ledger.context(id);

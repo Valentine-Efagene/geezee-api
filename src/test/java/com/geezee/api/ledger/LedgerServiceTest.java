@@ -10,6 +10,7 @@ import com.geezee.api.ledger.domain.LedgerRows.SettlementMetadata;
 import com.geezee.api.ledger.repository.LedgerRepository;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.orders.domain.OrderRows.Order;
+import com.geezee.api.orders.domain.OrderRows.PlanTerms;
 import com.geezee.api.payments.domain.RefundRecord;
 import com.geezee.api.payments.domain.RefundSplit;
 import com.geezee.api.web.BadRequestException;
@@ -26,6 +27,7 @@ class LedgerServiceTest {
         final List<JournalLine> lines = new ArrayList<>();
         final Map<String, Integer> fees = new HashMap<>();
         long refundsSent, deductions;
+        boolean deposit;
         Books() { super(null); }
         @Override public boolean journalExists(String reference) { return entries.containsKey(reference); }
         @Override public boolean insertJournal(String id, String reference, String kind, String description, JournalMetadata metadata) {
@@ -37,6 +39,7 @@ class LedgerServiceTest {
         @Override public void linkRefundJournal(String refundId, String journalEntryId) {}
         @Override public long paystackRefundsSent() { return refundsSent; }
         @Override public long settlementDeductions() { return deductions; }
+        @Override public boolean holdsDeposit(String orderId) { return deposit; }
         @Override public void lockFees() {}
         @Override public long feesBooked() {
             return lines.stream().filter(line -> line.account().equals("5100")).mapToLong(line -> line.debit() - line.credit()).sum();
@@ -53,7 +56,7 @@ class LedgerServiceTest {
     private final LedgerService ledger = new LedgerService(books);
 
     private static RefundRecord refund(String method) {
-        return new RefundRecord("r1", "order-123", 9_000, 0, 1_000, "percent", 10L, null, null, null, method, "pending", 9_000, "55", null);
+        return new RefundRecord("r1", "order-123", 9_000, 0, 1_000, "percent", 10L, null, null, null, method, "pending", 9_000, "55", null, "order-123");
     }
 
     @Test void paystackRefundReducesClearing() {
@@ -106,8 +109,30 @@ class LedgerServiceTest {
 
     private void pay(String id, Integer fee) {
         ledger.postPayment(new Order(id, null, "placed", "Ada", "0803", "ada@example.test", false, null, 10_000, 0, 10_000,
-                "token", "GZ-1", null, null, null, null), "tx-" + id, fee);
+                "token", "GZ-1", null, null, null, null, FULL), "tx-" + id, fee);
     }
+    private static final PlanTerms FULL = new PlanTerms("full", "Pay in full", "full", 0, 0, null);
+    private static final Order IN_PARTS = new Order("o1", null, "placed", "Ada", "0803", "ada@example.test", false, null, 10_000, 500, 10_500,
+            "token", "GZ-1", null, null, null, null, new PlanTerms("p", "Two parts", "installment", 7, 1000, null));
+
+    @Test void partPaymentsAreHeldUntilTheLastOneMakesASale() {
+        ledger.postDeposit(IN_PARTS, "p1", 4_000, "tx-1", null);
+        ledger.postDeposit(IN_PARTS, "p2", 6_500, "tx-2", 100);
+        assertEquals(-10_500, balance("2100"));
+        assertEquals(0, balance("4000"));
+        ledger.releaseDeposits(IN_PARTS);
+        ledger.releaseDeposits(IN_PARTS);
+        assertEquals(List.of(0L, -10_000L, -500L, 10_400L), List.of(balance("2100"), balance("4000"), balance("4100"), balance("1100")));
+    }
+
+    @Test void aCancelledDepositIsReturnedLessTheFee() {
+        ledger.postDeposit(IN_PARTS, "p1", 4_000, "tx-1", null);
+        books.deposit = true;
+        ledger.postCancellationFee("o1", 400);
+        ledger.postStoredRefund(new RefundRecord("r1", "o1", 3_600, 0, 0, "none", null, null, null, null, "paystack", "pending", 3_600, "55", null, "p1"));
+        assertEquals(List.of(0L, -400L, 400L, 0L), List.of(balance("2100"), balance("4200"), balance("1100"), balance("4900")));
+    }
+
     private long balance(String account) {
         return books.lines.stream().filter(line -> line.account().equals(account)).mapToLong(line -> line.debit() - line.credit()).sum();
     }
@@ -142,8 +167,8 @@ class LedgerServiceTest {
         assertEquals(320, books.feesBooked());
         assertEquals(0, balance("1100"));
         // The payout already covered it.
-        assertTrue(ledger.recordMissingFee("a", "tx-a", 150));
-        assertFalse(ledger.recordMissingFee("a", "tx-a", 150));
+        assertTrue(ledger.recordMissingFee("a", "a", "tx-a", 150));
+        assertFalse(ledger.recordMissingFee("a", "a", "tx-a", 150));
         assertEquals(320, books.feesBooked());
         assertEquals(0, balance("1100"));
     }
@@ -153,7 +178,7 @@ class LedgerServiceTest {
         pay("new", 150);
         ledger.postSettlement("1", 9_850, 150, 10_000);
         assertEquals(150, books.feesBooked());
-        ledger.recordMissingFee("old", "tx-old", 150);
+        ledger.recordMissingFee("old", "old", "tx-old", 150);
         assertEquals(300, books.feesBooked());
         ledger.postSettlement("2", 9_850, 150, 10_000);
         assertEquals(300, books.feesBooked());

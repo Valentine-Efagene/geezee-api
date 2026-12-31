@@ -27,6 +27,27 @@ public final class OrderResponses {
     public record CancellationView(String status, String reason, String note, String requestedAt, String decidedAt,
             boolean byShop, String shopReason, String decidedBy) {}
 
+    /**
+     * An order paid in parts. The next payment is null when there is none to make. {@code late} is past its due date, and
+     * {@code lapsed} is also past the days the plan allows. {@code feeBps} is kept from what was paid if the customer cancels.
+     */
+    public record PlanView(String name, String kind, int paidKobo, int outstandingKobo, Integer nextAmountKobo, String nextDueOn,
+            boolean late, boolean lapsed, boolean canPay, int feeBps, int graceDays, Integer cancellationFeeKobo, List<InstallmentView> payments) {}
+
+    /** {@code dueOn} is a day such as 2026-12-30, and null until the first payment. {@code paidAt} is null until it is covered. */
+    public record InstallmentView(int position, int amountKobo, int daysAfter, String dueOn, String paidAt) {}
+
+    public record CancellationTerms(int feeKobo, int refundKobo) {}
+
+    /** Prices as they are now. {@code dueOn} counts from today. */
+    public record Quote(int subtotalKobo, int deliveryFeeKobo, List<QuoteLine> lines, List<QuotePlan> plans) {}
+
+    public record QuoteLine(String variantId, int quantity, int unitPriceKobo) {}
+
+    public record QuotePlan(String id, String name, String kind, int totalKobo, int feeBps, int graceDays, List<QuotePayment> payments) {}
+
+    public record QuotePayment(int amountKobo, String dueOn) {}
+
     public record Receipt(String fileName, String html) {}
 
     /**
@@ -36,9 +57,9 @@ public final class OrderResponses {
     public record PublicOrder(String id, String status, String customerName, String customerEmail, String customerPhone, int subtotalKobo,
             int deliveryFeeKobo, int totalKobo, String createdAt, String orderNumber, Delivery delivery, List<OrderItem> items,
             boolean pickup, String pickupAddress, Tracking tracking, String paidAt, Estimate deliveryEstimate,
-            BuyerActions actions, CancellationView cancellation, long refundedKobo, String trackingKey) {}
+            BuyerActions actions, CancellationView cancellation, long refundedKobo, String trackingKey, PlanView plan) {}
 
     public record TrackedOrder(String orderNumber, String status, String createdAt, String paidAt, String deliverySummary,
             List<OrderItem> items, boolean pickup, String pickupAddress, Tracking tracking, Estimate deliveryEstimate,
-            BuyerActions actions, CancellationView cancellation, long refundedKobo) {}
+            BuyerActions actions, CancellationView cancellation, long refundedKobo, PlanView plan) {}
 }

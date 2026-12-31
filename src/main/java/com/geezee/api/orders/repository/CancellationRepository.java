@@ -43,6 +43,11 @@ public class CancellationRepository {
         jdbc.update("update order_cancellations set status='declined',shop_reason=null where order_id=? and status='requested' and shop_reason is not null", orderId);
     }
 
+    /** A payment came in after it was cancelled, so the shop has to send that back too. */
+    public void reopen(String orderId) {
+        jdbc.update("update order_cancellations set status='requested',decided_at=null where order_id=? and status='approved'", orderId);
+    }
+
     public void unpaidByShop(String orderId, String reason, String note, String userId) {
         jdbc.update("""
                 insert into order_cancellations(order_id,status,shop_reason,note,decided_by_user_id,decided_at) values (?,'approved',?,?,?,now())

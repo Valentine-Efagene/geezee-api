@@ -20,10 +20,11 @@ public class UnpaidOrders {
     private final OrderRepository orders;
     private final TransactionTemplate tx;
     private final StockAlerts alerts;
+    private final PaymentReminders reminders;
     private final AtomicLong lastRun = new AtomicLong();
 
-    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx, StockAlerts alerts) {
-        this.orders = orders; this.tx = tx; this.alerts = alerts;
+    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx, StockAlerts alerts, PaymentReminders reminders) {
+        this.orders = orders; this.tx = tx; this.alerts = alerts; this.reminders = reminders;
     }
 
     /** At most once a minute, and never a reason for a page to fail. */
@@ -34,6 +35,7 @@ public class UnpaidOrders {
             release();
             // Also covers stock that came back from a cancelled order.
             alerts.sendSome();
+            reminders.sendSome();
         } catch (RuntimeException ex) { LOG.warn("Could not release unpaid orders", ex); }
     }
 

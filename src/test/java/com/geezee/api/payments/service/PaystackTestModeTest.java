@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.orders.domain.OrderRows.Order;
+import com.geezee.api.orders.domain.OrderRows.PlanTerms;
 import com.geezee.api.payments.domain.PaystackTypes.Verification;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,8 +28,8 @@ class PaystackTestModeTest {
 
     @Test void paysVerifiesAndRefunds() throws Exception {
         var reference = "geezee-check-" + UUID.randomUUID();
-        var url = paystack.initialize(order(reference), reference);
-        assertThrows(PaystackClient.DuplicateReferenceException.class, () -> paystack.initialize(order(reference), reference));
+        var url = paystack.initialize(order(reference), reference, AMOUNT);
+        assertThrows(PaystackClient.DuplicateReferenceException.class, () -> paystack.initialize(order(reference), reference, AMOUNT));
 
         System.out.printf("%n▶ Pay here with Paystack's successful test card, within %d minutes:%n  %s%n%n", TIME_TO_PAY.toMinutes(), url);
         var payment = waitForPayment(reference);
@@ -70,6 +71,7 @@ class PaystackTestModeTest {
     private static Order order(String reference) {
         var now = Instant.now();
         return new Order(reference, null, "pending", "Test Shopper", "", "shopper@example.com", true, null,
-                AMOUNT, 0, AMOUNT, "", reference, null, now, null, now);
+                AMOUNT, 0, AMOUNT, "", reference, null, now, null, now,
+                new PlanTerms("full", "Pay in full", "full", 0, 0, null));
     }
 }

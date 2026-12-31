@@ -18,6 +18,8 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Paystack refunds](refundwebhooks/RefundWebhooksE2eTest.java) | [report](refundwebhooks/report.md) |
 | [Refunds inside payouts](refundsettlements/RefundSettlementsE2eTest.java) | [report](refundsettlements/report.md) |
 | [Paystack fees](paymentfees/PaymentFeesE2eTest.java) | [report](paymentfees/report.md) |
+| [Paying in installments](installments/InstallmentsE2eTest.java) | [report](installments/report.md) |
+| [Cancelling an installment order](installmentcancellation/InstallmentCancellationE2eTest.java) | [report](installmentcancellation/report.md) |
 | [One money story](moneystory/MoneyStoryE2eTest.java) | [report](moneystory/report.md) |
 | [Reviews](reviews/ReviewsE2eTest.java) | [report](reviews/report.md) |
 | [Wishlist](wishlist/WishlistE2eTest.java) | [report](wishlist/report.md) |

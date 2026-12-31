@@ -7,7 +7,7 @@ public final class DashboardResponses {
     private DashboardResponses() {}
 
     public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, long toFulfil, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth,
-            List<CancellationRequest> cancellationRequests) {}
+            List<CancellationRequest> cancellationRequests, long lapsedPlans) {}
 
     public record CancellationRequest(String orderId, String orderNumber, String customerName, int totalKobo, String reason, String requestedAt) {}
 

@@ -49,7 +49,7 @@ public class LedgerReportingRepository {
                 booked as (select (j.posted_at at time zone 'Africa/Lagos')::date as day,a.code,l.debit_kobo::bigint debit,l.credit_kobo::bigint credit
                   from journal_entries j join journal_lines l on l.entry_id=j.id join ledger_accounts a on a.id=l.account_id
                   where j.posted_at>=(select min(day) from days)::timestamp at time zone 'Africa/Lagos')
-                select d.day::text as day,coalesce(sum(credit-debit) filter (where code in ('4000','4100')),0)::bigint collected_kobo,
+                select d.day::text as day,coalesce(sum(credit-debit) filter (where code in ('4000','4100','4200')),0)::bigint collected_kobo,
                   coalesce(sum(debit-credit) filter (where code in ('4900','4910')),0)::bigint refunds_kobo
                 from days d left join booked b on b.day=d.day group by d.day order by d.day
                 """, (r, n) -> new DayRevenue(r.getString("day"), r.getLong("collected_kobo"), r.getLong("refunds_kobo")), days);
@@ -57,7 +57,9 @@ public class LedgerReportingRepository {
 
     /** Null until Paystack has said what it charged. */
     public Integer paymentFee(String orderId) {
-        return jdbc.scalar("select paystack_fee_kobo from orders where id=?", Integer.class, orderId);
+        return jdbc.scalar("""
+                select coalesce((select sum(paystack_fee_kobo)::int from order_payments where order_id=o.id),o.paystack_fee_kobo) from orders o where o.id=?
+                """, Integer.class, orderId);
     }
 
     public long paidOrderCount(ReportQuery query) {
@@ -68,13 +70,15 @@ public class LedgerReportingRepository {
     /** All time, like the balances: until these fees are known, clearing is higher than what Paystack will pay out. */
     public long paymentsWithoutFee() {
         return jdbc.scalar("""
-                select count(*) from orders where status='paid' and paystack_fee_kobo is null and paystack_transaction_id is not null
+                select (select count(*) from order_payments where paid_at is not null and paystack_fee_kobo is null and paystack_transaction_id is not null)
+                  + (select count(*) from orders o where o.status='paid' and o.paystack_fee_kobo is null and o.paystack_transaction_id is not null
+                      and not exists(select 1 from order_payments p where p.order_id=o.id))
                 """, Long.class);
     }
 
     public long balance(String code, ReportQuery query) {
         var sql = period("""
-                select coalesce(sum(case when a.type='revenue' then l.credit_kobo::bigint-l.debit_kobo
+                select coalesce(sum(case when a.type in ('revenue','liability') then l.credit_kobo::bigint-l.debit_kobo
                     else l.debit_kobo::bigint-l.credit_kobo end),0) balance
                 from ledger_accounts a join journal_lines l on l.account_id=a.id
                 join journal_entries j on j.id=l.entry_id where true
@@ -85,7 +89,7 @@ public class LedgerReportingRepository {
 
     public List<Account> accounts() {
         return jdbc.rows("""
-                select a.code,a.name,a.type,coalesce(sum(case when a.type='revenue' then l.credit_kobo::bigint-l.debit_kobo
+                select a.code,a.name,a.type,coalesce(sum(case when a.type in ('revenue','liability') then l.credit_kobo::bigint-l.debit_kobo
                     else l.debit_kobo::bigint-l.credit_kobo end),0) balance_kobo
                 from ledger_accounts a left join journal_lines l on l.account_id=a.id
                 where a.is_active group by a.id order by a.sort_order
@@ -122,11 +126,13 @@ public class LedgerReportingRepository {
 
     public List<JournalEntry> orderJournal(String id) {
         return jdbc.rows("""
-                select j.* from journal_entries j where j.reference in (?,?)
+                select j.* from journal_entries j where j.reference in (?,?,?,?)
+                  or exists(select 1 from order_payments p where p.order_id=? and j.reference in ('order-payment:'||p.id,'payment-fee:'||p.id))
                   or exists(select 1 from order_refunds r where r.order_id=?
                     and (r.journal_entry_id=j.id or j.reference='refund-correction:'||r.id))
                 order by j.posted_at desc,j.reference desc
-                """, this::entry, "order-payment:" + id, "payment-fee:" + id, id);
+                """, this::entry, "order-payment:" + id, "payment-fee:" + id, "deposit-release:" + id,
+                "cancellation-fee:" + id, id, id);
     }
 
     public List<JournalLineView> lines(String id, boolean lineId) {

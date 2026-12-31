@@ -22,7 +22,9 @@ public record CheckoutRequest(@Text @Size(min = 1, max = 200) String customerNam
         @Valid DeliveryRequest delivery,
         @Text @Size(max = 64) String previousOrderId,
         @Text @Size(max = 128) String previousPaymentAccessToken,
-        @NotEmpty List<@NotNull @Valid Line> lines) {
+        @NotEmpty List<@NotNull @Valid Line> lines,
+        @Text @Size(max = 64) String planId,
+        @Int @PositiveOrZero Integer expectedTotalKobo) {
 
     public record Line(@Text @NotNull @Size(min = 1) String variantId, @Int @NotNull @Positive Integer quantity) {}
 
@@ -41,7 +43,8 @@ public record CheckoutRequest(@Text @Size(min = 1, max = 200) String customerNam
                 idempotencyKey == null ? "" : required(idempotencyKey.value(), "idempotencyKey", 8, 64).trim(),
                 collects, collects ? null : saved, keep && !collects,
                 collects || saved != null ? null : delivery.toAddress(),
-                lines.stream().map(l -> new CheckoutCommand.Line(l.variantId(), l.quantity())).toList());
+                lines.stream().map(l -> new CheckoutCommand.Line(l.variantId(), l.quantity())).toList(),
+                trimToNull(planId), expectedTotalKobo);
     }
 
     private static String trimToNull(String value) {

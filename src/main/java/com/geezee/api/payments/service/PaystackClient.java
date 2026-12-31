@@ -45,10 +45,10 @@ public class PaystackClient {
                 .build();
     }
 
-    public String initialize(Order order, String reference) {
+    public String initialize(Order order, String reference, int amountKobo) {
         ensureConfigured();
         try {
-            var rsp = http.post().uri("/transaction/initialize").body(new InitializeRequest(order.customerEmail(), order.totalKobo(), reference, "NGN", callbackUrl(),
+            var rsp = http.post().uri("/transaction/initialize").body(new InitializeRequest(order.customerEmail(), amountKobo, reference, "NGN", callbackUrl(),
                     new Metadata(order.id(), order.customerName())))
                     .retrieve().body(JsonNode.class);
             if (rsp == null || !rsp.path("status").asBoolean() || rsp.path("data").path("authorization_url").asText().isBlank())

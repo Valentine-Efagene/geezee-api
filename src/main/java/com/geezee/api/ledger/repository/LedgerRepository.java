@@ -70,7 +70,7 @@ public class LedgerRepository {
     }
 
     public long paymentFees() {
-        return jdbc.scalar("select coalesce(sum(paystack_fee_kobo),0)::bigint from orders", Long.class);
+        return jdbc.scalar("select coalesce(sum(paystack_fee_kobo),0)::bigint from order_payments", Long.class);
     }
 
     /** Payouts synced before fees were booked with payments did not save the total, but booked all of it. */
@@ -83,17 +83,27 @@ public class LedgerRepository {
                 """, Long.class);
     }
 
-    /** False when the fee is already known. */
-    public boolean savePaymentFee(String orderId, int fee) {
-        return jdbc.update("update orders set paystack_fee_kobo=? where id=? and paystack_fee_kobo is null", fee, orderId) == 1;
+    /** False when the fee is already known. An order paid in full keeps it too, because its payment has the same id. */
+    public boolean savePaymentFee(String paymentId, int fee) {
+        if (jdbc.update("update order_payments set paystack_fee_kobo=? where id=? and paystack_fee_kobo is null", fee, paymentId) != 1) return false;
+        jdbc.update("update orders set paystack_fee_kobo=? where id=?", fee, paymentId);
+        return true;
+    }
+
+    /** Whether what was paid on this order is still held for the customer, and not yet a sale. */
+    public boolean holdsDeposit(String orderId) {
+        return Boolean.TRUE.equals(jdbc.scalar("""
+                select o.plan_kind<>'full' and not exists(select 1 from journal_entries j where j.reference='deposit-release:'||o.id)
+                from orders o where o.id=?
+                """, Boolean.class, orderId));
     }
 
     /** Puts a fee that was found later in the same period as its payment. */
-    public void dateFeeAsPaid(String orderId) {
+    public void dateFeeAsPaid(String paymentId) {
         jdbc.update("""
                 update journal_entries fee set posted_at=paid.posted_at from journal_entries paid
                 where fee.reference=? and paid.reference=?
-                """, "payment-fee:" + orderId, "order-payment:" + orderId);
+                """, "payment-fee:" + paymentId, "order-payment:" + paymentId);
     }
 
     public boolean journalExists(String reference) {

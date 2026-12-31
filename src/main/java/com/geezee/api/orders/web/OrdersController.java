@@ -1,8 +1,10 @@
 package com.geezee.api.orders.web;
 
 import com.geezee.api.auth.domain.SessionUser;
+import com.geezee.api.orders.domain.CheckoutCommand;
 import com.geezee.api.orders.service.CancellationService;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.orders.service.QuoteService;
 import com.geezee.api.orders.service.ReceiptService;
 import com.geezee.api.orders.service.UnpaidOrders;
 import com.geezee.api.orders.web.OrderResponses.*;
@@ -18,8 +20,11 @@ class OrdersController {
     private final UnpaidOrders unpaid;
     private final CancellationService cancellations;
     private final ReceiptService receipts;
-    OrdersController(OrdersService orders, UnpaidOrders unpaid, CancellationService cancellations, ReceiptService receipts) {
+    private final QuoteService quotes;
+    OrdersController(OrdersService orders, UnpaidOrders unpaid, CancellationService cancellations, ReceiptService receipts,
+                     QuoteService quotes) {
         this.orders = orders; this.unpaid = unpaid; this.cancellations = cancellations; this.receipts = receipts;
+        this.quotes = quotes;
     }
 
     @PostMapping("/checkout")
@@ -31,11 +36,18 @@ class OrdersController {
         return orders.checkout(body.command(), user, previous);
     }
 
+    /** What a bag costs now, and the ways to pay for it. */
+    @PostMapping("/checkout/quote")
+    Quote quote(@Valid @RequestBody QuoteRequest body) {
+        return quotes.quote(body.lines().stream().map(l -> new CheckoutCommand.Line(l.variantId(), l.quantity())).toList(), body.collects(), body.state());
+    }
+
+    /** For an order paid in parts, this is its next payment. */
     @PostMapping("/orders/{id}/payment")
     @ResponseStatus(HttpStatus.CREATED)
-    Payment payment(@PathVariable String id, @Valid @RequestBody OrderAccessRequest body,
+    Payment payment(@PathVariable String id, @Valid @RequestBody PaymentRequest body,
                     @AuthenticationPrincipal SessionUser user) {
-        return orders.startPayment(id, body.paymentAccessToken(), user);
+        return orders.startPayment(id, body.paymentAccessToken(), body.all(), user);
     }
 
     /** Cancels an unpaid order, or asks the shop to cancel a paid one. */

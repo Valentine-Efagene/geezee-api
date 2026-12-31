@@ -76,6 +76,7 @@ public abstract class ApiE2eTest {
     void cleanStack() {
         assertEquals(DATABASE, db.queryForObject("select current_database()", String.class), "refusing to wipe another database");
         db.execute("""
+                delete from payment_plans where id<>'full';
                 truncate orders, order_items, order_refunds, journal_entries, journal_lines, locations, products, product_variants,
                   product_media, product_collections, product_waitlist, product_reviews, wishlist_items, collections, customer_addresses, users, refresh_tokens, payment_webhook_inbox,
                   shop_settings, geo_countries, geo_subdivisions, geo_localities cascade

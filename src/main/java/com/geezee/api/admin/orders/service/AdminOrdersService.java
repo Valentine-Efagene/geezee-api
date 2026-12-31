@@ -8,6 +8,7 @@ import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.location.service.DeliveryLocationService;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.CancellationService;
+import com.geezee.api.orders.service.OrderPlans;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.web.ApiTime;
 import com.geezee.api.web.NotFoundException;
@@ -25,18 +26,20 @@ public class AdminOrdersService {
     private final DeliveriesService deliveries;
     private final OrdersService customers;
     private final CancellationService cancellations;
+    private final OrderPlans plans;
 
     public AdminOrdersService(OrderRepository orders, AdminOrdersRepository admin, LedgerService ledger,
                               DeliveryLocationService locations, LedgerReportingService reporting,
-                              DeliveriesService deliveries, OrdersService customers, CancellationService cancellations) {
+                              DeliveriesService deliveries, OrdersService customers, CancellationService cancellations,
+                              OrderPlans plans) {
         this.orders = orders; this.admin = admin; this.ledger = ledger; this.locations = locations; this.reporting = reporting;
         this.deliveries = deliveries; this.customers = customers; this.cancellations = cancellations;
+        this.plans = plans;
     }
 
     public List<Paid> paid() {
         return admin.paid().stream().map(o -> {
-            var summary = orders.items(o.id()).stream().map(i -> i.productName() + " — " + i.variantLabel()
-                    + " × " + i.quantity()).collect(Collectors.joining("; "));
+            var summary = summary(o.id());
             return new Paid(o.id(), o.customerName(), o.customerEmail(), o.customerPhone(), o.subtotalKobo(),
                     o.deliveryFeeKobo(), o.totalKobo(), ApiTime.iso(o.paidAt()), ApiTime.iso(o.createdAt()),
                     o.productRefundedKobo(), o.shippingRefundedKobo(), o.productRemainingKobo(), o.shippingRemainingKobo(),
@@ -44,6 +47,20 @@ public class AdminOrdersService {
                     refundPaymentStatus(o.productRemainingKobo(), o.shippingRemainingKobo(), o.productRefundedKobo(), o.shippingRefundedKobo()),
                     o.deliveryStatus(), o.restockingKeptKobo());
         }).toList();
+    }
+
+    public List<PartPaid> partPaid() {
+        return admin.partPaid().stream().map(id -> {
+            var o = orders.find(id);
+            var plan = plans.view(o);
+            return new PartPaid(id, OrdersService.orderNumber(id), o.customerName(), o.customerEmail(), o.customerPhone(), summary(id),
+                    plan.name(), plan.kind(), o.totalKobo(), plan.paidKobo(), plan.outstandingKobo(), plan.nextAmountKobo(), plan.nextDueOn(),
+                    plan.late(), plan.lapsed(), ApiTime.iso(o.createdAt()), !plan.canPay());
+        }).toList();
+    }
+
+    private String summary(String id) {
+        return orders.items(id).stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity()).collect(Collectors.joining("; "));
     }
 
     public Details details(String id) {
@@ -70,7 +87,7 @@ public class AdminOrdersService {
                 o.paystackTransactionId(), OrdersService.orderNumber(id), ApiTime.iso(o.paidAt()),
                 delivery, items, refunds, caps, reporting.orderJournal(id), o.pickup(), deliveries.details(id), refundStatus,
                 customers.cancellation(id), deliveries.choices(o), cancellations.canCancelByShop(o),
-                reporting.paymentFee(id));
+                reporting.paymentFee(id), plans.view(o), cancellations.terms(o));
     }
 
     private static String refundPaymentStatus(long productRemaining, long shippingRemaining, long productRefunded, long shippingRefunded) {

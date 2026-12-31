@@ -19,8 +19,10 @@ public class DashboardRepository {
                     (date_trunc('day',now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos')
                     and paid_at < ((date_trunc('day',now() at time zone 'Africa/Lagos')+interval '1 day') at time zone 'Africa/Lagos')) paid_order_count,
                     count(*) filter (where status='placed') count,
-                    coalesce(sum(total_kobo) filter (where status='placed'),0) total_kobo from orders
-                """, (r, n) -> new Stats(r.getLong("paid_order_count"), r.getLong("count"), r.getLong("total_kobo")));
+                    coalesce(sum(total_kobo) filter (where status='placed'),0) total_kobo,
+                    count(*) filter (where status='part_paid' and %s) lapsed from orders o
+                """.formatted(com.geezee.api.orders.repository.OrderPaymentRepository.PAST_GRACE),
+                (r, n) -> new Stats(r.getLong("paid_order_count"), r.getLong("count"), r.getLong("total_kobo"), r.getLong("lapsed")));
     }
 
     public List<LowStock> lowStock() {

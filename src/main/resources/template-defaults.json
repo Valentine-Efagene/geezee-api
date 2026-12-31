@@ -245,6 +245,71 @@
         "reason": "I chose the wrong length",
         "orderUrl": "https://example.com/admin/orders/3f9a12bc"
       }
+    },
+    {
+     "code": "payment_received",
+     "kind": "message",
+     "layoutCode": "layout_standard",
+     "name": "Part payment received",
+     "description": "Sent to the customer after each payment on an order paid in parts, except the last.",
+     "subject": "We received {{amountFormatted}} for order {{orderNumber}}",
+     "textBody": "{{greeting}}\n\nWe received your payment of {{amountFormatted}} for order {{orderNumber}}.\n\n{{orderItems}}\n\nPaid so far: {{paidFormatted}} of {{totalFormatted}}\nLeft to pay: {{outstandingFormatted}}\nNext payment: {{nextAmountFormatted}} by {{nextDueDate}}\n\nWe deliver once your order is fully paid. You can pay early at any time: {{trackingUrl}}",
+     "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 16px;\">We received your payment of <strong>{{amountFormatted}}</strong> for order {{orderNumber}}.</p>\n{{orderItemsHtml}}\n<p style=\"margin:16px 0;\">Paid so far: {{paidFormatted}} of {{totalFormatted}}<br>Left to pay: {{outstandingFormatted}}<br>Next payment: <strong>{{nextAmountFormatted}}</strong> by <strong>{{nextDueDate}}</strong></p>\n<p style=\"margin:0;\">We deliver once your order is fully paid. You can pay early at any time.</p>\n<p style=\"margin:16px 0 0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">See your payments</a></p>",
+     "sampleVariables": {
+      "greeting": "Hi Ada,",
+      "orderNumber": "3F9A12BC",
+      "amountFormatted": "₦51,400",
+      "paidFormatted": "₦51,400",
+      "outstandingFormatted": "₦77,100",
+      "totalFormatted": "₦128,500",
+      "nextAmountFormatted": "₦38,550",
+      "nextDueDate": "30 January 2027",
+      "orderItems": "Silk straight — 22\" × 1: ₦128,500",
+      "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>",
+      "trackingUrl": "https://example.com/track?order=3F9A12BC"
+     }
+    },
+    {
+     "code": "payment_reminder",
+     "kind": "message",
+     "layoutCode": "layout_standard",
+     "name": "Payment reminder",
+     "description": "Sent to the customer 3 days before a payment is due, on the day, and once it is late.",
+     "subject": "{{statusHeadline}} (order {{orderNumber}})",
+     "textBody": "{{greeting}}\n\n{{statusHeadline}}.\nOrder {{orderNumber}}\n\nDue: {{dueDate}}\nPaid so far: {{paidFormatted}}\nLeft to pay: {{outstandingFormatted}}\n\nPay now: {{trackingUrl}}",
+     "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">{{statusHeadline}}</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0;\">Due: {{dueDate}}<br>Paid so far: {{paidFormatted}}<br>Left to pay: {{outstandingFormatted}}</p>\n<p style=\"margin:16px 0 0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">Pay now</a></p>",
+     "sampleVariables": {
+      "greeting": "Hi Ada,",
+      "orderNumber": "3F9A12BC",
+      "statusHeadline": "₦38,550 is due today",
+      "dueDate": "30 January 2027",
+      "amountFormatted": "₦38,550",
+      "paidFormatted": "₦51,400",
+      "outstandingFormatted": "₦77,100",
+      "trackingUrl": "https://example.com/track?order=3F9A12BC"
+     }
+    },
+    {
+     "code": "new_plan_order",
+     "kind": "message",
+     "layoutCode": "layout_standard",
+     "name": "New order paid in parts (to you)",
+     "description": "Sent to the shop's contact email when a customer makes the first payment on a payment plan.",
+     "subject": "New order {{orderNumber}} on {{planName}}: {{amountFormatted}} of {{totalFormatted}}",
+     "textBody": "{{customerName}} paid {{amountFormatted}} of {{totalFormatted}} for order {{orderNumber}}, on {{planName}}.\n\n{{orderItems}}\n\nDo not send it yet. We will email you when it is fully paid.\n\nPhone: {{customerPhone}}\nEmail: {{customerEmail}}\n\nOpen the order: {{orderUrl}}",
+     "htmlBody": "<p style=\"margin:0 0 16px;\"><strong>{{customerName}}</strong> paid <strong>{{amountFormatted}}</strong> of {{totalFormatted}} for order {{orderNumber}}, on {{planName}}.</p>\n<p style=\"margin:0 0 16px;\">Do not send it yet. We will email you when it is fully paid.</p>\n<p style=\"margin:0;\">{{customerPhone}}<br>{{customerEmail}}</p>\n{{orderItemsHtml}}\n<p style=\"margin:16px 0 0;\"><a href=\"{{orderUrl}}\" style=\"color:#1c1917;\">Open the order</a></p>",
+     "sampleVariables": {
+      "orderNumber": "3F9A12BC",
+      "customerName": "Jane Doe",
+      "customerPhone": "+2348030000000",
+      "customerEmail": "jane@example.com",
+      "planName": "3 months",
+      "amountFormatted": "₦51,400",
+      "totalFormatted": "₦128,500",
+      "orderItems": "Silk straight — 22\" × 1: ₦128,500",
+      "orderItemsHtml": "<table style=\"width:100%;margin-top:16px;font-size:14px;\"><tr><td>Silk straight 22\"</td><td align=\"right\">₦128,500</td></tr></table>",
+      "orderUrl": "https://example.com/admin/orders/3f9a12bc"
+     }
     }
   ],
   "document": [

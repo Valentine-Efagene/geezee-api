@@ -27,10 +27,12 @@ public final class LedgerResponses {
 
     public record AccountBalance(String code, String name, String type, BigDecimal balanceKobo) {}
 
+    /** {@code depositsHeldKobo} is what customers have paid towards orders that are not fully paid yet. It is not a sale. */
     public record Summary(long grossProductRevenueKobo, long grossShippingRevenueKobo, long productRefundsKobo, long shippingRefundsKobo,
             long netProductKobo, long netShippingKobo, long netTotalKobo, long withheldRestockingKobo, long cashOutRefundsKobo,
             long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount,
-            long paystackFeesKobo, long netAfterFeesKobo, long paymentsWithoutFeeCount, long restockingKeptKobo) {}
+            long paystackFeesKobo, long netAfterFeesKobo, long paymentsWithoutFeeCount, long restockingKeptKobo,
+            long cancellationFeesKobo, long depositsHeldKobo) {}
 
     /** {@code day} is a Lagos calendar day, such as 2026-12-30. Net revenue is below 0 when more was refunded than collected. */
     public record DailyRevenue(String day, long collectedKobo, long refundsKobo, long netRevenueKobo) {}

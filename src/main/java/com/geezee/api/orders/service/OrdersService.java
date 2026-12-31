@@ -19,10 +19,14 @@ import com.geezee.api.orders.domain.OrderRows.*;
 import com.geezee.api.orders.domain.PreviousOrder;
 import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.payments.repository.RefundRepository;
+import com.geezee.api.orders.repository.OrderPaymentRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.*;
 import com.geezee.api.payments.service.PaymentFeeService;
 import com.geezee.api.payments.service.PaystackClient;
+import com.geezee.api.plans.domain.PaymentPlan;
+import com.geezee.api.plans.domain.Schedule;
+import com.geezee.api.plans.service.PlanService;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.users.domain.User;
 import com.geezee.api.users.service.UsersService;
@@ -73,18 +77,22 @@ public class OrdersService {
     private final RefundRepository refunds;
     private final OrderLinks links;
     private final PaymentFeeService fees;
+    private final OrderPaymentRepository payments;
+    private final OrderPlans orderPlans;
+    private final PlanService plans;
 
     public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
                          TransactionTemplate tx, UsersService users, CustomerAddressService addresses,
                          CancellationRepository cancellations, RefundRepository refunds, OrderLinks links,
-                         PaymentFeeService fees) {
+                         PaymentFeeService fees, OrderPaymentRepository payments, OrderPlans orderPlans, PlanService plans) {
         this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
         this.cancellations = cancellations; this.refunds = refunds; this.links = links; this.fees = fees;
+        this.payments = payments; this.orderPlans = orderPlans; this.plans = plans;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -106,8 +114,8 @@ public class OrdersService {
         if (!key.isEmpty()) {
             orders.lockCheckoutKey(key);
             var existing = orders.findByCheckoutKey(key);
-            if (existing != null && deliveryFeeDiffers(existing, input, shop.defaultDeliveryFeeKobo()) && replaceable(existing.id(), userId)) {
-                // The total changes with the delivery fee, and a payment link already open still charges the old one.
+            if (existing != null && differs(existing, input, shop.defaultDeliveryFeeKobo()) && replaceable(existing.id(), userId)) {
+                // The total or its payments change, and a payment link already open still charges the old amount.
                 // So this becomes a new order. Paying the old link revives the old order, like any cancelled one.
                 release(existing.id());
                 existing = null;
@@ -131,7 +139,7 @@ public class OrdersService {
             orders.lockCheckoutKey("user:" + userId);
             var same = orders.findByUser(userId).stream().filter(o -> "placed".equals(o.status()) && sameBag(o.id(), input)).findFirst().orElse(null);
             if (same != null) {
-                if (!deliveryFeeDiffers(same, input, shop.defaultDeliveryFeeKobo())) {
+                if (!differs(same, input, shop.defaultDeliveryFeeKobo())) {
                     var continued = orders.updateContact(same.id(), userId, resolved.name(), phone, address,
                             input.pickup() ? null : locations.create(input.delivery()));
                     if (continued != null) {
@@ -164,10 +172,18 @@ public class OrdersService {
         }
         int fee = deliveryFee(input, shop.defaultDeliveryFeeKobo());
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
+        var plan = plans.require(input.planId(), variants.stream().map(v -> v.variant().productId()).toList());
+        if (PaymentPlan.PREORDER.equals(plan.kind())) throw new BadRequestException("This plan is only for pre-orders");
+        var schedule = Schedule.of((int) subtotal, fee, plan.steps());
+        if (schedule.isEmpty()) throw new ApiStatusException(HttpStatus.CONFLICT, "This order is too small to pay in parts", "PLAN_UNAVAILABLE");
+        if (input.expectedTotalKobo() != null && input.expectedTotalKobo() != subtotal + fee)
+            throw new ApiStatusException(HttpStatus.CONFLICT, "The price has changed. Check the new total before you pay", "PRICE_CHANGED");
         String location = input.pickup() ? null : locations.create(input.delivery()), id = UUID.randomUUID().toString();
         String reference = newReference();
         var order = orders.insert(new NewOrder(id, userId, reference, resolved.name(), phone, address, input.pickup(), location,
-                (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key));
+                (int) subtotal, fee, (int) (subtotal + fee), randomHex(32), key.isEmpty() ? null : key,
+                new PlanTerms(plan.id(), plan.name(), plan.kind(), plan.graceDays(), plan.cancellationFeeBps(), null)));
+        if (!plan.full()) payments.schedule(id, schedule);
         saveAddress(resolved, userId);
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
         for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
@@ -206,7 +222,7 @@ public class OrdersService {
     public void confirmUnpaid(PreviousOrder previous, SessionUser user) {
         var order = orders.find(previous.id());
         if (order == null || !"placed".equals(order.status()) || !isBuyer(order, previous.paymentAccessToken(), user)) return;
-        if ("paid".equals(reconcile(order, reference(order)).status()))
+        if (List.of("paid", "part_paid").contains(reconcile(order, reference(order)).status()))
             throw new ApiStatusException(HttpStatus.CONFLICT, "Your payment for order " + orderNumber(order.id())
                     + " has arrived. Check your bag before ordering again", "PREVIOUS_ORDER_PAID");
     }
@@ -257,7 +273,7 @@ public class OrdersService {
             if (blank(delivery.state())) throw new BadRequestException("Invalid state");
         }
         var command = new CheckoutCommand(name, phone, email, input.idempotencyKey(), input.pickup(), input.addressId(),
-                input.saveAddress(), delivery, input.lines());
+                input.saveAddress(), delivery, input.lines(), input.planId(), input.expectedTotalKobo());
         return new Resolved(command, name, phone, email, input.saveAddress() && input.addressId() == null);
     }
 
@@ -324,6 +340,16 @@ public class OrdersService {
         return stateFee == null ? defaultFee : stateFee;
     }
 
+    /** Whether an unpaid order is no longer what the shopper is looking at: another plan, delivery fee or total. */
+    private boolean differs(Order existing, CheckoutCommand input, int defaultFee) {
+        if ("placed".equals(existing.status())) {
+            String wanted = input.planId() == null ? PaymentPlan.FULL : input.planId();
+            if (!wanted.equals(existing.plan().id())) return true;
+            if (input.expectedTotalKobo() != null && input.expectedTotalKobo() != existing.totalKobo()) return true;
+        }
+        return deliveryFeeDiffers(existing, input, defaultFee);
+    }
+
     /** Only a new choice by the shopper counts: an order keeps the fee it was placed with if the shop changes its fees. */
     private boolean deliveryFeeDiffers(Order existing, CheckoutCommand input, int defaultFee) {
         if (existing.pickup() != input.pickup()) return true;
@@ -359,14 +385,16 @@ public class OrdersService {
         }));
     }
 
-    public Payment startPayment(String id, String token, SessionUser user) {
+    /** {@code payAll} only matters for an order paid in parts. */
+    public Payment startPayment(String id, String token, boolean payAll, SessionUser user) {
         var order = requireBuyer(id, token, user);
         requireContact(order);
         if ("cancelled".equals(order.status())) order = reconcile(order, reference(order));
         orders.keepHolding(id);
+        if (!order.plan().full()) return startPartPayment(id, payAll);
         for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
             if (!"placed".equals(order.status())) throw new ApiStatusException(HttpStatus.CONFLICT, "Order is " + order.status());
-            try { return new Payment(paystack.initialize(order, reference(order))); }
+            try { return new Payment(paystack.initialize(order, reference(order), order.totalKobo())); }
             catch (PaystackClient.DuplicateReferenceException used) {
                 // The earlier attempt may have gone through without its webhook reaching us yet.
                 order = reconcile(order, reference(order));
@@ -374,6 +402,22 @@ public class OrdersService {
                     orders.replaceReference(order.id(), order.paystackReference(), nextReference(order.paystackReference()));
                     order = orders.find(order.id());
                 }
+            }
+        }
+        throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
+    }
+
+    private Payment startPartPayment(String id, boolean payAll) {
+        for (int attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
+            var link = orderPlans.link(id, payAll);
+            var order = orders.find(id);
+            try { return new Payment(paystack.initialize(order, link.reference(), link.amountKobo())); }
+            catch (PaystackClient.DuplicateReferenceException used) {
+                reconcile(order, link.reference());
+                // Its payment went through, so asking for the next one now could charge them twice.
+                if (!orderPlans.awaiting(link.reference()))
+                    throw new ApiStatusException(HttpStatus.CONFLICT, "Your last payment has just arrived. Reload the page to see what is left");
+                orderPlans.retire(link);
             }
         }
         throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
@@ -423,7 +467,7 @@ public class OrdersService {
                 Stream.of(to.city(), to.state()).filter(s -> !blank(s)).collect(Collectors.joining(", ")), null, null, null, null, null);
         return new PublicOrder(o.id(), o.status(), null, null, null, o.subtotalKobo(), o.deliveryFeeKobo(), o.totalKobo(), o.createdAt(),
                 o.orderNumber(), area, o.items(), o.pickup(), o.pickupAddress(), o.tracking(), o.paidAt(), o.deliveryEstimate(), null,
-                withoutWords(o.cancellation()), o.refundedKobo(), null);
+                withoutWords(o.cancellation()), o.refundedKobo(), null, o.plan());
     }
 
     private static CancellationView withoutWords(CancellationView c) {
@@ -444,7 +488,8 @@ public class OrdersService {
 
     private static BuyerActions actions(Order order, Tracking tracking, CancellationView cancellation, long refunded) {
         boolean unpaid = "placed".equals(order.status()), paid = "paid".equals(order.status());
-        boolean canAsk = paid && cancellation == null && refunded < order.totalKobo()
+        boolean partPaid = "part_paid".equals(order.status());
+        boolean canAsk = (paid || partPaid) && cancellation == null && refunded < order.totalKobo()
                 && CancellationService.canStillCancel(tracking == null ? null : DeliveryStatus.of(tracking.status()));
         return new BuyerActions(order.id(), unpaid ? ApiTime.iso(order.updatedAt().plus(java.time.Duration.ofMinutes(UnpaidOrders.HOLD_MINUTES))) : null,
                 unpaid ? "now" : canAsk ? "request" : null, paid);
@@ -458,7 +503,7 @@ public class OrdersService {
         var order = orders.findByNumber(number).stream()
                 .filter(o -> isBuyer(o, token, user) || knowsPhone(o, phone))
                 .findFirst().orElseThrow(OrdersService::notFound);
-        if ("placed".equals(order.status())) order = reconcile(order, reference(order));
+        if (List.of("placed", "part_paid").contains(order.status())) order = reconcile(order, reference(order));
         var tracking = deliveries.tracking(order.id(), seesCode(order, token, user));
         boolean pickup = pickup(order, tracking);
         var location = locations.find(order.deliveryLocationId());
@@ -471,7 +516,8 @@ public class OrdersService {
         long refunded = refunds.processed(order.id());
         return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
                 items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location),
-                buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? forCustomer(cancellation) : withoutWords(forCustomer(cancellation)), refunded);
+                buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? forCustomer(cancellation) : withoutWords(forCustomer(cancellation)), refunded,
+                orderPlans.view(order));
     }
 
     /** Null when there is nothing left to wait for. */
@@ -487,13 +533,13 @@ public class OrdersService {
     public List<PublicOrder> mine(String user) {
         // Cancelled orders are left to the order page and webhooks, so a long history does not mean a Paystack call for each.
         return orders.findByUser(user).stream()
-                .map(order -> "placed".equals(order.status()) ? reconcile(order, reference(order)) : order)
+                .map(order -> List.of("placed", "part_paid").contains(order.status()) ? reconcile(order, reference(order)) : order)
                 .map(order -> publicOrder(order, true)).toList();
     }
 
     /** Asks Paystack about an unpaid order. That includes a cancelled one: after a declined card, another may have worked. */
     private Order reconcile(Order order, String reference) {
-        if ("paid".equals(order.status())) return order;
+        if ("paid".equals(order.status()) || !order.plan().full() && !orderPlans.awaiting(reference)) return order;
         var verified = paystack.verify(reference);
         if (verified != null && "success".equals(verified.status()) && verified.amount() != null && verified.transaction() != null) {
             paid(reference, verified.amount(), verified.transaction(), verified.fee());
@@ -503,10 +549,18 @@ public class OrdersService {
 
     /** {@code fee} is null when Paystack did not say. It is then looked up once the payment is safely booked. */
     public void paid(String reference, long amount, String transaction, Integer fee) {
+        var partPayment = new OrderPlans.Booked[1];
         String committedOrder = tx.execute(status -> {
             var order = orders.resolve(reference, true);
             if (order == null) {
                 LOG.error("Paystack transaction {} has unknown reference {}", transaction, reference);
+                return null;
+            }
+            if (!order.plan().full()) {
+                boolean revived = "cancelled".equals(order.status());
+                var booked = orderPlans.book(order, reference, amount, transaction, fee);
+                if (booked != null && booked.first() && revived) reserveAgain(order);
+                partPayment[0] = booked;
                 return null;
             }
             if ("paid".equals(order.status())) {
@@ -521,12 +575,9 @@ public class OrdersService {
                 return null;
             }
             // A declined card cancels the order and frees its stock, but the shopper can still pay on the same page.
-            if ("cancelled".equals(order.status()))
-                for (var item : orders.quantitiesToRestock(order.id()))
-                    if (!orders.reserveStock(item.variantId(), item.quantity()))
-                        LOG.error("Order {} was paid after its stock was sold: variant {} × {}",
-                                order.id(), item.variantId(), item.quantity());
+            if ("cancelled".equals(order.status())) reserveAgain(order);
             orders.markPaid(order.id(), transaction);
+            payments.paidInFull(order.id(), reference, order.totalKobo(), transaction);
             ledger.postPayment(order, transaction, fee);
             return order.id();
         });
@@ -535,11 +586,56 @@ public class OrdersService {
             catch (RuntimeException ex) { LOG.warn("Order confirmation failed", ex); }
             try { tellOwner(committedOrder); }
             catch (RuntimeException ex) { LOG.warn("New order email to the owner failed", ex); }
-            if (fee == null) {
-                try { fees.record(orders.find(committedOrder)); }
-                catch (RuntimeException ex) { LOG.warn("Paystack fee lookup failed", ex); }
-            }
+            if (fee == null) recordFee(payments.paid(committedOrder).get(0));
         }
+        if (partPayment[0] != null) {
+            try { tellAboutPayment(partPayment[0]); }
+            catch (RuntimeException ex) { LOG.warn("Part payment emails failed", ex); }
+            if (fee == null) recordFee(partPayment[0].payment());
+        }
+    }
+
+    private void recordFee(OrderPayment payment) {
+        try { fees.record(payment); }
+        catch (RuntimeException ex) { LOG.warn("Paystack fee lookup failed", ex); }
+    }
+
+    private void reserveAgain(Order order) {
+        for (var item : orders.quantitiesToRestock(order.id()))
+            if (!orders.reserveStock(item.variantId(), item.quantity()))
+                LOG.error("Order {} was paid after its stock was sold: variant {} × {}", order.id(), item.variantId(), item.quantity());
+    }
+
+    private void tellAboutPayment(OrderPlans.Booked booked) {
+        String id = booked.orderId();
+        if (booked.complete()) {
+            confirmation(id);
+            tellOwner(id);
+            return;
+        }
+        var order = orders.find(id);
+        String amount = naira(booked.payment().amountKobo());
+        if (booked.returned()) {
+            var variables = Map.of("orderNumber", orderNumber(id), "customerName", order.customerName(), "totalFormatted", amount,
+                    "reason", amount + " arrived after this order was cancelled. Approve it to send the money back.",
+                    "orderUrl", config.storeUrl() + "/admin/orders/" + id);
+            for (String to : ownerEmails()) email.sendTemplateSafe("cancellation_request", to, variables);
+            return;
+        }
+        var plan = orderPlans.view(order);
+        var items = orders.items(id);
+        email.sendTemplateSafe("payment_received", order.customerEmail(), Map.ofEntries(entry("greeting", greeting(order)),
+                entry("orderNumber", orderNumber(id)), entry("amountFormatted", amount), entry("paidFormatted", naira(plan.paidKobo())),
+                entry("outstandingFormatted", naira(plan.outstandingKobo())), entry("totalFormatted", naira(order.totalKobo())),
+                entry("nextAmountFormatted", naira(plan.nextAmountKobo())), entry("nextDueDate", PaymentReminders.day(plan.nextDueOn())),
+                entry("orderItems", itemsText(items, nairaFormat())), entry("orderItemsHtml", itemsHtml(items, nairaFormat())),
+                entry("trackingUrl", links.trackingUrl(order))));
+        if (!booked.first()) return;
+        var variables = Map.of("orderNumber", orderNumber(id), "customerName", order.customerName(), "customerPhone", order.customerPhone(),
+                "customerEmail", order.customerEmail(), "planName", order.plan().name(), "amountFormatted", amount,
+                "totalFormatted", naira(order.totalKobo()), "orderItemsHtml", itemsHtml(items, nairaFormat()),
+                "orderItems", itemsText(items, nairaFormat()), "orderUrl", config.storeUrl() + "/admin/orders/" + id);
+        for (String to : ownerEmails()) email.sendTemplateSafe("new_plan_order", to, variables);
     }
 
     @Transactional
@@ -570,7 +666,8 @@ public class OrdersService {
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
                 order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location),
-                actions(order, tracking, cancellation, refunded), forCustomer(cancellation), refunded, links.pageKey(order));
+                actions(order, tracking, cancellation, refunded), forCustomer(cancellation), refunded, links.pageKey(order),
+                orderPlans.view(order));
     }
 
     private List<OrderItem> items(String id) {

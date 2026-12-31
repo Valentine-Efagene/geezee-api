@@ -18,11 +18,13 @@ public class LedgerReportingService {
         long product = ledger.balance("4000", query), shipping = ledger.balance("4100", query);
         long productRefund = ledger.balance("4900", query), shippingRefund = ledger.balance("4910", query);
         var refunds = ledger.refundStats(query);
-        long net = product - productRefund + shipping - shippingRefund, fees = ledger.balance("5100", query);
+        long kept = ledger.balance("4200", query);
+        long net = product - productRefund + shipping - shippingRefund + kept, fees = ledger.balance("5100", query);
         return new Summary(product, shipping, productRefund, shippingRefund, product - productRefund, shipping - shippingRefund,
                 net, refunds.withheld(), productRefund + shippingRefund,
                 ledger.balance("1100", null), ledger.balance("1200", null), refunds.count(), ledger.paidOrderCount(query),
-                fees, net - fees, ledger.paymentsWithoutFee(), refunds.kept());
+                fees, net - fees, ledger.paymentsWithoutFee(), refunds.kept(),
+                kept, ledger.balance("2100", null));
     }
 
     /** Oldest first, ending today. */

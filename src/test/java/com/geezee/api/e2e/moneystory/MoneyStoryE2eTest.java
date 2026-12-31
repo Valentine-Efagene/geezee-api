@@ -128,6 +128,42 @@ class MoneyStoryE2eTest extends ApiE2eTest {
         assertEquals(0, read("/admin/finance/refunds?from=" + from).size());
     }
 
-    @Test @Order(7) @DisplayName("Only an admin can read the daily figures")
+    @Test @Order(7) @DisplayName("Half of a ₦1,000 wig is money held for the customer, and becomes revenue once the other half is paid")
+    void partPaid() {
+        int price = 100_000, before = summary().path("netTotalKobo").asInt();
+        var wig = post("/admin/products", product("part-wig", "published", variant("pw-18", price, 5)), admin).expect(201)
+                .body().path("variants").get(0).path("id").asText();
+        var plan = post("/admin/payment-plans", map("name", "Halves", "kind", "installment", "active", true, "allProducts", true, "graceDays", 7,
+                "cancellationFeeBps", 0, "steps", List.of(map("percentBps", 5000, "daysAfter", 0), map("percentBps", 5000, "daysAfter", 30))), admin)
+                .expect(201).body().path("id").asText();
+        var placed = post("/checkout", with(order(wig, 1), "planId", plan)).expect(201).body();
+        payHalf(placed, 11);
+        assertEquals(before, summary().path("netTotalKobo").asInt());
+        assertEquals(0, today().path("netRevenueKobo").asInt());
+        assertEquals(price / 2, summary().path("depositsHeldKobo").asInt());
+        balances();
+        payHalf(placed, 12);
+        assertEquals(before + price, summary().path("netTotalKobo").asInt());
+        assertEquals(price, today().path("netRevenueKobo").asInt());
+        assertEquals(price, read("/admin/dashboard").path("today").path("netRevenueKobo").asInt());
+        assertEquals(0, summary().path("depositsHeldKobo").asInt());
+        balances();
+    }
+
+    private void payHalf(JsonNode placed, long transaction) {
+        var id = placed.path("orderId").asText();
+        post("/orders/" + id + "/payment", map("paymentAccessToken", placed.path("paymentAccessToken").asText())).expect(201);
+        signedWebhook(map("event", "charge.success", "data", map("id", transaction, "status", "success", "amount", 50_000, "fees", FEE,
+                "reference", db.queryForObject("select paystack_reference from orders where id=?", String.class, id)))).expect(200);
+    }
+
+    /** What Paystack and the bank hold is what the shop made plus what it holds for customers. */
+    private void balances() {
+        var s = summary();
+        assertEquals(s.path("netAfterFeesKobo").asInt() + s.path("depositsHeldKobo").asInt(),
+                s.path("paystackClearingBalanceKobo").asInt() + s.path("bankAndCashBalanceKobo").asInt());
+    }
+
+    @Test @Order(8) @DisplayName("Only an admin can read the daily figures")
     void adminOnly() { get("/admin/finance/daily-revenue").expect(401); }
 }

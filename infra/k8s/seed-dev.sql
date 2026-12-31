@@ -29,3 +29,10 @@ insert into product_variants(id,product_id,sku,label,length,density,price_kobo,s
   ('dev-ife-20','dev-ife','DEV-IFE-20','20" · 200%','20"','200%',24000000,0,false,'Dark brown'),
   ('dev-kemi-22','dev-kemi','DEV-KEMI-22','22" · 200%','22"','200%',38000000,0,true,'Honey blonde')
   on conflict do nothing;
+
+insert into payment_plans(id,name,kind,active,all_products,grace_days,cancellation_fee_bps) values
+  ('dev-3-months','Pay over 2 months','installment',true,true,7,1000)
+  on conflict do nothing;
+insert into payment_plan_steps(plan_id,position,percent_bps,days_after)
+  select 'dev-3-months',s.* from (values (1,4000,0),(2,3000,30),(3,3000,60)) s
+  where not exists (select 1 from payment_plan_steps where plan_id='dev-3-months');

@@ -4,6 +4,7 @@ import com.geezee.api.admin.finance.domain.RefundCommand;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.ledger.web.LedgerResponses.AdminRefundResult;
 import com.geezee.api.orders.domain.OrderRows.Order;
+import com.geezee.api.orders.repository.OrderPaymentRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.payments.domain.RefundRecord;
@@ -14,6 +15,8 @@ import com.geezee.api.payments.service.PaystackClient.PaystackRefundException;
 import com.geezee.api.payments.service.PaystackClient.RefundUnconfirmedException;
 import com.geezee.api.web.ApiStatusException;
 import com.geezee.api.web.BadRequestException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -31,15 +34,17 @@ public class RefundService {
     private final PaystackClient paystack;
     private final RefundRepository refunds;
     private final OrderRepository orders;
+    private final OrderPaymentRepository payments;
     private final RefundUpdates updates;
     private final TransactionTemplate tx;
 
     public RefundService(LedgerService ledger, PaystackClient paystack, RefundRepository refunds, OrderRepository orders,
-            RefundUpdates updates, TransactionTemplate tx) {
+            OrderPaymentRepository payments, RefundUpdates updates, TransactionTemplate tx) {
         this.ledger = ledger;
         this.paystack = paystack;
         this.refunds = refunds;
         this.orders = orders;
+        this.payments = payments;
         this.updates = updates;
         this.tx = tx;
     }
@@ -56,17 +61,66 @@ public class RefundService {
         }
         paystack.ensureConfigured();
         settleUnconfirmed(body.orderId());
-        String refundId = UUID.randomUUID().toString();
-        tx.executeWithoutResult(t -> {
-            var split = split(body);
-            refunds.insert(new RefundRecord(refundId, body.orderId(), split.productRefundKobo(), split.shippingRefundKobo(),
-                    split.withheldProductKobo(), split.deductionKind(), split.deductionValue(), null, actor, trimmed(body.note()),
-                    method, "pending", split.netRefundKobo(), null, null));
+        var ids = tx.execute(t -> insert(body.orderId(), split(body), actor, body.note()));
+        return sendAll(ids, order);
+    }
+
+    /**
+     * Gives back what was paid on an order that never became a sale, less {@code keepKobo}. Counts what is already on its
+     * way, so it can be repeated until every payment has been sent back.
+     */
+    public void returnDeposits(Order order, int keepKobo, String actor, String note) {
+        paystack.ensureConfigured();
+        settleUnconfirmed(order.id());
+        var ids = tx.execute(t -> {
+            orders.lock(order.id());
+            long owed = payments.paidTotal(order.id()) - (long) keepKobo - refunds.committed(order.id());
+            if (owed <= 0) return List.<String>of();
+            int amount = Math.toIntExact(owed);
+            return insert(order.id(), new RefundSplit(amount, 0, 0, amount, "none", null), actor, note);
         });
-        send(refunds.findById(refundId).orElseThrow(), order);
-        var saved = refunds.findById(refundId).orElseThrow();
-        return new AdminRefundResult(refundId, method, saved.status(), saved.productRefundKobo(), saved.shippingRefundKobo(),
-                saved.withheldProductKobo(), saved.netRefundKobo(), saved.paystackRefundId());
+        if (!ids.isEmpty()) sendAll(ids, order);
+    }
+
+    /** Paystack refunds one payment at a time, so this saves a refund for each payment it takes, newest first. */
+    private List<String> insert(String orderId, RefundSplit split, String actor, String note) {
+        var paid = payments.paid(orderId).stream().filter(p -> p.transaction() != null).toList();
+        if (paid.isEmpty()) throw new BadRequestException("This order has no Paystack payment to refund");
+        var ids = new ArrayList<String>();
+        int left = split.netRefundKobo(), product = split.productRefundKobo();
+        for (int i = 0; i < paid.size() && left > 0; i++) {
+            var payment = paid.get(i);
+            // The last one takes the rest, so Paystack has the final say if a payment was already refunded elsewhere.
+            int amount = i == paid.size() - 1 ? left
+                    : (int) Math.min(left, Math.max(0, payment.amountKobo() - refunds.committedOf(payment.id())));
+            if (amount == 0) continue;
+            int ofProduct = Math.min(amount, product);
+            boolean first = ids.isEmpty();
+            String id = UUID.randomUUID().toString();
+            refunds.insert(new RefundRecord(id, orderId, ofProduct, amount - ofProduct, first ? split.withheldProductKobo() : 0,
+                    first ? split.deductionKind() : "none", first ? split.deductionValue() : null, null, actor, trimmed(note),
+                    "paystack", "pending", amount, null, null, payment.id()));
+            ids.add(id);
+            left -= amount;
+            product -= ofProduct;
+        }
+        return ids;
+    }
+
+    /** One that fails, for any reason, does not stop the others. The first failure is reported once all have been tried. */
+    private AdminRefundResult sendAll(List<String> ids, Order order) {
+        RuntimeException refused = null;
+        for (var id : ids) {
+            try { send(refunds.findById(id).orElseThrow(), order); }
+            catch (RuntimeException ex) { if (refused == null) refused = ex; }
+        }
+        if (refused != null) throw refused;
+        var saved = ids.stream().map(id -> refunds.findById(id).orElseThrow()).toList();
+        var shown = saved.stream().filter(r -> "failed".equals(r.status())).findFirst()
+                .or(() -> saved.stream().filter(r -> !"processed".equals(r.status())).findFirst()).orElse(saved.get(0));
+        return new AdminRefundResult(shown.id(), "paystack", shown.status(), saved.stream().mapToInt(RefundRecord::productRefundKobo).sum(),
+                saved.stream().mapToInt(RefundRecord::shippingRefundKobo).sum(), saved.stream().mapToInt(RefundRecord::withheldProductKobo).sum(),
+                saved.stream().mapToInt(RefundRecord::netRefundKobo).sum(), shown.paystackRefundId());
     }
 
     /** Holds the order, so two refunds cannot both be checked against the same remainder. */
@@ -79,10 +133,7 @@ public class RefundService {
     }
 
     private void send(RefundRecord refund, Order order) {
-        // By id: the order's reference can be for a later payment link than the one that was paid.
-        String transaction = order.paystackTransactionId();
-        if (transaction == null || transaction.isBlank())
-            transaction = order.paystackReference() == null || order.paystackReference().isBlank() ? order.id() : order.paystackReference();
+        String transaction = payments.paid(order.id()).stream().filter(p -> p.id().equals(refund.paymentId())).findFirst().orElseThrow().transaction();
         try {
             var sent = paystack.refund(refund.id(), transaction, refund.netRefundKobo(), refund.note(),
                     "Order " + OrdersService.orderNumber(order.id()));
@@ -107,7 +158,7 @@ public class RefundService {
 
     /** Clears an earlier refund that Paystack never received, so it does not block the order for good. */
     private void settleUnconfirmed(String orderId) {
-        refunds.findUnconfirmed(orderId).filter(refund -> refunds.olderThan(refund.id(), UNCONFIRMED_MINUTES)).ifPresent(refund -> {
+        refunds.findUnconfirmed(orderId).stream().filter(refund -> refunds.olderThan(refund.id(), UNCONFIRMED_MINUTES)).forEach(refund -> {
             if (!lookUp(refund)) updates.apply(refund.id(), null, "failed", "Paystack never received this refund");
         });
     }
@@ -136,14 +187,14 @@ public class RefundService {
         return null;
     }
 
-    private static String resolveMethod(String requested, Order order) {
+    private String resolveMethod(String requested, Order order) {
         if (requested != null && !requested.isBlank()) {
             String normalized = requested.trim().toLowerCase(Locale.ROOT);
             if ("paystack".equals(normalized) || "manual_transfer".equals(normalized)) return normalized;
             throw new BadRequestException("Invalid refund method");
         }
         if (order == null || !"paid".equals(order.status())) throw new BadRequestException("Order not found or not paid");
-        if (order.paystackTransactionId() != null && !order.paystackTransactionId().isBlank()) return "paystack";
+        if (payments.paid(order.id()).stream().anyMatch(p -> p.transaction() != null)) return "paystack";
         return "manual_transfer";
     }
 

@@ -24,6 +24,8 @@ public class AccountDataRepository {
                       'subtotalKobo',o.subtotal_kobo,'deliveryFeeKobo',o.delivery_fee_kobo,'totalKobo',o.total_kobo,
                       'items',(select jsonb_agg(jsonb_build_object('product',i.product_name,'option',i.variant_label,'quantity',i.quantity,
                           'unitPriceKobo',i.unit_price_kobo)) from order_items i where i.order_id=o.id),
+                      'paymentPlan',o.plan_name,'payments',(select coalesce(jsonb_agg(jsonb_build_object('amountKobo',y.amount_kobo,'paidAt',y.paid_at)
+                          order by y.paid_at),'[]') from order_payments y where y.order_id=o.id and y.paid_at is not null),
                       'refunds',(select coalesce(jsonb_agg(jsonb_build_object('amountKobo',r.product_refund_kobo+r.shipping_refund_kobo,'createdAt',r.created_at)),'[]')
                           from order_refunds r where r.order_id=o.id)) order by o.created_at),'[]') from orders o where o.user_id=u.id),
                   'reviews', (select coalesce(jsonb_agg(jsonb_build_object('product',p.name,'rating',v.rating,'review',v.body,'photos',v.photos,

@@ -22,6 +22,7 @@ class AdminOrdersController {
     }
 
     @GetMapping List<Paid> paid() { return orders.paid(); }
+    @GetMapping("/part-paid") List<PartPaid> partPaid() { return orders.partPaid(); }
     @GetMapping("/{orderId}") Details details(@PathVariable String orderId) { return orders.details(orderId); }
     @GetMapping("/{orderId}/refund-context") RefundContext context(@PathVariable String orderId) { return ledger.context(orderId); }
 

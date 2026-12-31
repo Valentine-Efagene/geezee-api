@@ -39,10 +39,14 @@ public final class FakeProviders {
     public final Map<String, Transaction> transactions = new ConcurrentHashMap<>();
     public final List<Map<String, Object>> settlements = new CopyOnWriteArrayList<>();
     public final List<Map<String, Object>> refundsIssued = new CopyOnWriteArrayList<>();
+    /** Never reused, as at Paystack, even when a test clears the list. */
+    private final java.util.concurrent.atomic.AtomicLong nextRefund = new java.util.concurrent.atomic.AtomicLong(900);
     /** ANSWER_LOST creates the refund and then errors; DOWN errors without creating it. */
     public enum RefundMode { OK, REJECT, ANSWER_LOST, DOWN }
     public volatile RefundMode refundMode = RefundMode.OK;
     public volatile boolean refundListDown;
+    /** Refuses refunds once this many exist. Below 0 for no limit. */
+    public volatile int refuseRefundsAfter = -1;
     public volatile String refundRejectMessage = "Paystack refused the refund";
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public volatile boolean mailDown;
@@ -99,7 +103,7 @@ public final class FakeProviders {
 
     public void reset() {
         initialized.clear(); transactions.clear(); settlements.clear(); refundsIssued.clear(); mails.clear();
-        mailDown = false; refundMode = RefundMode.OK; refundListDown = false;
+        mailDown = false; refundMode = RefundMode.OK; refundListDown = false; refuseRefundsAfter = -1;
         leaked.clear(); leakChecks.clear(); leakMode = LeakMode.OK;
     }
 
@@ -142,7 +146,7 @@ public final class FakeProviders {
         if ("GET".equals(x.getRequestMethod())) { listRefunds(x); return; }
         var body = json.readTree(x.getRequestBody());
         if (refundMode == RefundMode.DOWN) { reply(x, 502, Map.of("message", "Bad gateway")); return; }
-        if (refundMode == RefundMode.REJECT) {
+        if (refundMode == RefundMode.REJECT || refuseRefundsAfter >= 0 && refundsIssued.size() >= refuseRefundsAfter) {
             reply(x, 400, Map.of("status", false, "message", refundRejectMessage));
             return;
         }
@@ -162,7 +166,7 @@ public final class FakeProviders {
     }
 
     private Map<String, Object> addRefund(String reference, long transaction, long amount, String status) {
-        var row = new ConcurrentHashMap<String, Object>(Map.of("id", refundsIssued.size() + 900L, "reference", reference,
+        var row = new ConcurrentHashMap<String, Object>(Map.of("id", nextRefund.getAndIncrement(), "reference", reference,
                 "transaction", transaction, "amount", amount, "currency", "NGN", "status", status));
         refundsIssued.add(row);
         return row;

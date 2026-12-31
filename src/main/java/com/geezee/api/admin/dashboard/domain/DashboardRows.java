@@ -6,7 +6,7 @@ import java.time.Instant;
 public final class DashboardRows {
     private DashboardRows() {}
 
-    public record Stats(long paidOrderCount, long count, long totalKobo) {}
+    public record Stats(long paidOrderCount, long count, long totalKobo, long lapsed) {}
 
     public record LowStock(String variantId, String productId, String sku, String label, int stock, String productName) {}
 

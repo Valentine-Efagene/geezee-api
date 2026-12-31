@@ -43,6 +43,6 @@ public class DashboardService {
                 today.collectedKobo(), today.refundsKobo()),
                 new AwaitingPayment(stats.count(), stats.totalKobo()), deliveries.countToFulfil(), low, recent, top,
                 cancellations.open().stream().map(c -> new CancellationRequest(c.orderId(), OrdersService.orderNumber(c.orderId()),
-                        c.customerName(), c.totalKobo(), c.reason(), ApiTime.iso(c.requestedAt()))).toList());
+                        c.customerName(), c.totalKobo(), c.reason(), ApiTime.iso(c.requestedAt()))).toList(), stats.lapsed());
     }
 }

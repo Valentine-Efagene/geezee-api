@@ -25,9 +25,9 @@ public class OrderRepository {
 
     public Variant findVariant(String id) {
         return jdbc.one("""
-                select v.id,v.stock,v.price_kobo,o.option_label,o.colour,o.image_url,p.name product_name,p.status product_status
+                select v.id,v.product_id,v.stock,v.price_kobo,o.option_label,o.colour,o.image_url,p.name product_name,p.status product_status
                 from product_variants v join products p on p.id=v.product_id join variant_options o on o.variant_id=v.id where v.id=?
-                """, (r, n) -> new Variant(r.getString("id"), r.getString("option_label"), r.getInt("stock"),
+                """, (r, n) -> new Variant(r.getString("id"), r.getString("product_id"), r.getString("option_label"), r.getInt("stock"),
                 r.getInt("price_kobo"), r.getString("product_name"), r.getString("product_status"),
                 r.getString("colour"), r.getString("image_url")), id);
     }
@@ -35,11 +35,13 @@ public class OrderRepository {
     public Order insert(NewOrder order) {
         return jdbc.one("""
                 insert into orders(id,user_id,paystack_reference,customer_name,customer_phone,customer_email,pickup,delivery_location_id,
-                    subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,checkout_idempotency_key)
-                values (?,?,?,?,?,?,?,?,?,?,?,?,?) returning *
+                    subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,checkout_idempotency_key,
+                    payment_plan_id,plan_name,plan_kind,plan_grace_days,plan_fee_bps)
+                values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) returning *
                 """, OrderRepository::order, order.id(), order.userId(), order.reference(), order.customerName(),
                 order.customerPhone(), order.customerEmail(), order.pickup(), order.locationId(), order.subtotalKobo(),
-                order.deliveryFeeKobo(), order.totalKobo(), order.paymentAccessToken(), order.idempotencyKey());
+                order.deliveryFeeKobo(), order.totalKobo(), order.paymentAccessToken(), order.idempotencyKey(),
+                order.plan().id(), order.plan().name(), order.plan().kind(), order.plan().graceDays(), order.plan().feeBps());
     }
 
     public boolean reserveStock(String id, int quantity) {
@@ -92,7 +94,7 @@ public class OrderRepository {
     public boolean replaceReference(String id, String old, String reference) {
         return jdbc.update("""
                 update orders set paystack_reference=?,updated_at=now()
-                where id=? and status='placed' and coalesce(paystack_reference,'')=?
+                where id=? and status in ('placed','part_paid') and coalesce(paystack_reference,'')=?
                 """, reference, id, old == null ? "" : old) == 1;
     }
 
@@ -107,15 +109,22 @@ public class OrderRepository {
     public void markPaid(String id, String transaction) {
         jdbc.update("update orders set status='paid',paystack_transaction_id=?,paid_at=now(),updated_at=now() where id=?",
                 transaction, id);
-        // A payment that arrives after the shop cancelled the order waits for the shop to send it back.
+        reopenShopCancellation(id);
+    }
+
+    public void markPartPaid(String id) {
+        jdbc.update("update orders set status='part_paid',updated_at=now() where id=?", id);
+        reopenShopCancellation(id);
+    }
+
+    /** A payment that arrives after the shop cancelled the order waits for the shop to send it back. */
+    private void reopenShopCancellation(String id) {
         jdbc.update("update order_cancellations set status='requested',decided_at=null where order_id=? and status='approved' and shop_reason is not null", id);
     }
 
-    public List<Order> paidWithoutFee(int limit) {
-        return jdbc.rows("""
-                select * from orders where status='paid' and paystack_fee_kobo is null and paystack_transaction_id is not null
-                order by paid_at limit ?
-                """, OrderRepository::order, limit);
+    /** Null takes it off again, when the cancellation did not go ahead. */
+    public void setCancellationFee(String id, Integer fee) {
+        jdbc.update("update orders set cancellation_fee_kobo=? where id=?", fee, id);
     }
 
     public void cancel(String id) {
@@ -164,6 +173,8 @@ public class OrderRepository {
                 r.getString("customer_phone"), r.getString("customer_email"), r.getBoolean("pickup"), r.getString("delivery_location_id"),
                 r.getInt("subtotal_kobo"), r.getInt("delivery_fee_kobo"), r.getInt("total_kobo"),
                 r.getString("payment_access_token"), r.getString("paystack_reference"), r.getString("paystack_transaction_id"),
-                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"), JdbcSupport.instant(r, "updated_at"));
+                JdbcSupport.instant(r, "created_at"), JdbcSupport.instant(r, "paid_at"), JdbcSupport.instant(r, "updated_at"),
+                new PlanTerms(r.getString("payment_plan_id"), r.getString("plan_name"), r.getString("plan_kind"), r.getInt("plan_grace_days"),
+                        r.getInt("plan_fee_bps"), r.getObject("cancellation_fee_kobo", Integer.class)));
     }
 }

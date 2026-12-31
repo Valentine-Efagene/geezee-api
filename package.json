@@ -8,6 +8,7 @@
     "dev:setup": "bash infra/k8s/scripts/dev-setup.sh",
     "dev:refresh": "bash infra/k8s/scripts/dev-refresh.sh",
     "dev:down": "bash infra/k8s/scripts/dev-down.sh",
+    "dev:pass-days": "bash infra/k8s/scripts/dev-pass-days.sh",
     "test:e2e": "bash scripts/test-e2e.sh",
     "test:paystack": "bash scripts/test-paystack.sh",
     "test:setup": "bash infra/k8s/scripts/setup.sh",

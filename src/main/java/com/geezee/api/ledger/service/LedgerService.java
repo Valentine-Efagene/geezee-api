@@ -28,26 +28,51 @@ public class LedgerService {
         if (delivery > 0) lines.add(new JournalLine("4100",0,delivery));
         post("order-payment:" + id,"order_payment","Order payment " + shortId(id),
                 new PaymentMetadata(id, transaction),lines);
-        if (fee != null && ledger.savePaymentFee(id, fee)) postFee(id, transaction, fee, fee);
+        if (fee != null && ledger.savePaymentFee(id, fee)) postFee(id, id, transaction, fee, fee);
     }
+
+    /** Part of the price. It is owed to the customer, as goods or money back, until the order is paid for. */
+    @Transactional
+    public void postDeposit(Order order, String paymentId, int amount, String transaction, Integer fee) {
+        post("order-payment:" + paymentId, "order_payment", "Part payment " + shortId(order.id()), new PaymentMetadata(order.id(), transaction),
+                List.of(new JournalLine("1100", amount, 0), new JournalLine("2100", 0, amount)));
+        if (fee != null && ledger.savePaymentFee(paymentId, fee)) postFee(order.id(), paymentId, transaction, fee, fee);
+    }
+
+    /** The last payment makes it a sale. */
+    @Transactional
+    public void releaseDeposits(Order order) {
+        var lines = new ArrayList<>(List.of(new JournalLine("2100", order.totalKobo(), 0), new JournalLine("4000", 0, order.subtotalKobo())));
+        if (order.deliveryFeeKobo() > 0) lines.add(new JournalLine("4100", 0, order.deliveryFeeKobo()));
+        post("deposit-release:" + order.id(), "deposit_release", "Paid in full " + shortId(order.id()), new PaymentMetadata(order.id(), null), lines);
+    }
+
+    /** What the shop keeps from a part-paid order that was cancelled. */
+    @Transactional
+    public void postCancellationFee(String orderId, int fee) {
+        if (fee > 0) post("cancellation-fee:" + orderId, "cancellation_fee", "Cancellation fee " + shortId(orderId), new PaymentMetadata(orderId, null),
+                List.of(new JournalLine("2100", fee, 0), new JournalLine("4200", 0, fee)));
+    }
+
+    public boolean holdsDeposit(String orderId) { return ledger.holdsDeposit(orderId); }
 
     /**
      * For a payment booked before its fee was known. Its payout may have been synced since, and have booked the fee,
      * so only what the books are still short of is added. Returns false when the fee was already recorded.
      */
     @Transactional
-    public boolean recordMissingFee(String orderId, String transaction, int fee) {
+    public boolean recordMissingFee(String orderId, String paymentId, String transaction, int fee) {
         ledger.lockFees();
         int unbooked = unbooked(ledger.paymentFees(), fee);
-        if (!ledger.savePaymentFee(orderId, fee)) return false;
-        postFee(orderId, transaction, fee, unbooked);
-        ledger.dateFeeAsPaid(orderId);
+        if (!ledger.savePaymentFee(paymentId, fee)) return false;
+        postFee(orderId, paymentId, transaction, fee, unbooked);
+        ledger.dateFeeAsPaid(paymentId);
         return true;
     }
 
-    private void postFee(String orderId, String transaction, int fee, int unbooked) {
+    private void postFee(String orderId, String paymentId, String transaction, int fee, int unbooked) {
         if (unbooked == 0) return;
-        post("payment-fee:" + orderId, "paystack_fee", "Paystack fee " + shortId(orderId), new FeeMetadata(orderId, transaction, fee),
+        post("payment-fee:" + paymentId, "paystack_fee", "Paystack fee " + shortId(orderId), new FeeMetadata(orderId, transaction, fee),
                 List.of(new JournalLine("5100", unbooked, 0), new JournalLine("1100", 0, unbooked)));
     }
 
@@ -124,7 +149,11 @@ public class LedgerService {
 
     private String postLedgerRefund(String refundId, String orderId, int product, int shipping, String paidFrom) {
         var lines = new ArrayList<JournalLine>();
-        if (product > 0) lines.add(new JournalLine("4900", product, 0));
+        if (ledger.holdsDeposit(orderId)) {
+            lines.add(new JournalLine("2100", Math.addExact(product, shipping), 0));
+            product = Math.addExact(product, shipping);
+            shipping = 0;
+        } else if (product > 0) lines.add(new JournalLine("4900", product, 0));
         if (shipping > 0) lines.add(new JournalLine("4910", shipping, 0));
         lines.add(new JournalLine(paidFrom, 0, Math.addExact(product, shipping)));
         return post("order-refund:" + refundId, "order_refund", "Order refund " + shortId(orderId),

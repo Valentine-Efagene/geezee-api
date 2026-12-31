@@ -34,6 +34,14 @@ public class AdminOrdersRepository {
                 r.getLong("restocking_kept_kobo")));
     }
 
+    /** Orders still being paid for, the most overdue first. */
+    public List<String> partPaid() {
+        return jdbc.rows("""
+                select o.id from orders o where o.status='part_paid'
+                order by (select min(i.due_on) from order_installments i where i.order_id=o.id and i.paid_at is null),o.created_at limit 200
+                """, (r, n) -> r.getString("id"));
+    }
+
     public List<OrderRefund> refunds(String id) {
         return jdbc.rows("""
                 select r.id,r.product_refund_kobo,r.shipping_refund_kobo,r.withheld_product_kobo,r.net_refund_kobo,r.method::text,r.status::text,

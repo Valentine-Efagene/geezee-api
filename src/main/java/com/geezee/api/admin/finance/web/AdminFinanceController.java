@@ -21,6 +21,7 @@ class AdminFinanceController {
     }
 
     @GetMapping("/summary") Summary summary(@ModelAttribute FinanceQuery p) { return reporting.summary(p.toQuery()); }
+    @GetMapping("/daily-revenue") List<DailyRevenue> dailyRevenue() { return reporting.dailyRevenue(7); }
     @GetMapping("/journal") List<Journal> journal(@ModelAttribute FinanceQuery p) { return reporting.journal(p.toQuery()); }
     @GetMapping("/refunds") List<RefundReport> refunds(@ModelAttribute FinanceQuery p) { return reporting.refunds(p.toQuery()); }
     @GetMapping("/settlements") List<Journal> settlements() {

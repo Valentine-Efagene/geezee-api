@@ -43,6 +43,59 @@ public class LedgerRepository {
         jdbc.update("update order_refunds set journal_entry_id=? where id=?", journalEntryId, refundId);
     }
 
+    /** Includes failed refunds that reached Paystack, as it deducts them first and gives the money back later. */
+    public long paystackRefundsSent() {
+        return jdbc.scalar("""
+                select coalesce(sum(net_refund_kobo),0)::bigint from order_refunds
+                where method='paystack' and (paystack_refund_id is not null or status<>'failed')
+                """, Long.class);
+    }
+
+    public long settlementDeductions() {
+        return jdbc.scalar("""
+                select coalesce(sum((metadata->>'deductionKobo')::bigint),0)::bigint from journal_entries
+                where kind='paystack_settlement'
+                """, Long.class);
+    }
+
+    /** Makes changes that depend on the fee totals below take turns, until the transaction ends. */
+    public void lockFees() { jdbc.lock("select pg_advisory_xact_lock(hashtext('paystack-fees'))"); }
+
+    /** Everything on 5100, whether booked with a payment or a payout. */
+    public long feesBooked() {
+        return jdbc.scalar("""
+                select coalesce(sum(l.debit_kobo::bigint-l.credit_kobo),0)::bigint from journal_lines l
+                join ledger_accounts a on a.id=l.account_id where a.code='5100'
+                """, Long.class);
+    }
+
+    public long paymentFees() {
+        return jdbc.scalar("select coalesce(sum(paystack_fee_kobo),0)::bigint from orders", Long.class);
+    }
+
+    /** Payouts synced before fees were booked with payments did not save the total, but booked all of it. */
+    public long settlementFees() {
+        return jdbc.scalar("""
+                select coalesce(sum(coalesce((j.metadata->>'feesKobo')::bigint,
+                  (select sum(l.debit_kobo) from journal_lines l join ledger_accounts a on a.id=l.account_id
+                   where l.entry_id=j.id and a.code='5100'),0)),0)::bigint
+                from journal_entries j where j.kind='paystack_settlement'
+                """, Long.class);
+    }
+
+    /** False when the fee is already known. */
+    public boolean savePaymentFee(String orderId, int fee) {
+        return jdbc.update("update orders set paystack_fee_kobo=? where id=? and paystack_fee_kobo is null", fee, orderId) == 1;
+    }
+
+    /** Puts a fee that was found later in the same period as its payment. */
+    public void dateFeeAsPaid(String orderId) {
+        jdbc.update("""
+                update journal_entries fee set posted_at=paid.posted_at from journal_entries paid
+                where fee.reference=? and paid.reference=?
+                """, "payment-fee:" + orderId, "order-payment:" + orderId);
+    }
+
     public boolean journalExists(String reference) {
         return jdbc.scalar("select id from journal_entries where reference=?", String.class, reference) != null;
     }

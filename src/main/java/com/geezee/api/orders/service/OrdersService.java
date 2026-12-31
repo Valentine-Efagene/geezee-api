@@ -21,6 +21,7 @@ import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.*;
+import com.geezee.api.payments.service.PaymentFeeService;
 import com.geezee.api.payments.service.PaystackClient;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.users.domain.User;
@@ -71,17 +72,19 @@ public class OrdersService {
     private final CancellationRepository cancellations;
     private final RefundRepository refunds;
     private final OrderLinks links;
+    private final PaymentFeeService fees;
 
     public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
                          TransactionTemplate tx, UsersService users, CustomerAddressService addresses,
-                         CancellationRepository cancellations, RefundRepository refunds, OrderLinks links) {
+                         CancellationRepository cancellations, RefundRepository refunds, OrderLinks links,
+                         PaymentFeeService fees) {
         this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
-        this.cancellations = cancellations; this.refunds = refunds; this.links = links;
+        this.cancellations = cancellations; this.refunds = refunds; this.links = links; this.fees = fees;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -493,12 +496,13 @@ public class OrdersService {
         if ("paid".equals(order.status())) return order;
         var verified = paystack.verify(reference);
         if (verified != null && "success".equals(verified.status()) && verified.amount() != null && verified.transaction() != null) {
-            paid(reference, verified.amount(), verified.transaction());
+            paid(reference, verified.amount(), verified.transaction(), verified.fee());
         }
         return orders.find(order.id());
     }
 
-    public void paid(String reference, long amount, String transaction) {
+    /** {@code fee} is null when Paystack did not say. It is then looked up once the payment is safely booked. */
+    public void paid(String reference, long amount, String transaction, Integer fee) {
         String committedOrder = tx.execute(status -> {
             var order = orders.resolve(reference, true);
             if (order == null) {
@@ -523,7 +527,7 @@ public class OrdersService {
                         LOG.error("Order {} was paid after its stock was sold: variant {} × {}",
                                 order.id(), item.variantId(), item.quantity());
             orders.markPaid(order.id(), transaction);
-            ledger.postPayment(order, transaction);
+            ledger.postPayment(order, transaction, fee);
             return order.id();
         });
         if (committedOrder != null) {
@@ -531,6 +535,10 @@ public class OrdersService {
             catch (RuntimeException ex) { LOG.warn("Order confirmation failed", ex); }
             try { tellOwner(committedOrder); }
             catch (RuntimeException ex) { LOG.warn("New order email to the owner failed", ex); }
+            if (fee == null) {
+                try { fees.record(orders.find(committedOrder)); }
+                catch (RuntimeException ex) { LOG.warn("Paystack fee lookup failed", ex); }
+            }
         }
     }
 

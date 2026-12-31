@@ -29,7 +29,11 @@ public final class LedgerResponses {
 
     public record Summary(long grossProductRevenueKobo, long grossShippingRevenueKobo, long productRefundsKobo, long shippingRefundsKobo,
             long netProductKobo, long netShippingKobo, long netTotalKobo, long withheldRestockingKobo, long cashOutRefundsKobo,
-            long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount) {}
+            long paystackClearingBalanceKobo, long bankAndCashBalanceKobo, long refundCount, long paidOrderCount,
+            long paystackFeesKobo, long netAfterFeesKobo, long paymentsWithoutFeeCount, long restockingKeptKobo) {}
+
+    /** {@code day} is a Lagos calendar day, such as 2026-12-30. Net revenue is below 0 when more was refunded than collected. */
+    public record DailyRevenue(String day, long collectedKobo, long refundsKobo, long netRevenueKobo) {}
 
     public record Journal(String id, String reference, String kind, String postedAt, String description, JsonNode metadata,
             List<JournalLine> lines) {}
@@ -39,5 +43,5 @@ public final class LedgerResponses {
 
     public record RefundReport(String id, String orderId, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo,
             int netRefundKobo, String method, String status, String paystackRefundId, String note, String createdAt,
-            String customerName, String orderNumber) {}
+            String customerName, String orderNumber, String processedAt, int restockingKeptKobo) {}
 }

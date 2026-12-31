@@ -73,4 +73,9 @@ class UpgradeE2eTest extends ApiE2eTest {
         assertEquals("refunded", old.queryForObject("select payment_id from order_refunds where id='back'", String.class));
         assertEquals(0, old.queryForObject("select count(*) from order_installments", Integer.class));
     }
+
+    @Test @Order(4) @DisplayName("Pieces already sold are not waiting for stock")
+    void allocated() {
+        assertEquals(0, old.queryForObject("select count(*) from order_items i join orders o on o.id=i.order_id where i.allocated_at is distinct from o.created_at or i.tell_arrived", Integer.class));
+    }
 }

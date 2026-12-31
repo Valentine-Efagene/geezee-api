@@ -36,3 +36,11 @@ insert into payment_plans(id,name,kind,active,all_products,grace_days,cancellati
 insert into payment_plan_steps(plan_id,position,percent_bps,days_after)
   select 'dev-3-months',s.* from (values (1,4000,0),(2,3000,30),(3,3000,60)) s
   where not exists (select 1 from payment_plan_steps where plan_id='dev-3-months');
+
+-- Ife's 20" and Kemi can be pre-ordered.
+insert into payment_plans(id,name,kind,active,all_products,grace_days,cancellation_fee_bps) values
+  ('dev-preorder','Pre-order in two parts','preorder',true,true,7,1000)
+  on conflict do nothing;
+insert into payment_plan_steps(plan_id,position,percent_bps,days_after)
+  select 'dev-preorder',s.* from (values (1,5000,0),(2,5000,30)) s
+  where not exists (select 1 from payment_plan_steps where plan_id='dev-preorder');

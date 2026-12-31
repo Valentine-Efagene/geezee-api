@@ -6,6 +6,7 @@ import com.geezee.api.deliveries.repository.DeliveryRepository;
 import com.geezee.api.ledger.service.LedgerReportingService;
 import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.web.ApiTime;
 import java.time.Instant;
 import java.util.Objects;
@@ -19,8 +20,10 @@ public class DashboardService {
     private final DeliveryRepository deliveries;
     private final CancellationRepository cancellations;
     private final LedgerReportingService reporting;
+    private final PreOrders preOrders;
     public DashboardService(DashboardRepository dashboard, DeliveryRepository deliveries, CancellationRepository cancellations,
-            LedgerReportingService reporting) {
+            LedgerReportingService reporting, PreOrders preOrders) {
+        this.preOrders = preOrders;
         this.reporting = reporting;
         this.dashboard = dashboard; this.deliveries = deliveries; this.cancellations = cancellations;
     }
@@ -43,6 +46,6 @@ public class DashboardService {
                 today.collectedKobo(), today.refundsKobo()),
                 new AwaitingPayment(stats.count(), stats.totalKobo()), deliveries.countToFulfil(), low, recent, top,
                 cancellations.open().stream().map(c -> new CancellationRequest(c.orderId(), OrdersService.orderNumber(c.orderId()),
-                        c.customerName(), c.totalKobo(), c.reason(), ApiTime.iso(c.requestedAt()))).toList(), stats.lapsed());
+                        c.customerName(), c.totalKobo(), c.reason(), ApiTime.iso(c.requestedAt()))).toList(), stats.lapsed(), preOrders.slots());
     }
 }

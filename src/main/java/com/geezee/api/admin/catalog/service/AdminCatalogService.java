@@ -9,6 +9,7 @@ import com.geezee.api.admin.catalog.web.AdminCatalogResponses.*;
 import com.geezee.api.catalog.web.CatalogResponses.MediaView;
 import com.geezee.api.catalog.web.CatalogResponses.VariantView;
 import com.geezee.api.catalog.domain.CatalogRows.Variant;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.web.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminCatalogService {
     private final AdminCatalogRepository catalog;
-    public AdminCatalogService(AdminCatalogRepository catalog) { this.catalog = catalog; }
+    private final PreOrders preOrders;
+    public AdminCatalogService(AdminCatalogRepository catalog, PreOrders preOrders) { this.catalog = catalog; this.preOrders = preOrders; }
 
     public List<ProductListItem> list() {
         return catalog.products().stream().map(p -> new ProductListItem(p.id(), p.slug(), p.name(), p.texture(), p.colour(),
@@ -75,6 +77,7 @@ public class AdminCatalogService {
         if (variants != null) {
             saveVariants(productId, spelledAlike(variants, List.of(colour)), create ? List.of() : catalog.variants(productId), colour);
             catalog.releasePhotos(productId);
+            preOrders.allocate(catalog.variants(productId).stream().map(Variant::id).toList());
         }
         if (collections != null) replace(productId, collections);
         return get(productId);
@@ -110,6 +113,7 @@ public class AdminCatalogService {
         if (Boolean.TRUE.equals(edit.isDefault())) catalog.clearOtherDefaults(product, variant);
         verifyStoredVariants(product, status);
         catalog.releasePhotos(product);
+        if (edit.stock() != null) preOrders.allocate(List.of(variant));
         return get(product);
     }
 
@@ -259,10 +263,8 @@ public class AdminCatalogService {
     private static void verifyVariants(String status, List<Integer> prices) {
         if ("published".equals(status) && prices.isEmpty())
             throw new BadRequestException("Published products need at least one variant with price and stock");
-        for (var price : prices) {
+        for (var price : prices)
             if ("published".equals(status) && price <= 0) throw new BadRequestException("Published variants need a price above zero");
-            if ("coming_soon".equals(status) && price > 0) throw new BadRequestException("Coming soon products should not have sale prices yet");
-        }
     }
 
     private static String id() { return UUID.randomUUID().toString(); }

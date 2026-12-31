@@ -4,7 +4,6 @@ import com.geezee.api.persistence.JdbcSupport;
 import org.springframework.stereotype.Repository;
 import com.geezee.api.waitlist.domain.WaitlistEntry;
 import com.geezee.api.waitlist.domain.WaitlistEntry.Alert;
-import com.geezee.api.waitlist.domain.WaitlistEntry.Member;
 import com.geezee.api.waitlist.domain.WaitlistEntry.Product;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,23 +15,6 @@ public class WaitlistRepository {
 
     public WaitlistRepository(JdbcSupport jdbc) {
         this.jdbc = jdbc;
-    }
-
-
-    public String findComingSoonProduct(String slug) {
-        return jdbc.scalar("select id from products where slug=? and status='coming_soon'", String.class, slug);
-    }
-
-    public Member join(String id, String productId, String name, String email, String phone, String length) {
-        return jdbc.one("""
-                insert into product_waitlist(id,product_id,name,email,phone,preferred_length)
-                values (?,?,?,?,?,?) on conflict do nothing returning id,email
-                """, WaitlistRepository::member, id, productId, name, email, phone, length);
-    }
-
-    public Member findMember(String productId, String email) {
-        return jdbc.one("select id,email from product_waitlist where product_id=? and lower(email)=? and variant_id is null",
-                WaitlistRepository::member, productId, email);
     }
 
     public List<WaitlistEntry> list(String id) {
@@ -66,29 +48,6 @@ public class WaitlistRepository {
         jdbc.update("update product_waitlist set notify_status='failed',notify_error='Send failed' where id=?", id);
     }
 
-    /** The option, if it is on sale. */
-    public Integer stockOnSale(String slug, String variant) {
-        return jdbc.scalar("""
-                select v.stock from product_variants v join products p on p.id=v.product_id
-                where p.slug=? and v.id=? and p.status='published'
-                """, Integer.class, slug, variant);
-    }
-
-    /** Null when they are already waiting. Someone told before can ask again. */
-    public Member joinAlert(String id, String variant, String name, String email) {
-        return jdbc.one("""
-                insert into product_waitlist(id,product_id,variant_id,name,email) select ?,product_id,id,?,? from product_variants where id=?
-                on conflict (product_id, lower(email), coalesce(variant_id, '')) do update
-                  set notified_at=null,notify_status=null,notify_error=null,created_at=now(),name=coalesce(excluded.name,product_waitlist.name)
-                  where product_waitlist.notified_at is not null
-                returning id,email
-                """, WaitlistRepository::member, id, name, email, variant);
-    }
-
-    public Member findAlert(String variant, String email) {
-        return jdbc.one("select id,email from product_waitlist where variant_id=? and lower(email)=?", WaitlistRepository::member, variant, email);
-    }
-
     /** People whose option is back. {@code product} null means every product, leaving out emails that already failed. */
     public List<String> alertsDue(String product, int limit) {
         return jdbc.rows("""
@@ -108,10 +67,6 @@ public class WaitlistRepository {
                 where w.id=? and w.notified_at is null and v.stock>0 for update of w skip locked
                 """, (r, n) -> new Alert(r.getString("id"), r.getString("name"), r.getString("email"), r.getString("variant_id"),
                 r.getString("label"), r.getString("product_name"), r.getString("slug")), id);
-    }
-
-    private static Member member(ResultSet r, int n) throws SQLException {
-        return new Member(r.getString("id"), r.getString("email"));
     }
 
     private static WaitlistEntry entry(ResultSet r, int n) throws SQLException {

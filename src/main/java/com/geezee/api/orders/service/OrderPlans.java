@@ -9,6 +9,7 @@ import com.geezee.api.orders.web.OrderResponses.InstallmentView;
 import com.geezee.api.orders.web.OrderResponses.PlanView;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.plans.domain.Schedule;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.web.ApiStatusException;
 import com.geezee.api.web.ApiTime;
 import java.util.List;
@@ -31,11 +32,12 @@ public class OrderPlans {
     private final RefundRepository refunds;
     private final CancellationRepository cancellations;
     private final LedgerService ledger;
+    private final PreOrders preOrders;
 
     public OrderPlans(OrderRepository orders, OrderPaymentRepository payments, RefundRepository refunds,
-            CancellationRepository cancellations, LedgerService ledger) {
+            CancellationRepository cancellations, LedgerService ledger, PreOrders preOrders) {
         this.orders = orders; this.payments = payments; this.refunds = refunds;
-        this.cancellations = cancellations; this.ledger = ledger;
+        this.cancellations = cancellations; this.ledger = ledger; this.preOrders = preOrders;
     }
 
     /** Null for an order paid in full. */
@@ -50,7 +52,7 @@ public class OrderPlans {
                 open ? due(installments, next, paid) : null, open && next.dueOn() != null ? next.dueOn().toString() : null,
                 open && next.dueOn() != null && next.dueOn().isBefore(today), "part_paid".equals(order.status()) && payments.pastGrace(order.id()),
                 open, order.plan().feeBps(), order.plan().graceDays(), order.plan().cancellationFeeKobo(),
-                installments.stream().map(i -> new InstallmentView(i.position(), i.amountKobo(), i.daysAfter(),
+                !"cancelled".equals(order.status()) && preOrders.waiting(order), installments.stream().map(i -> new InstallmentView(i.position(), i.amountKobo(), i.daysAfter(),
                         i.dueOn() == null ? null : i.dueOn().toString(), ApiTime.iso(i.paidAt()))).toList());
     }
 

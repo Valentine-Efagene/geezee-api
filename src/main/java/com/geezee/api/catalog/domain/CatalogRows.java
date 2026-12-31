@@ -5,7 +5,7 @@ import java.util.List;
 public final class CatalogRows {
     private CatalogRows() {}
 
-    public record Product(String id, String slug, String name, String description, String careGuide, String deliveryInfo, String texture, String colour, String laceType, boolean isNewSeason, String status) {}
+    public record Product(String id, String slug, String name, String description, String careGuide, String deliveryInfo, String texture, String colour, String laceType, boolean isNewSeason, String status, boolean takesPreOrders) {}
 
     public record Collection(String slug, String name, String description) {}
 

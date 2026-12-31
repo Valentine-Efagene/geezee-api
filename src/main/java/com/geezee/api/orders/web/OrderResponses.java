@@ -31,8 +31,10 @@ public final class OrderResponses {
      * An order paid in parts. The next payment is null when there is none to make. {@code late} is past its due date, and
      * {@code lapsed} is also past the days the plan allows. {@code feeBps} is kept from what was paid if the customer cancels.
      */
+    /** {@code waitingForStock} is a pre-order whose piece is not in the shop yet. */
     public record PlanView(String name, String kind, int paidKobo, int outstandingKobo, Integer nextAmountKobo, String nextDueOn,
-            boolean late, boolean lapsed, boolean canPay, int feeBps, int graceDays, Integer cancellationFeeKobo, List<InstallmentView> payments) {}
+            boolean late, boolean lapsed, boolean canPay, int feeBps, int graceDays, Integer cancellationFeeKobo,
+            boolean waitingForStock, List<InstallmentView> payments) {}
 
     /** {@code dueOn} is a day such as 2026-12-30, and null until the first payment. {@code paidAt} is null until it is covered. */
     public record InstallmentView(int position, int amountKobo, int daysAfter, String dueOn, String paidAt) {}

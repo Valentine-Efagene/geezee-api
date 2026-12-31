@@ -22,7 +22,7 @@ public class CatalogRepository {
 
     public List<Product> featured() {
         return jdbc.rows("""
-                SELECT * FROM products
+                SELECT *, takes_preorders(id) AS preorders FROM products
                 WHERE status IN ('published', 'coming_soon') AND featured_sort_order IS NOT NULL
                 ORDER BY featured_sort_order ASC
                 LIMIT 6
@@ -31,7 +31,7 @@ public class CatalogRepository {
 
     public List<Product> newSeason() {
         return jdbc.rows("""
-                SELECT * FROM products
+                SELECT *, takes_preorders(id) AS preorders FROM products
                 WHERE status IN ('published', 'coming_soon') AND is_new_season = true
                 ORDER BY created_at DESC
                 LIMIT 8
@@ -46,7 +46,7 @@ public class CatalogRepository {
     }
 
     public List<Product> products(ProductFilter query) {
-        var sql = new StringBuilder("SELECT * FROM products WHERE 1=1");
+        var sql = new StringBuilder("SELECT *, takes_preorders(id) AS preorders FROM products WHERE 1=1");
         var args = new ArrayList<Object>();
         if ("coming_soon".equals(query.availability())) {
             sql.append(" AND status = 'coming_soon'");
@@ -90,6 +90,8 @@ public class CatalogRepository {
                 args.add(query.length());
             }
             if (query.minPriceKobo() != null || query.maxPriceKobo() != null) {
+                // The price of a piece coming soon is only shown when it can be pre-ordered.
+                sql.append(" AND (products.status = 'published' OR takes_preorders(products.id))");
                 sql.append(" AND v.price_kobo > 0 AND v.price_kobo BETWEEN ? AND ?");
                 args.add(query.minPriceKobo() == null ? 0 : query.minPriceKobo());
                 args.add(query.maxPriceKobo() == null ? Integer.MAX_VALUE : query.maxPriceKobo());
@@ -111,7 +113,7 @@ public class CatalogRepository {
 
     public Product find(String slug) {
         return jdbc.one("""
-                SELECT * FROM products
+                SELECT *, takes_preorders(id) AS preorders FROM products
                 WHERE slug = ? AND status IN ('published', 'coming_soon')
                 LIMIT 1
                 """, CatalogRepository::product, slug);
@@ -184,6 +186,6 @@ public class CatalogRepository {
     private static Product product(ResultSet r, int n) throws SQLException {
         return new Product(r.getString("id"), r.getString("slug"), r.getString("name"), r.getString("description"),
                 r.getString("care_guide"), r.getString("delivery_info"), r.getString("texture"), r.getString("colour"),
-                r.getString("lace_type"), r.getBoolean("is_new_season"), r.getString("status"));
+                r.getString("lace_type"), r.getBoolean("is_new_season"), r.getString("status"), r.getBoolean("preorders"));
     }
 }

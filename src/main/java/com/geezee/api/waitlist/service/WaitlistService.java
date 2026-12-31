@@ -3,13 +3,11 @@ package com.geezee.api.waitlist.service;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.notifications.service.TransactionalEmailService;
 import com.geezee.api.waitlist.repository.WaitlistRepository;
-import com.geezee.api.waitlist.web.JoinWaitlistRequest;
 import com.geezee.api.waitlist.web.WaitlistResponses.*;
 import com.geezee.api.web.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,30 +23,6 @@ public class WaitlistService {
     public WaitlistService(WaitlistRepository waitlist, TransactionalEmailService emails, GeezeeProperties config,
                            TransactionTemplate transactions, StockAlerts alerts) {
         this.waitlist = waitlist; this.emails = emails; this.config = config; this.transactions = transactions; this.alerts = alerts;
-    }
-
-    public Joined join(String slug, JoinWaitlistRequest body) {
-        if (body.variantId() != null) return joinAlert(slug, body);
-        var product = waitlist.findComingSoonProduct(slug);
-        if (product == null) throw new NotFoundException("Product not found");
-        var name = body.cleanName();
-        var address = body.address();
-        var row = waitlist.join(UUID.randomUUID().toString(), product, name, address, body.cleanPhone(), body.length());
-        if (row != null) return new Joined(row.id(), row.email(), false);
-        row = waitlist.findMember(product, address);
-        if (row == null) throw new ApiStatusException(HttpStatus.CONFLICT, "You are already on the waitlist for this product");
-        return new Joined(row.id(), row.email(), true);
-    }
-
-    private Joined joinAlert(String slug, JoinWaitlistRequest body) {
-        var stock = waitlist.stockOnSale(slug, body.variantId());
-        if (stock == null) throw new NotFoundException("Product not found");
-        if (stock > 0) throw new ApiStatusException(HttpStatus.CONFLICT, "This option is in stock now. Reload the page to buy it");
-        var address = body.address();
-        var row = waitlist.joinAlert(UUID.randomUUID().toString(), body.variantId(), body.optionalName(), address);
-        if (row != null) return new Joined(row.id(), row.email(), false);
-        row = waitlist.findAlert(body.variantId(), address);
-        return new Joined(row.id(), row.email(), true);
     }
 
     public List<Entry> list(String id) {

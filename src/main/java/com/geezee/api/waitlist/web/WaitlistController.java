@@ -2,22 +2,16 @@ package com.geezee.api.waitlist.web;
 
 import com.geezee.api.waitlist.service.WaitlistService;
 import com.geezee.api.waitlist.web.WaitlistResponses.*;
-import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/** People who joined the free lists before pre-orders replaced them. They are still told, but nobody new can join. */
 @RestController
 class WaitlistController {
     private final WaitlistService waitlist;
     WaitlistController(WaitlistService waitlist) { this.waitlist = waitlist; }
-
-    @PostMapping("/products/{slug}/waitlist")
-    ResponseEntity<Joined> join(@PathVariable String slug, @Valid @RequestBody JoinWaitlistRequest body) {
-        var result = waitlist.join(slug, body);
-        return ResponseEntity.status(result.alreadyJoined() ? HttpStatus.OK : HttpStatus.CREATED).body(result);
-    }
 
     @GetMapping("/admin/products/{id}/waitlist")
     List<Entry> list(@PathVariable String id) { return waitlist.list(id); }

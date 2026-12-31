@@ -120,11 +120,13 @@ class ProductAdminE2eTest extends ApiE2eTest {
         assertEquals(12_000_000, product().path("variants").get(0).path("priceKobo").asInt());
     }
 
-    @Test @Order(13) @DisplayName("Coming soon needs a description, a collection and no prices")
+    @Test @Order(13) @DisplayName("Coming soon needs a description and a collection, and shoppers do not see its price")
     void comingSoonRules() {
         post("/admin/products", with(product("soon-a", "coming_soon"), "description", ""), admin).expect(400);
         post("/admin/products", with(product("soon-b", "coming_soon"), "collectionSlugs", List.of()), admin).expect(400);
-        post("/admin/products", product("soon-c", "coming_soon", variant("soon-c-18", 1_000_000, 1)), admin).expect(400);
+        post("/admin/products", product("soon-c", "coming_soon", variant("soon-c-18", 1_000_000, 0)), admin).expect(201);
+        assertEquals(0, get("/products/soon-c").expect(200).body().path("variants").get(0).path("priceKobo").asInt());
+        assertEquals(0, get("/products?minPriceKobo=900000&maxPriceKobo=1100000").expect(200).body().size());
         post("/admin/products", product("soon-d", "coming_soon"), admin).expect(201);
     }
 

@@ -1,6 +1,7 @@
 package com.geezee.api.orders.service;
 
 import com.geezee.api.orders.repository.OrderRepository;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.waitlist.service.StockAlerts;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
@@ -21,10 +22,14 @@ public class UnpaidOrders {
     private final TransactionTemplate tx;
     private final StockAlerts alerts;
     private final PaymentReminders reminders;
+    private final PreOrders preOrders;
+    private final ArrivalEmails arrivals;
     private final AtomicLong lastRun = new AtomicLong();
 
-    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx, StockAlerts alerts, PaymentReminders reminders) {
+    public UnpaidOrders(OrderRepository orders, TransactionTemplate tx, StockAlerts alerts, PaymentReminders reminders,
+            PreOrders preOrders, ArrivalEmails arrivals) {
         this.orders = orders; this.tx = tx; this.alerts = alerts; this.reminders = reminders;
+        this.preOrders = preOrders; this.arrivals = arrivals;
     }
 
     /** At most once a minute, and never a reason for a page to fail. */
@@ -36,6 +41,7 @@ public class UnpaidOrders {
             // Also covers stock that came back from a cancelled order.
             alerts.sendSome();
             reminders.sendSome();
+            arrivals.sendSome();
         } catch (RuntimeException ex) { LOG.warn("Could not release unpaid orders", ex); }
     }
 
@@ -43,7 +49,7 @@ public class UnpaidOrders {
         // One transaction each, so stock rows are always locked in the same order as at checkout.
         for (var id : orders.unpaidFor(HOLD_MINUTES)) tx.executeWithoutResult(status -> {
             if (!orders.cancelUnpaidFor(id, HOLD_MINUTES)) return;
-            for (var item : orders.quantitiesToRestock(id)) orders.restock(item);
+            preOrders.release(id);
         });
     }
 }

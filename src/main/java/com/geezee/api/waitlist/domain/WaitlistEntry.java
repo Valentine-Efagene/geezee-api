@@ -9,6 +9,4 @@ public record WaitlistEntry(String id, String productId, String name, String ema
 
     /** One person to tell that one option is back. */
     public record Alert(String id, String name, String email, String variantId, String variantLabel, String productName, String slug) {}
-
-    public record Member(String id, String email) {}
 }

@@ -290,6 +290,23 @@
      }
     },
     {
+     "code": "preorder_arrived",
+     "kind": "message",
+     "layoutCode": "layout_standard",
+     "name": "Pre-order arrived",
+     "description": "Sent to the customer when the piece they pre-ordered is in the shop.",
+     "subject": "Your pre-order is here (order {{orderNumber}})",
+     "textBody": "{{greeting}}\n\nYour pre-order has arrived.\n\n{{orderItems}}\n\n{{message}}\n\nSee your order: {{trackingUrl}}",
+     "htmlBody": "<p style=\"margin:0 0 16px;\">{{greeting}}</p>\n<p style=\"margin:0 0 4px;font-size:18px;font-weight:600;\">Your pre-order has arrived</p>\n<p style=\"margin:0 0 16px;color:#78716c;font-size:14px;\">Order {{orderNumber}}</p>\n<p style=\"margin:0 0 16px;\">{{orderItems}}</p>\n<p style=\"margin:0;\">{{message}}</p>\n<p style=\"margin:16px 0 0;\"><a href=\"{{trackingUrl}}\" style=\"color:#1c1917;\">See your order</a></p>",
+     "sampleVariables": {
+      "greeting": "Hi Ada,",
+      "orderNumber": "3F9A12BC",
+      "orderItems": "Silk straight — 22\" × 1",
+      "message": "It is fully paid, so we are getting it ready to send.",
+      "trackingUrl": "https://example.com/track?order=3F9A12BC"
+     }
+    },
+    {
      "code": "new_plan_order",
      "kind": "message",
      "layoutCode": "layout_standard",

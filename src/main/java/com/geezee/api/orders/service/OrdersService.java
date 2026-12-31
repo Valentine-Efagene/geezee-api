@@ -27,6 +27,7 @@ import com.geezee.api.payments.service.PaystackClient;
 import com.geezee.api.plans.domain.PaymentPlan;
 import com.geezee.api.plans.domain.Schedule;
 import com.geezee.api.plans.service.PlanService;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.users.domain.User;
 import com.geezee.api.users.service.UsersService;
@@ -80,19 +81,21 @@ public class OrdersService {
     private final OrderPaymentRepository payments;
     private final OrderPlans orderPlans;
     private final PlanService plans;
+    private final PreOrders preOrders;
 
     public OrdersService(OrderRepository orders, DeliveryLocationService locations,
                          ShopSettingsService settings, PaystackClient paystack, LedgerService ledger,
                          TransactionalEmailService email, DeliveriesService deliveries, GeezeeProperties config,
                          TransactionTemplate tx, UsersService users, CustomerAddressService addresses,
                          CancellationRepository cancellations, RefundRepository refunds, OrderLinks links,
-                         PaymentFeeService fees, OrderPaymentRepository payments, OrderPlans orderPlans, PlanService plans) {
+                         PaymentFeeService fees, OrderPaymentRepository payments, OrderPlans orderPlans, PlanService plans,
+                         PreOrders preOrders) {
         this.orders = orders; this.locations = locations; this.settings = settings;
         this.paystack = paystack; this.ledger = ledger; this.email = email;
         this.deliveries = deliveries; this.config = config; this.tx = tx;
         this.users = users; this.addresses = addresses;
         this.cancellations = cancellations; this.refunds = refunds; this.links = links; this.fees = fees;
-        this.payments = payments; this.orderPlans = orderPlans; this.plans = plans;
+        this.payments = payments; this.orderPlans = orderPlans; this.plans = plans; this.preOrders = preOrders;
     }
 
     private record SelectedVariant(Variant variant, int quantity) {}
@@ -163,17 +166,20 @@ public class OrdersService {
             if (!ids.add(line.variantId())) throw new BadRequestException("One or more variants are invalid");
             var variant = orders.findVariant(line.variantId());
             if (variant == null) throw new BadRequestException("One or more variants are invalid");
-            if (!"published".equals(variant.productStatus()))
-                throw new BadRequestException(variant.productName() + " is not available for purchase");
-            if (variant.stock() < line.quantity()) throw stock(variant);
             subtotal += (long) variant.priceKobo() * line.quantity();
             if (subtotal > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
             variants.add(new SelectedVariant(variant, line.quantity()));
         }
+        var plan = plans.require(input.planId(), variants.stream().map(v -> v.variant().productId()).toList());
+        boolean preOrder = PaymentPlan.PREORDER.equals(plan.kind());
+        if (preOrder) checkPreOrder(variants);
+        else for (var item : variants) {
+            if (!"published".equals(item.variant().productStatus()))
+                throw new BadRequestException(item.variant().productName() + " is not available for purchase");
+            if (item.variant().stock() < item.quantity()) throw stock(item.variant());
+        }
         int fee = deliveryFee(input, shop.defaultDeliveryFeeKobo());
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
-        var plan = plans.require(input.planId(), variants.stream().map(v -> v.variant().productId()).toList());
-        if (PaymentPlan.PREORDER.equals(plan.kind())) throw new BadRequestException("This plan is only for pre-orders");
         var schedule = Schedule.of((int) subtotal, fee, plan.steps());
         if (schedule.isEmpty()) throw new ApiStatusException(HttpStatus.CONFLICT, "This order is too small to pay in parts", "PLAN_UNAVAILABLE");
         if (input.expectedTotalKobo() != null && input.expectedTotalKobo() != subtotal + fee)
@@ -186,10 +192,16 @@ public class OrdersService {
         if (!plan.full()) payments.schedule(id, schedule);
         saveAddress(resolved, userId);
         // Lock stock rows in consistent order across checkouts, regardless of cart order.
-        for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
+        if (!preOrder) for (var item : variants.stream().sorted(Comparator.comparing(i -> i.variant().id())).toList())
             if (!orders.reserveStock(item.variant().id(), item.quantity())) throw stock(item.variant());
-        for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity());
+        for (var item : variants) orders.insertItem(UUID.randomUUID().toString(), id, item.variant(), item.quantity(), preOrder);
         return checkoutResponse(order);
+    }
+
+    private static void checkPreOrder(List<SelectedVariant> variants) {
+        if (variants.size() != 1 || variants.get(0).quantity() != 1) throw new BadRequestException("Pre-order one piece at a time");
+        if (!PreOrders.outOfReach(variants.get(0).variant()))
+            throw new ApiStatusException(HttpStatus.CONFLICT, "This is in stock now, so there is no need to pre-order it", "PLAN_UNAVAILABLE");
     }
 
     private void saveAddress(Resolved resolved, String userId) {
@@ -204,18 +216,18 @@ public class OrdersService {
     private void release(String id) {
         orders.cancel(id);
         orders.releaseCheckoutKey(id);
-        for (var item : orders.quantitiesToRestock(id)) orders.restock(item);
+        preOrders.release(id);
     }
 
     private boolean sameBag(String id, CheckoutCommand input) {
-        var held = orders.quantitiesToRestock(id).stream().collect(Collectors.toMap(Restock::variantId, Restock::quantity));
+        var held = orders.quantities(id).stream().collect(Collectors.toMap(Restock::variantId, Restock::quantity));
         return held.size() == input.lines().size()
                 && input.lines().stream().allMatch(line -> Objects.equals(held.get(line.variantId()), line.quantity()));
     }
 
     private boolean sharesPiece(String id, CheckoutCommand input) {
         var wanted = input.lines().stream().map(CheckoutCommand.Line::variantId).collect(Collectors.toSet());
-        return orders.quantitiesToRestock(id).stream().anyMatch(held -> wanted.contains(held.variantId()));
+        return orders.quantities(id).stream().anyMatch(held -> wanted.contains(held.variantId()));
     }
 
     /** Before a changed bag replaces an order, makes sure it was not paid a moment ago. */
@@ -515,19 +527,20 @@ public class OrdersService {
         var cancellation = cancellation(order.id());
         long refunded = refunds.processed(order.id());
         return new TrackedOrder(orderNumber(order.id()), order.status(), ApiTime.iso(order.createdAt()), paidAt, summary,
-                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, pickup, tracking, location),
+                items(order.id()), pickup, pickup ? pickupAddress() : null, tracking, estimate(order, preOrders.readyAt(order), pickup, tracking, location),
                 buyer ? actions(order, tracking, cancellation, refunded) : null, buyer ? forCustomer(cancellation) : withoutWords(forCustomer(cancellation)), refunded,
                 orderPlans.view(order));
     }
 
     /** Null when there is nothing left to wait for. */
-    private static Estimate estimate(Order order, boolean pickup, Tracking tracking, DeliveryLocation location) {
+    private static Estimate estimate(Order order, java.time.Instant ready, boolean pickup, Tracking tracking, DeliveryLocation location) {
         boolean arrived = tracking != null && DeliveryStatus.of(tracking.status()) == DeliveryStatus.DELIVERED;
         if (pickup || arrived || location == null || "cancelled".equals(order.status())) return null;
+        // Nobody knows yet when a pre-order will arrive.
+        if (ready == null && PaymentPlan.PREORDER.equals(order.plan().kind())) return null;
         var time = DeliveryTime.to(location.state());
-        var paid = order.paidAt();
-        return new Estimate(time.minDays, time.maxDays, paid == null ? null : time.earliest(paid).toString(),
-                paid == null ? null : time.latest(paid).toString());
+        return new Estimate(time.minDays, time.maxDays, ready == null ? null : time.earliest(ready).toString(),
+                ready == null ? null : time.latest(ready).toString());
     }
 
     public List<PublicOrder> mine(String user) {
@@ -559,7 +572,9 @@ public class OrdersService {
             if (!order.plan().full()) {
                 boolean revived = "cancelled".equals(order.status());
                 var booked = orderPlans.book(order, reference, amount, transaction, fee);
-                if (booked != null && booked.first() && revived) reserveAgain(order);
+                boolean preOrder = PaymentPlan.PREORDER.equals(order.plan().kind());
+                if (booked != null && booked.first() && preOrder) preOrders.allocateFor(order.id());
+                else if (booked != null && booked.first() && revived) reserveAgain(order);
                 partPayment[0] = booked;
                 return null;
             }
@@ -601,7 +616,7 @@ public class OrdersService {
     }
 
     private void reserveAgain(Order order) {
-        for (var item : orders.quantitiesToRestock(order.id()))
+        for (var item : orders.quantities(order.id()))
             if (!orders.reserveStock(item.variantId(), item.quantity()))
                 LOG.error("Order {} was paid after its stock was sold: variant {} × {}", order.id(), item.variantId(), item.quantity());
     }
@@ -646,7 +661,7 @@ public class OrdersService {
         // A decline on a link the shopper has since replaced must not cancel the attempt in progress.
         if (!"placed".equals(order.status()) || !reference.equals(reference(order)) && !reference.equals(order.id())) return;
         orders.cancel(order.id());
-        for (var item : orders.quantitiesToRestock(order.id())) orders.restock(item);
+        preOrders.release(order.id());
     }
 
     /** Someone who paid for delivery may still collect it themselves. */
@@ -665,7 +680,7 @@ public class OrdersService {
         return new PublicOrder(order.id(), order.status(), order.customerName(), order.customerEmail(), order.customerPhone(),
                 order.subtotalKobo(), order.deliveryFeeKobo(), order.totalKobo(), ApiTime.iso(order.createdAt()), orderNumber(order.id()),
                 delivery(location), items(order.id()), pickup, pickup ? pickupAddress() : null, tracking,
-                order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, pickup, tracking, location),
+                order.paidAt() == null ? null : ApiTime.iso(order.paidAt()), estimate(order, preOrders.readyAt(order), pickup, tracking, location),
                 actions(order, tracking, cancellation, refunded), forCustomer(cancellation), refunded, links.pageKey(order),
                 orderPlans.view(order));
     }
@@ -696,17 +711,22 @@ public class OrdersService {
                 entry("deliveryAddress", order.pickup() ? "Pickup from " + Objects.requireNonNullElse(pickupAddress(), "our shop")
                         + ". We will email you when it is ready."
                         : DeliveryLocationService.line(location)),
-                entry("deliveryEstimate", estimateLine(order, location)),
+                entry("deliveryEstimate", preOrders.waiting(order) ? "We will email you when your piece arrives."
+                        : estimateLine(order, preOrders.readyAt(order), location)),
                 entry("orderItems", itemsText(items, formatter)),
                 entry("orderItemsHtml", itemsHtml(items, formatter)),
                 entry("trackingUrl", links.trackingUrl(order))));
     }
 
-    private static String estimateLine(Order order, DeliveryLocation location) {
-        if (order.pickup() || location == null || order.paidAt() == null) return "";
+    private static String estimateLine(Order order, java.time.Instant ready, DeliveryLocation location) {
+        if (order.pickup() || location == null || ready == null) return "";
         var time = DeliveryTime.to(location.state());
-        return "Expected " + SHORT_DATE.format(time.earliest(order.paidAt())) + " to " + SHORT_DATE.format(time.latest(order.paidAt()))
+        return "Expected " + SHORT_DATE.format(time.earliest(ready)) + " to " + SHORT_DATE.format(time.latest(ready))
                 + " (about " + time.minDays + "–" + time.maxDays + " business days after payment)";
+    }
+
+    static String itemNames(List<Item> items) {
+        return items.stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity()).collect(Collectors.joining("\n"));
     }
 
     private static String itemsText(List<Item> items, java.text.DecimalFormat formatter) {
@@ -725,8 +745,7 @@ public class OrdersService {
                 "totalFormatted", "₦" + formatter.format(order.totalKobo() / 100.0),
                 "customerName", order.customerName(), "customerPhone", order.customerPhone(), "customerEmail", order.customerEmail(),
                 "deliveryAddress", order.pickup() ? "Pickup" : DeliveryLocationService.line(locations.find(order.deliveryLocationId())),
-                "orderItems", items.stream().map(i -> i.productName() + " — " + i.variantLabel() + " × " + i.quantity())
-                        .collect(java.util.stream.Collectors.joining("\n")),
+                "orderItems", itemNames(items),
                 "orderItemsHtml", itemsHtml(items, formatter),
                 "orderUrl", config.storeUrl() + "/admin/orders/" + id);
         for (String to : ownerEmails()) email.sendTemplateSafe("new_order", to, variables);

@@ -6,8 +6,10 @@ import com.geezee.api.orders.domain.CheckoutCommand.Line;
 import com.geezee.api.orders.repository.OrderPaymentRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.*;
+import com.geezee.api.plans.domain.PaymentPlan;
 import com.geezee.api.plans.domain.Schedule;
 import com.geezee.api.plans.service.PlanService;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.BadRequestException;
 import java.util.ArrayList;
@@ -29,14 +31,17 @@ public class QuoteService {
         this.orders = orders; this.payments = payments; this.plans = plans; this.settings = settings; this.locations = locations;
     }
 
-    public Quote quote(List<Line> lines, boolean pickup, String state) {
+    /** {@code preOrder} asks for the ways to pre-order one piece. There are none while it is in stock. */
+    public Quote quote(List<Line> lines, boolean pickup, String state, boolean preOrder) {
         var products = new HashSet<String>();
         var quoted = new ArrayList<QuoteLine>();
         long subtotal = 0;
+        boolean waiting = lines.size() == 1 && lines.get(0).quantity() == 1;
         for (var line : lines) {
             var variant = orders.findVariant(line.variantId());
             if (variant == null) throw new BadRequestException("One or more variants are invalid");
             products.add(variant.productId());
+            waiting &= PreOrders.outOfReach(variant);
             quoted.add(new QuoteLine(variant.id(), line.quantity(), variant.priceKobo()));
             subtotal += (long) variant.priceKobo() * line.quantity();
         }
@@ -44,7 +49,9 @@ public class QuoteService {
         if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
         int price = (int) subtotal, total = price + fee;
         var today = payments.today();
-        var offered = plans.all().stream().filter(plan -> plan.active() && !"preorder".equals(plan.kind()) && plan.covers(products))
+        boolean canPreOrder = waiting;
+        var offered = plans.all().stream().filter(plan -> plan.active() && plan.covers(products)
+                        && (PaymentPlan.PREORDER.equals(plan.kind()) ? preOrder && canPreOrder : !preOrder))
                 .map(plan -> new QuotePlan(plan.id(), plan.name(), plan.kind(), total, plan.cancellationFeeBps(), plan.graceDays(),
                         Schedule.of(price, fee, plan.steps()).stream()
                                 .map(p -> new QuotePayment(p.amountKobo(), today.plusDays(p.daysAfter()).toString())).toList()))

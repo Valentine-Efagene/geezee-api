@@ -14,6 +14,7 @@ import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.web.OrderResponses.CancellationTerms;
 import com.geezee.api.payments.repository.RefundRepository;
 import com.geezee.api.payments.service.RefundService;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.web.ApiStatusException;
 import com.geezee.api.web.BadRequestException;
 import com.geezee.api.web.NotFoundException;
@@ -40,6 +41,7 @@ public class CancellationService {
     private final LedgerService ledger;
     private final OrderPaymentRepository payments;
     private final OrderPlans plans;
+    private final PreOrders preOrders;
     private final TransactionalEmailService email;
     private final GeezeeProperties config;
     private final TransactionTemplate tx;
@@ -48,11 +50,11 @@ public class CancellationService {
     public CancellationService(OrdersService orders, OrderRepository rows, CancellationRepository cancellations,
             DeliveryRepository deliveries, RefundService refunds, RefundRepository refundRows, LedgerService ledger,
             TransactionalEmailService email, GeezeeProperties config, TransactionTemplate tx, OrderLinks links,
-            OrderPaymentRepository payments, OrderPlans plans) {
+            OrderPaymentRepository payments, OrderPlans plans, PreOrders preOrders) {
         this.orders = orders; this.rows = rows; this.cancellations = cancellations; this.deliveries = deliveries;
         this.refunds = refunds; this.refundRows = refundRows; this.ledger = ledger;
         this.email = email; this.config = config; this.tx = tx; this.links = links;
-        this.payments = payments; this.plans = plans;
+        this.payments = payments; this.plans = plans; this.preOrders = preOrders;
     }
 
     public void cancel(String id, String token, SessionUser user, String reason) {
@@ -104,7 +106,7 @@ public class CancellationService {
         catch (RuntimeException ex) {
             // One payment of several may have gone back, and then the order cannot carry on.
             if (!order.plan().full() && refundRows.committed(id) > before) throw conflict(PARTLY_SENT);
-            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); rows.setCancellationFee(id, null); });
+            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); carryOn(id); });
             throw ex;
         }
         finish(id, message, actor);
@@ -133,11 +135,13 @@ public class CancellationService {
         if (request.byShop()) {
             // The customer was never told, so there is nothing to take back.
             if (refundRows.committed(id) >= rows.find(id).totalKobo()) throw conflict("The refund was already sent, so finish cancelling this order");
-            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); rows.setCancellationFee(id, null); });
+            tx.executeWithoutResult(t -> { cancellations.dropByShop(id); carryOn(id); });
             return;
         }
-        if (!cancellations.decide(id, "declined", message, actor)) throw conflict("This request was already decided");
-        rows.setCancellationFee(id, null);
+        tx.executeWithoutResult(t -> {
+            if (!cancellations.decide(id, "declined", message, actor)) throw conflict("This request was already decided");
+            carryOn(id);
+        });
         tellCustomer(rows.find(id), "We could not cancel your order", "Your order is going ahead as planned.", message);
     }
 
@@ -147,13 +151,19 @@ public class CancellationService {
             if (!cancellations.decide(id, "approved", note, actor)) throw conflict("This request was already decided");
             // Already cancelled means only a later payment was sent back.
             if ("cancelled".equals(order.status())) return;
-            for (var item : rows.quantitiesToRestock(id)) rows.restock(item);
+            if ("part_paid".equals(order.status())) rows.cancel(id);
+            preOrders.release(id);
             if (!"part_paid".equals(order.status())) return;
-            rows.cancel(id);
             var fee = order.plan().cancellationFeeKobo();
             if (fee != null) ledger.postCancellationFee(id, fee);
         });
         tellCustomer(rows.find(id), CANCELLED, refundMessage(rows.find(id)), note);
+    }
+
+    /** The order is going ahead after all. A pre-order that was passed over meanwhile takes what has come in. */
+    private void carryOn(String id) {
+        rows.setCancellationFee(id, null);
+        preOrders.allocateFor(id);
     }
 
     private static String trimmed(String text) { return text == null || text.isBlank() ? null : text.trim(); }

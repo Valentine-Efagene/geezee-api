@@ -15,6 +15,7 @@ import com.geezee.api.orders.repository.CancellationRepository;
 import com.geezee.api.orders.repository.OrderRepository;
 import com.geezee.api.orders.service.OrderLinks;
 import com.geezee.api.orders.service.OrdersService;
+import com.geezee.api.preorders.service.PreOrders;
 import com.geezee.api.settings.service.ShopSettingsService;
 import com.geezee.api.web.*;
 import java.time.format.DateTimeFormatter;
@@ -39,13 +40,14 @@ public class DeliveriesService {
     private final TransactionTemplate tx;
     private final CancellationRepository cancellations;
     private final OrderLinks links;
+    private final PreOrders preOrders;
 
     public DeliveriesService(DeliveryRepository deliveries, OrderRepository orders, TransactionalEmailService email,
                              ShopSettingsService settings, GeezeeProperties config, TransactionTemplate tx,
-                             CancellationRepository cancellations, OrderLinks links) {
+                             CancellationRepository cancellations, OrderLinks links, PreOrders preOrders) {
         this.deliveries = deliveries; this.orders = orders; this.email = email;
         this.settings = settings; this.config = config; this.tx = tx;
-        this.cancellations = cancellations; this.links = links;
+        this.cancellations = cancellations; this.links = links; this.preOrders = preOrders;
     }
 
     private record UpdateOutcome(boolean tellCustomer, String riderTokenPlain) {}
@@ -82,6 +84,7 @@ public class DeliveriesService {
                 throw conflict(cancellation.byShop() ? "This order is being cancelled. Finish or stop that first"
                         : "The customer asked to cancel this order. Approve or decline that first");
             if (cancellation != null && cancellation.approved()) throw conflict("This order was cancelled");
+            if (preOrders.waiting(order)) throw conflict("This pre-order is still waiting for stock");
             if (order.pickup() && update.status() != DeliveryStatus.PREPARING && !update.status().pickup())
                 throw new BadRequestException("This order is for pickup, so there is no address to deliver to");
             var row = deliveries.find(orderId);

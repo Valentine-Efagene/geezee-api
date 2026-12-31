@@ -3,6 +3,7 @@ package com.geezee.api.admin.catalog.web;
 import com.geezee.api.admin.catalog.service.AdminCatalogService;
 import com.geezee.api.admin.catalog.web.AdminCatalogRequests.*;
 import com.geezee.api.admin.catalog.web.AdminCatalogResponses.*;
+import com.geezee.api.orders.service.ArrivalEmails;
 import com.geezee.api.waitlist.service.StockAlerts;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,13 +18,17 @@ class AdminCatalogController {
 
     private final StockAlerts alerts;
 
-    AdminCatalogController(AdminCatalogService catalog, StockAlerts alerts) {
+    private final ArrivalEmails arrivals;
+
+    AdminCatalogController(AdminCatalogService catalog, StockAlerts alerts, ArrivalEmails arrivals) {
         this.catalog = catalog;
         this.alerts = alerts;
+        this.arrivals = arrivals;
     }
 
     /** After the save, so nobody is told about stock that was not kept. */
     private AdminProductResponse tellWaiting(AdminProductResponse saved) {
+        arrivals.sendAfterStocking();
         alerts.sendFor(saved.id());
         return saved;
     }

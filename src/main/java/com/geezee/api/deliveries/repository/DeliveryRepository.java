@@ -12,13 +12,16 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class DeliveryRepository {
-    /** Paid orders the customer does not have yet, leaving out those cancelled or refunded in full. */
+    /** Paid orders the customer does not have yet, leaving out those cancelled, refunded in full or waiting for stock. */
     private static final String TO_FULFIL = """
             o.status='paid' and (d.status is null or d.status not in ('delivered','picked_up')) and o.total_kobo >
               (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds
                 where order_id=o.id and status='processed')
               and coalesce(c.status,'')<>'approved'
+              and not exists(select 1 from order_items w where w.order_id=o.id and w.allocated_at is null)
             """;
+    /** Paid for and in the shop. */
+    private static final String READY = "greatest(coalesce(o.paid_at,o.updated_at),(select max(w.allocated_at) from order_items w where w.order_id=o.id and o.plan_kind='preorder'))";
     private final JdbcSupport jdbc;
 
     public DeliveryRepository(JdbcSupport jdbc) { this.jdbc = jdbc; }
@@ -112,18 +115,18 @@ public class DeliveryRepository {
     }
 
     /** Longest-waiting first. */
-    public List<Listed> toFulfil() { return list(TO_FULFIL + " order by coalesce(o.paid_at,o.updated_at) limit 200"); }
+    public List<Listed> toFulfil() { return list(TO_FULFIL + " order by " + READY + " limit 200"); }
 
     public List<Listed> fulfilled() { return list("d.status in ('delivered','picked_up') order by d.updated_at desc limit 200"); }
 
     private List<Listed> list(String condition) {
         return jdbc.rows("""
-                select o.id,o.customer_name,o.customer_phone,o.pickup,l.city,l.state,l.address,coalesce(o.paid_at,o.updated_at) paid_at,
+                select o.id,o.customer_name,o.customer_phone,o.pickup,l.city,l.state,l.address,%s paid_at,
                   d.status,d.rider_name,d.rider_phone,d.company,coalesce(c.status,'')='requested' cancellation_requested
                 from orders o left join locations l on l.id=o.delivery_location_id
                   left join order_deliveries d on d.order_id=o.id left join order_cancellations c on c.order_id=o.id
                 where
-                """ + condition, (r, n) -> new Listed(r.getString("id"), r.getString("customer_name"),
+                """.formatted(READY) + condition, (r, n) -> new Listed(r.getString("id"), r.getString("customer_name"),
                 r.getString("customer_phone"), r.getBoolean("pickup"), r.getString("city"), r.getString("state"), r.getString("address"),
                 JdbcSupport.instant(r, "paid_at"), status(r), r.getString("rider_name"), r.getString("rider_phone"),
                 r.getString("company"), r.getBoolean("cancellation_requested")));

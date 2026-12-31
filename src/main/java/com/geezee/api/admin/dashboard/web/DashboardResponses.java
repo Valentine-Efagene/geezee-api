@@ -6,8 +6,9 @@ import java.util.List;
 public final class DashboardResponses {
     private DashboardResponses() {}
 
+    /** {@code toStock} is how many people have paid towards a piece the shop does not have yet. */
     public record Snapshot(String generatedAt, Today today, AwaitingPayment awaitingPayment, long toFulfil, List<LowStock> lowStock, List<Recent> recentOrders, List<TopProduct> topProductsMonth,
-            List<CancellationRequest> cancellationRequests, long lapsedPlans) {}
+            List<CancellationRequest> cancellationRequests, long lapsedPlans, int toStock) {}
 
     public record CancellationRequest(String orderId, String orderNumber, String customerName, int totalKobo, String reason, String requestedAt) {}
 

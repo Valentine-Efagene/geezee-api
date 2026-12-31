@@ -39,7 +39,7 @@ class OrdersController {
     /** What a bag costs now, and the ways to pay for it. */
     @PostMapping("/checkout/quote")
     Quote quote(@Valid @RequestBody QuoteRequest body) {
-        return quotes.quote(body.lines().stream().map(l -> new CheckoutCommand.Line(l.variantId(), l.quantity())).toList(), body.collects(), body.state());
+        return quotes.quote(body.lines().stream().map(l -> new CheckoutCommand.Line(l.variantId(), l.quantity())).toList(), body.collects(), body.state(), body.ahead());
     }
 
     /** For an order paid in parts, this is its next payment. */

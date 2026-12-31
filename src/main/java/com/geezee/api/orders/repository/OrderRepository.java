@@ -49,12 +49,13 @@ public class OrderRepository {
                 quantity, id, quantity) == 1;
     }
 
-    public void insertItem(String id, String orderId, Variant variant, int quantity) {
+    /** {@code waiting} is a pre-ordered piece the shop does not have yet. */
+    public void insertItem(String id, String orderId, Variant variant, int quantity, boolean waiting) {
         jdbc.update("""
-                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity,colour,image_url)
-                values (?,?,?,?,?,?,?,?,?)
+                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity,colour,image_url,allocated_at)
+                values (?,?,?,?,?,?,?,?,?,case when ? then null else now() end)
                 """, id, orderId, variant.id(), variant.productName(), variant.label(), variant.priceKobo(), quantity,
-                variant.colour(), variant.imageUrl());
+                variant.colour(), variant.imageUrl(), waiting);
     }
 
     public List<Order> findByUser(String id) {
@@ -152,14 +153,10 @@ public class OrderRepository {
         jdbc.update("update orders set checkout_idempotency_key=null,updated_at=now() where id=?", id);
     }
 
-    public List<Restock> quantitiesToRestock(String id) {
+    public List<Restock> quantities(String id) {
         return jdbc.rows("""
                 select variant_id,sum(quantity)::int quantity from order_items where order_id=? group by variant_id order by variant_id
                 """, (r, n) -> new Restock(r.getString("variant_id"), r.getInt("quantity")), id);
-    }
-
-    public void restock(Restock item) {
-        jdbc.update("update product_variants set stock=stock+?,updated_at=now() where id=?", item.quantity(), item.variantId());
     }
 
     public List<Item> items(String id) {

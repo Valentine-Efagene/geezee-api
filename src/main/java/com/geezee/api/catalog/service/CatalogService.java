@@ -73,8 +73,8 @@ public class CatalogService {
         return new ProductDetail(p.id(), p.slug(), p.name(), p.description(), p.careGuide(), p.deliveryInfo(), p.texture(),
                 p.colour(), p.laceType(), p.isNewSeason(), p.status(), "coming_soon".equals(p.status()),
                 catalog.media(p.id()).stream().map(MediaView::from).toList(),
-                variants.stream().map(VariantView::from).toList(), catalog.collectionSlugs(p.id()),
-                colours(p.colour(), variants.stream().map(Variant::colour).toList()));
+                variants.stream().map(v -> VariantView.shown(v, p)).toList(), catalog.collectionSlugs(p.id()),
+                colours(p.colour(), variants.stream().map(Variant::colour).toList()), p.takesPreOrders());
     }
 
     /** The main colour first, unless no option comes in it. */
@@ -101,12 +101,13 @@ public class CatalogService {
             boolean comingSoon = "coming_soon".equals(p.status());
             var productVariants = variants.getOrDefault(p.id(), List.of());
             var sellable = productVariants.stream().map(ListVariant::priceKobo).filter(price -> price > 0).toList();
-            int min = comingSoon ? 0 : sellable.stream().min(Integer::compare).orElse(0);
-            int max = comingSoon ? 0 : sellable.stream().max(Integer::compare).orElse(0);
+            boolean hidden = comingSoon && !p.takesPreOrders();
+            int min = hidden ? 0 : sellable.stream().min(Integer::compare).orElse(0);
+            int max = hidden ? 0 : sellable.stream().max(Integer::compare).orElse(0);
             boolean inStock = !comingSoon && productVariants.stream().anyMatch(variant -> variant.stock() > 0);
             items.add(new ProductCard(p.id(), p.slug(), p.name(), p.texture(), p.colour(), p.laceType(), p.isNewSeason(),
                     p.status(), comingSoon, media.get(p.id()), min, max, slugs.getOrDefault(p.id(), List.of()), inStock,
-                    colours(p.colour(), productVariants.stream().map(ListVariant::colour).toList())));
+                    colours(p.colour(), productVariants.stream().map(ListVariant::colour).toList()), p.takesPreOrders()));
         }
         return items;
     }

@@ -88,7 +88,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/second-factor", "/auth/google", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",
                                 "/auth/forgot-password", "/auth/reset-password", "/checkout", "/checkout/quote", "/orders/*/payment", "/orders/*/cancel", "/orders/*/receipt", "/orders/*/reviews", "/orders/*/reviews/*", "/orders/view", "/orders/track",
-                                "/rider/handoff/*/confirm", "/webhooks/paystack", "/products/*/waitlist").permitAll()
+                                "/rider/handoff/*/confirm", "/webhooks/paystack").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .build();

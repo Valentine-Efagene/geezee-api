@@ -60,6 +60,8 @@ journeys() { # name for the log, then the journeys to run, or none for a full ru
   before=$(grep -c '	FAIL	' $L/results.tsv)
   (cd $A/web && UAT_RESULTS=$L/results.tsv npm run uat -- $(printf '%s\n' "$@" | sed 's#^uat/\(.*\)#uat/\1/\1.spec#')) > "$L/$n.log" 2>&1; code=$?
   kubectl -n geezee-test logs -l app.kubernetes.io/part-of=geezee-test --all-containers --prefix --tail=-1 > "$L/$n-cluster.log" 2>&1
+  # The next journey writes over these, including why the site did not build.
+  [ -d "$A/web/test-results/stack" ] && mkdir -p "$L/$n-stack" && cp "$A/web/test-results/stack/"*.log "$L/$n-stack/" 2>/dev/null
   # Nothing failed but the run did: a screen or action was not covered, or the stack did not start.
   if [ $code != 0 ] && [ "$(grep -c '	FAIL	' $L/results.tsv)" = "$before" ]; then record "$n" FAIL; fi
 }

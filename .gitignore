@@ -7,6 +7,7 @@ out/
 *.iml
 .env
 .env.local
+.env.paystack-test
 .env.prod
 .serverless/
 *.log

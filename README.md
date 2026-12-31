@@ -44,3 +44,15 @@ npm run test:e2e
 ```
 
 If memory is short it offers the [spot runner](infra/test-runner/README.md) instead.
+
+## Checking against the real Paystack
+
+The other tests use a [stand-in](infra/k8s/stand-ins/server.mjs) for Paystack. Before a release that touches payments, check
+that the real one still behaves the same. It uses Paystack's test mode, so no real money moves.
+
+1. In Paystack's dashboard, in test mode, create a restricted key that can take and read payments, make and read refunds, and read settlements.
+2. Put `PAYSTACK_TEST_KEY=rk_test_...` in `.env.paystack-test`. Git ignores it.
+3. Run `npm run test:paystack`, open the link it prints and pay with Paystack's successful test card.
+
+It checks paying, the fee, refunds and refused repeats. It does not cover webhooks, which need a public address, or payouts:
+check those on the live account.

@@ -168,7 +168,6 @@ public class OrdersService {
             var variant = orders.findVariant(line.variantId(), planId);
             if (variant == null) throw new BadRequestException("One or more variants are invalid");
             subtotal += (long) variant.priceKobo() * line.quantity();
-            if (subtotal > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
             variants.add(new SelectedVariant(variant, line.quantity()));
         }
         var plan = plans.require(planId, variants.stream().map(v -> v.variant().productId()).toList());

@@ -26,6 +26,7 @@ E
 cat > /fake/npm <<'E'
 #!/bin/bash
 echo "npm $*" >> /fake/calls
+cat > /dev/null   # As kubectl exec -i does. The list of tests must survive it.
 [[ "$*" == "run uat"* ]] || exit 0
 shift 3
 picked="$*"; code=0

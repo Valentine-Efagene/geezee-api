@@ -36,9 +36,9 @@ class UpgradeE2eTest extends ApiE2eTest {
                 insert into orders(id,status,customer_name,customer_phone,customer_email,subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,pickup)
                   values ('o','paid','Ada','+2348031234567','ada@example.test',100,0,100,'t',true);
                 insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity) values ('i','o','v18','Amber','18 inches',100,1);
-                insert into orders(id,status,customer_name,customer_phone,customer_email,subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,paystack_reference)
-                  values ('unpaid','placed','Ada','+2348031234567','ada@example.test',100,0,100,'t2','GZ-A1'),
-                    ('refunded','paid','Ada','+2348031234567','ada@example.test',100,0,100,'t3','GZ-B2');
+                insert into orders(id,status,customer_name,customer_phone,customer_email,subtotal_kobo,delivery_fee_kobo,total_kobo,payment_access_token,paystack_reference,pickup)
+                  values ('unpaid','placed','Ada','+2348031234567','ada@example.test',100,0,100,'t2','GZ-A1',true),
+                    ('refunded','paid','Ada','+2348031234567','ada@example.test',100,0,100,'t3','GZ-B2',true);
                 update orders set paystack_transaction_id='77' where id='refunded';
                 insert into order_refunds(id,order_id,product_refund_kobo,shipping_refund_kobo,net_refund_kobo,method,status)
                   values ('back','refunded',40,0,40,'paystack','processed');

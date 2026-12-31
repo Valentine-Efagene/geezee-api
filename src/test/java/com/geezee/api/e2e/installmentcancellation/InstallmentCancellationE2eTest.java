@@ -135,6 +135,7 @@ class InstallmentCancellationE2eTest extends ApiE2eTest {
         var o = paid(1);
         open(o);
         post("/admin/orders/" + o.id() + "/cancel", map("reason", "Damaged"), admin).expect(200);
+        processRefunds(o.id());
         int stock = stock(wig);
         settle(o);
         assertEquals("cancelled", orderStatus(o.id()));

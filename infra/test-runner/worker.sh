@@ -52,13 +52,14 @@ tested() { grep -q "^$1	" $L/results.tsv; }
 record() { printf '%s\t%s\t%s\n' "$1" "$2" "$(date -u '+%d %b %H:%M')" >> $L/results.tsv; save; }
 check() { # name, folder, command...
   local n="$1" d="$2"; shift 2; tested "$n" && return; say "running $n"
-  if (cd "$d" && "$@") > "$L/$n.log" 2>&1; then record "$n" PASS; else record "$n" FAIL; fi
+  # No input: anything that read it would eat the rest of the list of tests.
+  if (cd "$d" && "$@") < /dev/null > "$L/$n.log" 2>&1; then record "$n" PASS; else record "$n" FAIL; fi
 }
 # Journeys write their own lines to results.tsv as they finish: see web/e2e/uat/support/results-reporter.ts.
 journeys() { # name for the log, then the journeys to run, or none for a full run with the coverage check
   local n="$1" code before; shift
   before=$(grep -c '	FAIL	' $L/results.tsv)
-  (cd $A/web && UAT_RESULTS=$L/results.tsv npm run uat -- $(printf '%s\n' "$@" | sed 's#^uat/\(.*\)#uat/\1/\1.spec#')) > "$L/$n.log" 2>&1; code=$?
+  (cd $A/web && UAT_RESULTS=$L/results.tsv npm run uat -- $(printf '%s\n' "$@" | sed 's#^uat/\(.*\)#uat/\1/\1.spec#')) < /dev/null > "$L/$n.log" 2>&1; code=$?
   kubectl -n geezee-test logs -l app.kubernetes.io/part-of=geezee-test --all-containers --prefix --tail=-1 > "$L/$n-cluster.log" 2>&1
   # The next journey writes over these, including why the site did not build.
   [ -d "$A/web/test-results/stack" ] && mkdir -p "$L/$n-stack" && cp "$A/web/test-results/stack/"*.log "$L/$n-stack/" 2>/dev/null

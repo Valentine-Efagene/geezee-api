@@ -78,4 +78,10 @@ class UpgradeE2eTest extends ApiE2eTest {
     void allocated() {
         assertEquals(0, old.queryForObject("select count(*) from order_items i join orders o on o.id=i.order_id where i.allocated_at is distinct from o.created_at or i.tell_arrived", Integer.class));
     }
+
+    @Test @Order(5) @DisplayName("Prices stay as they were until there is a sale")
+    void prices() {
+        assertEquals(List.of(100, 200), old.queryForList("select variant_shown_price_kobo(id) from product_variants order by id", Integer.class));
+        assertEquals(0, old.queryForObject("select count(*) from order_items where list_price_kobo is not null", Integer.class));
+    }
 }

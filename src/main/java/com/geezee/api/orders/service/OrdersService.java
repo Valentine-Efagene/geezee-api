@@ -159,18 +159,19 @@ public class OrdersService {
                 release(left.id());
         }
 
+        String planId = blank(input.planId()) ? PaymentPlan.FULL : input.planId();
         var variants = new ArrayList<SelectedVariant>();
         var ids = new HashSet<String>();
         long subtotal = 0;
         for (var line : input.lines()) {
             if (!ids.add(line.variantId())) throw new BadRequestException("One or more variants are invalid");
-            var variant = orders.findVariant(line.variantId());
+            var variant = orders.findVariant(line.variantId(), planId);
             if (variant == null) throw new BadRequestException("One or more variants are invalid");
             subtotal += (long) variant.priceKobo() * line.quantity();
             if (subtotal > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
             variants.add(new SelectedVariant(variant, line.quantity()));
         }
-        var plan = plans.require(input.planId(), variants.stream().map(v -> v.variant().productId()).toList());
+        var plan = plans.require(planId, variants.stream().map(v -> v.variant().productId()).toList());
         boolean preOrder = PaymentPlan.PREORDER.equals(plan.kind());
         if (preOrder) checkPreOrder(variants);
         else for (var item : variants) {
@@ -687,7 +688,7 @@ public class OrdersService {
 
     private List<OrderItem> items(String id) {
         return orders.items(id).stream()
-                .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo(), i.colour(), i.imageUrl())).toList();
+                .map(i -> new OrderItem(i.productName(), i.variantLabel(), i.quantity(), i.unitPriceKobo(), i.colour(), i.imageUrl(), i.listPriceKobo())).toList();
     }
 
     public static Delivery delivery(DeliveryLocation loc) {

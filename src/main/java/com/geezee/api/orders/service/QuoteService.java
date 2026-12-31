@@ -34,30 +34,44 @@ public class QuoteService {
     /** {@code preOrder} asks for the ways to pre-order one piece. There are none while it is in stock. */
     public Quote quote(List<Line> lines, boolean pickup, String state, boolean preOrder) {
         var products = new HashSet<String>();
-        var quoted = new ArrayList<QuoteLine>();
-        long subtotal = 0;
         boolean waiting = lines.size() == 1 && lines.get(0).quantity() == 1;
         for (var line : lines) {
-            var variant = orders.findVariant(line.variantId());
+            var variant = orders.findVariant(line.variantId(), PaymentPlan.FULL);
             if (variant == null) throw new BadRequestException("One or more variants are invalid");
             products.add(variant.productId());
             waiting &= PreOrders.outOfReach(variant);
-            quoted.add(new QuoteLine(variant.id(), line.quantity(), variant.priceKobo()));
-            subtotal += (long) variant.priceKobo() * line.quantity();
         }
         int fee = pickup ? 0 : deliveryFee(state);
-        if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
-        int price = (int) subtotal, total = price + fee;
         var today = payments.today();
+        var full = priced(lines, PaymentPlan.FULL, fee);
         boolean canPreOrder = waiting;
         var offered = plans.all().stream().filter(plan -> plan.active() && plan.covers(products)
                         && (PaymentPlan.PREORDER.equals(plan.kind()) ? preOrder && canPreOrder : !preOrder))
-                .map(plan -> new QuotePlan(plan.id(), plan.name(), plan.kind(), total, plan.cancellationFeeBps(), plan.graceDays(),
-                        Schedule.of(price, fee, plan.steps()).stream()
-                                .map(p -> new QuotePayment(p.amountKobo(), today.plusDays(p.daysAfter()).toString())).toList()))
+                .map(plan -> {
+                    var priced = plan.full() ? full : priced(lines, plan.id(), fee);
+                    return new QuotePlan(plan.id(), plan.name(), plan.kind(), priced.subtotalKobo(), priced.lines(), priced.subtotalKobo() + fee,
+                            plan.cancellationFeeBps(), plan.graceDays(), Schedule.of(priced.subtotalKobo(), fee, plan.steps()).stream()
+                                    .map(p -> new QuotePayment(p.amountKobo(), today.plusDays(p.daysAfter()).toString())).toList());
+                })
                 // A price too low to split has no payments.
                 .filter(plan -> !plan.payments().isEmpty()).toList();
-        return new Quote(price, fee, quoted, offered);
+        return new Quote(full.subtotalKobo(), fee, full.lines(), offered);
+    }
+
+    private record Priced(int subtotalKobo, List<QuoteLine> lines) {}
+
+    /** A sale can take more off for one way of paying than for another. */
+    private Priced priced(List<Line> lines, String plan, int fee) {
+        var quoted = new ArrayList<QuoteLine>();
+        long subtotal = 0;
+        for (var line : lines) {
+            var variant = orders.findVariant(line.variantId(), plan);
+            quoted.add(new QuoteLine(variant.id(), line.quantity(), variant.priceKobo(),
+                    variant.priceKobo() < variant.listPriceKobo() ? variant.listPriceKobo() : null));
+            subtotal += (long) variant.priceKobo() * line.quantity();
+        }
+        if (subtotal + fee > Integer.MAX_VALUE) throw new BadRequestException("Order total is too large");
+        return new Priced((int) subtotal, quoted);
     }
 
     private int deliveryFee(String state) {

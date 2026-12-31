@@ -49,7 +49,7 @@ public class AdminCatalogRepository {
                 from product_variants v join variant_options o on o.variant_id=v.id
                 where product_id=? order by is_default desc,price_kobo asc
                 """, (r, n) -> new Variant(r.getString("id"), r.getString("sku"), r.getString("label"),
-                r.getString("length"), r.getString("density"), r.getInt("price_kobo"), r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label")), id);
+                r.getString("length"), r.getString("density"), r.getInt("price_kobo"), r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label"), r.getInt("price_kobo")), id);
     }
 
     public List<Media> media(String id) {

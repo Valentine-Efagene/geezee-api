@@ -26,10 +26,12 @@ public final class OrderRows {
             boolean pickup, String locationId, int subtotalKobo, int deliveryFeeKobo, int totalKobo, String paymentAccessToken, String idempotencyKey,
             PlanTerms plan) {}
 
-    public record Item(String productName, String variantLabel, int quantity, int unitPriceKobo, String colour, String imageUrl) {}
+    /** {@code listPriceKobo} is the usual price of a piece bought in a sale, and null otherwise. */
+    public record Item(String productName, String variantLabel, int quantity, int unitPriceKobo, String colour, String imageUrl, Integer listPriceKobo) {}
 
+    /** {@code priceKobo} is for the plan it was looked up with. {@code listPriceKobo} is the price outside a sale. */
     public record Variant(String id, String productId, String label, int stock, int priceKobo, String productName, String productStatus,
-            String colour, String imageUrl) {}
+            String colour, String imageUrl, int listPriceKobo) {}
 
     public record Restock(String variantId, int quantity) {}
 }

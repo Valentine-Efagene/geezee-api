@@ -92,7 +92,7 @@ public class CatalogRepository {
             if (query.minPriceKobo() != null || query.maxPriceKobo() != null) {
                 // The price of a piece coming soon is only shown when it can be pre-ordered.
                 sql.append(" AND (products.status = 'published' OR takes_preorders(products.id))");
-                sql.append(" AND v.price_kobo > 0 AND v.price_kobo BETWEEN ? AND ?");
+                sql.append(" AND v.price_kobo > 0 AND variant_shown_price_kobo(v.id) BETWEEN ? AND ?");
                 args.add(query.minPriceKobo() == null ? 0 : query.minPriceKobo());
                 args.add(query.maxPriceKobo() == null ? Integer.MAX_VALUE : query.maxPriceKobo());
             }
@@ -106,7 +106,7 @@ public class CatalogRepository {
         var lengths = jdbc.rows("SELECT DISTINCT " + INCHES + "::int AS inches FROM product_variants v JOIN products p ON p.id = v.product_id"
                 + " WHERE p.status IN ('published', 'coming_soon') AND " + INCHES + " IS NOT NULL ORDER BY 1", (r, n) -> r.getInt("inches"));
         return jdbc.one("""
-                SELECT min(v.price_kobo) AS low, max(v.price_kobo) AS high FROM product_variants v JOIN products p ON p.id = v.product_id
+                SELECT min(variant_shown_price_kobo(v.id)) AS low, max(variant_shown_price_kobo(v.id)) AS high FROM product_variants v JOIN products p ON p.id = v.product_id
                 WHERE p.status = 'published' AND v.price_kobo > 0
                 """, (r, n) -> new Filters(lengths, r.getObject("low", Integer.class), r.getObject("high", Integer.class)));
     }
@@ -134,13 +134,14 @@ public class CatalogRepository {
 
     public List<Variant> variants(String id) {
         return jdbc.rows("""
-                SELECT id, sku, label, length, density, price_kobo, stock, is_default, o.colour AS option_colour, o.option_label
+                SELECT id, sku, label, length, density, variant_shown_price_kobo(id) AS price_kobo, v.price_kobo AS list_price_kobo, stock, is_default, o.colour AS option_colour, o.option_label
                 FROM product_variants v JOIN variant_options o ON o.variant_id = v.id
                 WHERE product_id = ?
                 ORDER BY is_default DESC, price_kobo ASC
                 """, (r, n) -> new Variant(r.getString("id"), r.getString("sku"),
                 r.getString("label"), r.getString("length"), r.getString("density"), r.getInt("price_kobo"),
-                r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label")), id);
+                r.getInt("stock"), r.getBoolean("is_default"), r.getString("option_colour"), r.getString("option_label"),
+                r.getInt("list_price_kobo")), id);
     }
 
     public List<String> collectionSlugs(String id) {
@@ -166,9 +167,10 @@ public class CatalogRepository {
     }
 
     public List<ListVariant> listVariants(List<String> ids) {
-        return jdbc.rows("SELECT product_id, price_kobo, stock, o.colour FROM product_variants v JOIN variant_options o ON o.variant_id = v.id"
+        return jdbc.rows("SELECT product_id, variant_shown_price_kobo(id) AS price_kobo, v.price_kobo AS list_price_kobo, stock, o.colour FROM product_variants v JOIN variant_options o ON o.variant_id = v.id"
                         + " WHERE product_id IN (" + inClause(ids) + ") ORDER BY is_default DESC, price_kobo ASC",
-                (r, n) -> new ListVariant(r.getString("product_id"), r.getInt("price_kobo"), r.getInt("stock"), r.getString("colour")), ids.toArray());
+                (r, n) -> new ListVariant(r.getString("product_id"), r.getInt("price_kobo"), r.getInt("stock"), r.getString("colour"),
+                        r.getInt("list_price_kobo")), ids.toArray());
     }
 
     public List<CollectionLink> listCollectionLinks(List<String> ids) {

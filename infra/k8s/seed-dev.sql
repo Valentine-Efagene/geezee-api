@@ -44,3 +44,14 @@ insert into payment_plans(id,name,kind,active,all_products,grace_days,cancellati
 insert into payment_plan_steps(plan_id,position,percent_bps,days_after)
   select 'dev-preorder',s.* from (values (1,5000,0),(2,5000,30)) s
   where not exists (select 1 from payment_plan_steps where plan_id='dev-preorder');
+
+-- A sale for paying in full only, with a bigger one on Amara's 22" however it is paid for. Runs for two weeks from the first setup.
+insert into sales(id,name,starts_on,ends_on,status)
+  select 'dev-sale','New year sale',today,today+13,'active' from (select (now() at time zone 'Africa/Lagos')::date today) d
+  on conflict do nothing;
+insert into sale_rules(sale_id,product_id,variant_id,plan_id,percent_bps,amount_kobo)
+  select s.id,r.* from sales s,(values
+    ('dev-amara',null,'full',1000,null::integer),
+    ('dev-zainab',null,'full',null::integer,3000000),
+    ('dev-amara','dev-amara-22',null,1500,null)) r
+  where s.id='dev-sale' and not exists (select 1 from sale_rules where sale_id='dev-sale');

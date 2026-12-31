@@ -11,13 +11,13 @@ public final class CatalogRows {
 
     public record Media(String id, String url, String alt, String kind, String colour) {}
 
-    /** {@code optionLabel} names the colour too when the product comes in several. */
+    /** {@code listPriceKobo} is the price outside a sale. {@code optionLabel} names the colour too when the product comes in several. */
     public record Variant(String id, String sku, String label, String length, String density, int priceKobo, int stock, boolean isDefault,
-            String colour, String optionLabel) {}
+            String colour, String optionLabel, int listPriceKobo) {}
 
     public record ListMedia(String productId, String url, String kind, String colour) {}
 
-    public record ListVariant(String productId, int priceKobo, int stock, String colour) {}
+    public record ListVariant(String productId, int priceKobo, int stock, String colour, int listPriceKobo) {}
 
     public record CollectionLink(String productId, String slug) {}
 

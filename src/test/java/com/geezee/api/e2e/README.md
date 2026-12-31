@@ -24,6 +24,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Reviews](reviews/ReviewsE2eTest.java) | [report](reviews/report.md) |
 | [Wishlist](wishlist/WishlistE2eTest.java) | [report](wishlist/report.md) |
 | [Paid pre-orders](preorders/PreOrdersE2eTest.java) | [report](preorders/report.md) |
+| [Sales](sales/SalesE2eTest.java) | [report](sales/report.md) |
 | [People still on the old waitlist](waitlist/WaitlistE2eTest.java) | [report](waitlist/report.md) |
 | [Store settings and delivery areas](storesettings/StoreSettingsE2eTest.java) | [report](storesettings/report.md) |
 | [Saved delivery addresses](addresses/AddressesE2eTest.java) | [report](addresses/report.md) |

@@ -14,7 +14,8 @@ public final class OrderResponses {
             String phone, String whatsappNumber, String landmark) {}
 
     /** The label names the colour when there was a choice. Orders from before colours have no colour or photo. */
-    public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo, String colour, String imageUrl) {}
+    /** {@code wasPriceKobo} is the usual price of a piece bought in a sale. */
+    public record OrderItem(String productName, String variantLabel, int quantity, int unitPriceKobo, String colour, String imageUrl, Integer wasPriceKobo) {}
 
     /** Business days after payment. The dates are null until the order is paid. */
     public record Estimate(int minDays, int maxDays, String from, String to) {}
@@ -41,12 +42,12 @@ public final class OrderResponses {
 
     public record CancellationTerms(int feeKobo, int refundKobo) {}
 
-    /** Prices as they are now. {@code dueOn} counts from today. */
+    /** Prices as they are now. The first three are for paying in full; each plan has its own. {@code dueOn} counts from today. */
     public record Quote(int subtotalKobo, int deliveryFeeKobo, List<QuoteLine> lines, List<QuotePlan> plans) {}
 
-    public record QuoteLine(String variantId, int quantity, int unitPriceKobo) {}
+    public record QuoteLine(String variantId, int quantity, int unitPriceKobo, Integer wasPriceKobo) {}
 
-    public record QuotePlan(String id, String name, String kind, int totalKobo, int feeBps, int graceDays, List<QuotePayment> payments) {}
+    public record QuotePlan(String id, String name, String kind, int subtotalKobo, List<QuoteLine> lines, int totalKobo, int feeBps, int graceDays, List<QuotePayment> payments) {}
 
     public record QuotePayment(int amountKobo, String dueOn) {}
 

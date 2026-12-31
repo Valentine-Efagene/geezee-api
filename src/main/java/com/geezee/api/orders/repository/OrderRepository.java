@@ -23,13 +23,14 @@ public class OrderRepository {
         return jdbc.one("select * from orders where checkout_idempotency_key=? limit 1", OrderRepository::order, key);
     }
 
-    public Variant findVariant(String id) {
+    /** With what it costs today on this plan. */
+    public Variant findVariant(String id, String plan) {
         return jdbc.one("""
-                select v.id,v.product_id,v.stock,v.price_kobo,o.option_label,o.colour,o.image_url,p.name product_name,p.status product_status
+                select v.id,v.product_id,v.stock,variant_price_kobo(v.id,?) price_kobo,v.price_kobo list_price_kobo,o.option_label,o.colour,o.image_url,p.name product_name,p.status product_status
                 from product_variants v join products p on p.id=v.product_id join variant_options o on o.variant_id=v.id where v.id=?
                 """, (r, n) -> new Variant(r.getString("id"), r.getString("product_id"), r.getString("option_label"), r.getInt("stock"),
                 r.getInt("price_kobo"), r.getString("product_name"), r.getString("product_status"),
-                r.getString("colour"), r.getString("image_url")), id);
+                r.getString("colour"), r.getString("image_url"), r.getInt("list_price_kobo")), plan, id);
     }
 
     public Order insert(NewOrder order) {
@@ -52,10 +53,10 @@ public class OrderRepository {
     /** {@code waiting} is a pre-ordered piece the shop does not have yet. */
     public void insertItem(String id, String orderId, Variant variant, int quantity, boolean waiting) {
         jdbc.update("""
-                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity,colour,image_url,allocated_at)
-                values (?,?,?,?,?,?,?,?,?,case when ? then null else now() end)
+                insert into order_items(id,order_id,variant_id,product_name,variant_label,unit_price_kobo,quantity,colour,image_url,list_price_kobo,allocated_at)
+                values (?,?,?,?,?,?,?,?,?,?,case when ? then null else now() end)
                 """, id, orderId, variant.id(), variant.productName(), variant.label(), variant.priceKobo(), quantity,
-                variant.colour(), variant.imageUrl(), waiting);
+                variant.colour(), variant.imageUrl(), variant.priceKobo() < variant.listPriceKobo() ? variant.listPriceKobo() : null, waiting);
     }
 
     public List<Order> findByUser(String id) {
@@ -160,9 +161,9 @@ public class OrderRepository {
     }
 
     public List<Item> items(String id) {
-        return jdbc.rows("select product_name,variant_label,quantity,unit_price_kobo,colour,image_url from order_items where order_id=?",
+        return jdbc.rows("select product_name,variant_label,quantity,unit_price_kobo,colour,image_url,list_price_kobo from order_items where order_id=?",
                 (r, n) -> new Item(r.getString("product_name"), r.getString("variant_label"), r.getInt("quantity"),
-                        r.getInt("unit_price_kobo"), r.getString("colour"), r.getString("image_url")), id);
+                        r.getInt("unit_price_kobo"), r.getString("colour"), r.getString("image_url"), r.getObject("list_price_kobo", Integer.class)), id);
     }
 
     private static Order order(ResultSet r, int n) throws SQLException {

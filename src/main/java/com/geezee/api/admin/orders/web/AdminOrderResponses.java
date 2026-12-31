@@ -29,7 +29,7 @@ public final class AdminOrderResponses {
     public record Caps(int productRefundedKobo, int shippingRefundedKobo, int productRemainingKobo, int shippingRemainingKobo) {}
 
     public record Line(String productName, String variantLabel, int quantity, int unitPriceKobo, long lineTotalKobo,
-            String colour, String imageUrl) {}
+            String colour, String imageUrl, Integer wasPriceKobo) {}
 
     public record Refund(String id, int productRefundKobo, int shippingRefundKobo, int withheldProductKobo, int netRefundKobo,
             String method, String status, String paystackRefundId, String note, String createdAt,

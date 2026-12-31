@@ -2,6 +2,7 @@ package com.geezee.api.catalog.service;
 
 import com.geezee.api.catalog.domain.CatalogRows.*;
 import com.geezee.api.catalog.repository.CatalogRepository;
+import com.geezee.api.catalog.web.CatalogResponses;
 import com.geezee.api.catalog.web.CatalogResponses.*;
 import com.geezee.api.orders.service.UnpaidOrders;
 import com.geezee.api.web.NotFoundException;
@@ -100,14 +101,16 @@ public class CatalogService {
         for (var p : products) {
             boolean comingSoon = "coming_soon".equals(p.status());
             var productVariants = variants.getOrDefault(p.id(), List.of());
-            var sellable = productVariants.stream().map(ListVariant::priceKobo).filter(price -> price > 0).toList();
+            var sellable = productVariants.stream().filter(v -> v.priceKobo() > 0).toList();
             boolean hidden = comingSoon && !p.takesPreOrders();
-            int min = hidden ? 0 : sellable.stream().min(Integer::compare).orElse(0);
-            int max = hidden ? 0 : sellable.stream().max(Integer::compare).orElse(0);
+            var cheapest = hidden ? null : sellable.stream().min(Comparator.comparing(ListVariant::priceKobo)).orElse(null);
+            int min = cheapest == null ? 0 : cheapest.priceKobo();
+            int max = hidden ? 0 : sellable.stream().map(ListVariant::priceKobo).max(Integer::compare).orElse(0);
             boolean inStock = !comingSoon && productVariants.stream().anyMatch(variant -> variant.stock() > 0);
             items.add(new ProductCard(p.id(), p.slug(), p.name(), p.texture(), p.colour(), p.laceType(), p.isNewSeason(),
                     p.status(), comingSoon, media.get(p.id()), min, max, slugs.getOrDefault(p.id(), List.of()), inStock,
-                    colours(p.colour(), productVariants.stream().map(ListVariant::colour).toList()), p.takesPreOrders()));
+                    colours(p.colour(), productVariants.stream().map(ListVariant::colour).toList()), p.takesPreOrders(),
+                    cheapest == null ? null : CatalogResponses.was(cheapest.priceKobo(), cheapest.listPriceKobo())));
         }
         return items;
     }

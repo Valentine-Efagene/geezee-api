@@ -12,7 +12,7 @@ chmod +x "$T/bin/"*
 failed=0
 for context in some-production-cluster geezee-runner ""; do
   for script in "$HERE"/scripts/*.sh; do
-    [[ "$script" != */lib.sh ]] || continue
+    [[ "$script" != *lib.sh ]] || continue
     : > "$T/calls"
     if PATH="$T/bin:$PATH" FAKE_CONTEXT="$context" GEEZEE_RUNNER_MARKER="$T/none" bash "$script" geezee_uat < /dev/null > "$T/out" 2>&1; then code=0; else code=$?; fi
     other="$(grep -v '^kubectl config current-context$' "$T/calls")"

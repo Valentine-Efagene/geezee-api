@@ -5,6 +5,9 @@
   "scripts": {
     "dev:db": "docker compose up -d postgres",
     "db:migrate": "mvn -q flyway:migrate",
+    "dev:setup": "bash infra/k8s/scripts/dev-setup.sh",
+    "dev:refresh": "bash infra/k8s/scripts/dev-refresh.sh",
+    "dev:down": "bash infra/k8s/scripts/dev-down.sh",
     "test:e2e": "bash scripts/test-e2e.sh",
     "test:paystack": "bash scripts/test-paystack.sh",
     "test:setup": "bash infra/k8s/scripts/setup.sh",

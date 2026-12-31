@@ -1,7 +1,7 @@
 {{- range $slot := until (int .Values.slots) }}
 {{- $name := printf "api-%d" $slot }}
 {{- $port := add $.Values.hostPorts.api $slot }}
-{{- $site := printf "http://127.0.0.1:%d" (add $.Values.hostPorts.site $slot) }}
+{{- $site := printf "http://%s:%d" $.Values.siteHost (add $.Values.hostPorts.site $slot) }}
 {{- $standInsPort := add $.Values.hostPorts.standIns $slot }}
 {{- $standIns := printf "http://stand-ins-%d:%d" $slot $standInsPort }}
 ---
@@ -94,7 +94,7 @@ spec:
             - { name: STORE_FRONT_URL, value: "{{ $site }}" }
             - { name: EMAIL_ENABLED, value: "true" }
             - { name: MEDIA_BUCKET, value: geezee-uat }
-            - { name: MEDIA_CDN_BASE_URL, value: "https://uat.cloudfront.net" }
+            - { name: MEDIA_CDN_BASE_URL, value: "{{ $.Values.mediaBaseUrl }}" }
             - { name: AWS_ACCESS_KEY_ID, value: fake }
             - { name: AWS_SECRET_ACCESS_KEY, value: fake }
             - { name: AWS_ENDPOINT_URL_SESV2, value: "{{ $standIns }}" }

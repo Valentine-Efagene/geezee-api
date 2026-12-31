@@ -4,7 +4,10 @@ set -euo pipefail
 
 K8S="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_ROOT="$(cd "$K8S/../.." && pwd)"
-STACK=geezee-test   # The Helm release and its namespace. Nothing outside it is ever touched.
+STACK="${GEEZEE_STACK:-geezee-test}"   # The Helm release and its namespace. Nothing outside it is ever touched.
+CHART="$K8S/helm/geezee-test"
+VALUES="$CHART/values.yaml"
+case "$STACK" in geezee-test) ;; geezee-dev) VALUES="$CHART/values-dev.yaml";; *) echo "❌ Unknown stack: $STACK" >&2; exit 1;; esac
 RUNNER_MARKER="${GEEZEE_RUNNER_MARKER:-/etc/geezee-test-runner}"
 
 die() { echo "❌ $*" >&2; exit 1; }
@@ -35,12 +38,12 @@ require_stack() { require_cluster; installed || die "The test stack is not insta
 slots() { k get deployments -l app.kubernetes.io/component=api -o name | wc -l | tr -d ' '; }
 databases() { local i; for ((i = 0; i < $(slots); i++)); do database "$i"; done; }
 database() { [[ "$1" == 0 ]] && echo geezee_uat || echo "geezee_uat_$1"; }
-port() { awk -v name="$1:" '/^hostPorts:/ {on=1; next} /^[^ ]/ {on=0} on && $1 == name {print $2}' "$K8S/helm/geezee-test/values.yaml"; }
+port() { awk -v name="$1:" '/^hostPorts:/ {on=1; next} /^[^ ]/ {on=0} on && $1 == name {print $2}' "$VALUES"; }
 psql_in() { local db="$1"; shift; k exec -i postgres-0 -- env PGOPTIONS=--client-min-messages=warning psql -U geezee -d "$db" -qAt -v ON_ERROR_STOP=1 "$@"; }
-secret() { k get secret "$STACK" -o "jsonpath={.data.$1}" | base64 --decode; }
+secret() { k get secret geezee-test -o "jsonpath={.data.$1}" | base64 --decode; }
 
 install() { # slots
-  h upgrade --install "$STACK" "$K8S/helm/geezee-test" --create-namespace --set "slots=$1" >/dev/null
+  h upgrade --install "$STACK" "$CHART" -f "$VALUES" --create-namespace --set "slots=$1" >/dev/null
 }
 restart_apis() { k rollout restart deployments -l app.kubernetes.io/component=api >/dev/null; }
 wait_rollout() {

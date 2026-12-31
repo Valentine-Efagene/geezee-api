@@ -1,0 +1,17 @@
+# The dev stack: one shop to click through, site included. It keeps its data until `npm run dev:down`.
+slots: 1
+
+hostPorts:
+  site: 3230
+  api: 3250
+  standIns: 3260
+  postgres: 5437
+
+siteHost: localhost
+siteInCluster: true
+keepData: true
+# Photos uploaded in the dashboard are read back from the stand-in.
+mediaBaseUrl: http://127.0.0.1:3260/geezee-uat
+
+images:
+  site: geezee-site:dev

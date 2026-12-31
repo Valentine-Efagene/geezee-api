@@ -19,3 +19,9 @@ hostPorts:
 # Must match GOOGLE_CLIENT in web/e2e/uat/support/stack.ts.
 googleClientId: uat.apps.googleusercontent.com
 ownerEmail: owner@geezee.test
+
+# Only the dev stack changes these: see values-dev.yaml.
+siteHost: 127.0.0.1
+mediaBaseUrl: https://uat.cloudfront.net
+siteInCluster: false
+keepData: false

@@ -1,0 +1,12 @@
+# Only these reach Docker. Everything else, such as .env files, stays out.
+*
+!app
+!components
+!lib
+!public
+!package.json
+!package-lock.json
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+**/*.test.ts

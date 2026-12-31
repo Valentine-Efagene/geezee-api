@@ -26,6 +26,21 @@ npm run test:down               # gives the memory back
 Every script stops unless `kubectl` points at `docker-desktop`, or at `geezee-runner` on the
 [spot runner](../test-runner/README.md) itself. `bash infra/k8s/test.sh` checks this.
 
+## A shop to click through
+
+```bash
+npm run dev:setup     # http://localhost:3230
+npm run dev:refresh   # the current code of both repos. Keeps the data
+npm run dev:down      # removes it and its data
+```
+
+This is the same chart in its own namespace, `geezee-dev`, with the site in the cluster and demo products from
+[`seed-dev.sql`](seed-dev.sql). Test runs never touch it. No real payment or email is sent.
+
+- Sign in as `owner@geezee.test` (dashboard) or `shopper@geezee.test`. The password for both is `geezee-dev-only`.
+- Read the newest email to an address at `http://localhost:3260/inbox/<email>`.
+- The stand-ins forget payments when they restart, for example after Docker restarts. Older orders can then not be refunded.
+
 ## How it works
 
 - **Slots.** Each parallel worker has its own API, stand-ins and database, because sign-in limits and the inbox are kept in

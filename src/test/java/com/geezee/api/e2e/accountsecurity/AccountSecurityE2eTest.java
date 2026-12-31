@@ -155,20 +155,23 @@ class AccountSecurityE2eTest extends ApiE2eTest {
         access = token(signIn(MOVED, LAPTOP));
     }
 
-    @Test @Order(11) @DisplayName("The owner cannot open the dashboard without the second step, nor turn it off, move or delete the account")
+    @Test @Order(11) @DisplayName("The second step is optional for the owner, who still cannot move or delete the account")
     void guardsTheOwner() {
         signUp(ADMIN);
         var before = token(post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))));
-        assertEquals("SECOND_FACTOR_REQUIRED", get("/admin/dashboard", before).expect(403).body().path("code").asText());
+        get("/admin/dashboard", before).expect(200);
         var owner = secondFactor(before);
         get("/admin/dashboard", owner.token()).expect(200);
         get("/admin/dashboard", before).expect(401);
-        for (var path : List.of("/me/second-factor/disable", "/me/delete", "/me/email")) {
+        for (var path : List.of("/me/delete", "/me/email")) {
             db.update("update users set totp_last_step=null where email=?", ADMIN);
             post(path, map("password", PASSWORD, "code", owner.code(), "email", "other@example.test"), owner.token()).expect(403);
         }
         var challenge = signIn(ADMIN, LAPTOP).expect(200).body();
         assertTrue(challenge.has("challenge") && !challenge.has("accessToken"));
+        db.update("update users set totp_last_step=null where email=?", ADMIN);
+        post("/me/second-factor/disable", map("password", PASSWORD, "code", owner.code()), owner.token()).expect(204);
+        token(signIn(ADMIN, LAPTOP));
     }
 
     @Test @Order(12) @DisplayName("The export holds everything about them and nothing about anyone else")

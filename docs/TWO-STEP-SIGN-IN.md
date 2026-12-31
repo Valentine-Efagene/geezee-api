@@ -1,6 +1,6 @@
 # Two-step sign-in: running it
 
-- The owner must have it on. `AUTH_REQUIRE_ADMIN_SECOND_FACTOR=false` lifts that. Use it only while rolling out.
+- It is optional, for the owner too. `AUTH_REQUIRE_ADMIN_SECOND_FACTOR=true` makes the dashboard need it.
 - The keys are encrypted with a key made from `JWT_SECRET`. Changing `JWT_SECRET` stops every authenticator app from working. Recovery codes still work.
 
 ## The owner is locked out
@@ -18,4 +18,4 @@ WHERE email = 'OWNER_EMAIL';
 COMMIT;
 ```
 
-They then sign in with the password and are asked to set it up again.
+They then sign in with the password, and can set it up again under Security.

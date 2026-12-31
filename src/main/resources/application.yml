@@ -35,7 +35,7 @@ geezee:
     log-email-codes: ${AUTH_LOG_EMAIL_CODES:false}
     admin-emails: ${ADMIN_EMAILS:}
     scrypt-log-n: ${AUTH_SCRYPT_LOG_N:17}
-    require-admin-second-factor: ${AUTH_REQUIRE_ADMIN_SECOND_FACTOR:true}
+    require-admin-second-factor: ${AUTH_REQUIRE_ADMIN_SECOND_FACTOR:false}
     # The web client ID from Google Cloud. Google sign-in is off while this is empty.
     google-client-id: ${GOOGLE_CLIENT_ID:}
     google-keys-url: ${GOOGLE_KEYS_URL:https://www.googleapis.com/oauth2/v3/certs}

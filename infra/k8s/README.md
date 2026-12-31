@@ -39,7 +39,7 @@ This is the same chart in its own namespace, `geezee-dev`, with the site in the 
 [`seed-dev.sql`](seed-dev.sql). Test runs never touch it. No real payment or email is sent.
 
 - Sign in as `owner@geezee.test` (dashboard) or `shopper@geezee.test`. The password for both is `geezee-dev-only`.
-  The first time, the owner has to turn on two-step sign-in with an authenticator app, as on the live site.
+  Two-step sign-in is optional, as on the live site. It is under Security.
 - Read the newest email to an address at `http://localhost:3260/inbox/<email>`.
 - The stand-ins forget payments when they restart, for example after Docker restarts. Older orders can then not be refunded.
 

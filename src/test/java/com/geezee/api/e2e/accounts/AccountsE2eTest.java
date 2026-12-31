@@ -104,7 +104,7 @@ class AccountsE2eTest extends ApiE2eTest {
         post("/auth/token", Map.of("email", ADMIN, "password", PASSWORD)).expect(401);
         post("/auth/confirm-email", Map.of("email", ADMIN, "code", "000000")).expect(401);
         var tokens = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
-        get("/admin/dashboard", secondFactor(tokens.path("accessToken").asText()).token()).expect(200);
+        get("/admin/dashboard", tokens.path("accessToken").asText()).expect(200);
     }
 
     @Test @Order(12) @DisplayName("Repeated sign-in attempts on one account are throttled")

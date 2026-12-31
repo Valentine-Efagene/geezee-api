@@ -137,7 +137,7 @@ public abstract class ApiE2eTest {
         return token;
     }
     protected record SecondFactor(String token, String code) {}
-    /** Turns on two-step sign-in, as the owner must before the dashboard opens. */
+    /** Turns on two-step sign-in. */
     protected SecondFactor secondFactor(String token) {
         var secret = post("/me/second-factor/setup", Map.of("password", PASSWORD), token).expect(200).body().path("secret").asText();
         var code = Totp.code(Totp.fromBase32(secret), Totp.step(Instant.now()));

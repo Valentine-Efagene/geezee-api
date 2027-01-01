@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 
 @ConfigurationProperties("geezee")
 public record GeezeeProperties(String stage, Auth auth, Paystack paystack, String storefrontUrl,
-                               String awsRegion, Email email, Cors cors, Media media) {
+                               String awsRegion, Email email, Cors cors, Media media, String apiUrl) {
     public record Auth(String secret, Duration accessTtl, boolean requireEmailVerification,
                        boolean logEmailCodes, String adminEmails, int scryptLogN,
                        boolean requireAdminSecondFactor, String googleClientId, String googleKeysUrl,
@@ -27,6 +27,9 @@ public record GeezeeProperties(String stage, Auth auth, Paystack paystack, Strin
                 .filter(s -> !s.matches("(?i)https?://(localhost|127\\.0\\.0\\.1)(:\\d+)?"))
                 .findFirst().orElse(origins.isEmpty() ? "http://localhost:3000" : origins.get(0)));
     }
+
+    /** This API's own address, as Claude reaches it. */
+    public String publicApiUrl() { return stripSlash(apiUrl.trim()); }
 
     private static String stripSlash(String value) { return value.replaceFirst("/$", ""); }
 

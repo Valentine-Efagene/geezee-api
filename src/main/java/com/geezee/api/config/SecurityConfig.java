@@ -84,6 +84,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/home", "/collections", "/products", "/products/*", "/products/*/reviews", "/catalog/filters",
                                 "/settings/checkout", "/settings/store", "/geo/*/states", "/geo/*/*/cities",
                                 "/health/live", "/health/ready", "/orders/by-reference/*", "/rider/handoff/*").permitAll()
+                        // Claude signs in and reads here with its own tokens, which nothing else accepts.
+                        .requestMatchers("/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+                                "/.well-known/oauth-authorization-server", "/connectors/claude/oauth/*").permitAll()
                         .requestMatchers("/docs", "/docs/**", "/swagger-ui", "/swagger-ui/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/sign-up", "/auth/token", "/auth/token/second-factor", "/auth/google", "/auth/token/refresh",
                                 "/auth/token/revoke", "/auth/confirm-email", "/auth/resend-confirmation",

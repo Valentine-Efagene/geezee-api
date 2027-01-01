@@ -14,6 +14,7 @@ custom:
         - http://localhost:3000
       checkoutCallbackBaseUrl: http://localhost:3000
       storeFrontUrl: http://localhost:3000
+      apiPublicUrl: http://localhost:30001
       adminEmails: efagenevalentine@gmail.com,geezeehairs@gmail.com
       emailReplyTo: Geezeehairs@gmail.com
       supportEmail: Geezeehairs@gmail.com
@@ -31,6 +32,7 @@ custom:
         - https://www.geezeehairs.com
       checkoutCallbackBaseUrl: https://geezeehairs.com
       storeFrontUrl: https://geezeehairs.com
+      apiPublicUrl: https://api.geezeehairs.com
       adminEmails: efagenevalentine@gmail.com,geezeehairs@gmail.com
       emailReplyTo: Geezeehairs@gmail.com
       supportEmail: Geezeehairs@gmail.com
@@ -67,6 +69,7 @@ provider:
     CHECKOUT_CALLBACK_BASE_URL: ${self:custom.cfg.checkoutCallbackBaseUrl}
     STOREFRONT_URL: ${self:custom.cfg.storeFrontUrl}
     STORE_FRONT_URL: ${self:custom.cfg.storeFrontUrl}
+    API_PUBLIC_URL: ${self:custom.cfg.apiPublicUrl}
     EMAIL_LOGO_URL: ${self:custom.cfg.storeFrontUrl}/logo.png
     AUTH_REQUIRE_EMAIL_VERIFICATION: ${self:custom.cfg.authRequireEmailVerification}
     AUTH_REQUIRE_ADMIN_SECOND_FACTOR: ${self:custom.cfg.authRequireAdminSecondFactor}

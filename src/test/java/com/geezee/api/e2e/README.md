@@ -29,6 +29,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 | [Store settings and delivery areas](storesettings/StoreSettingsE2eTest.java) | [report](storesettings/report.md) |
 | [Saved delivery addresses](addresses/AddressesE2eTest.java) | [report](addresses/report.md) |
 | [Nigeria LGA names](geolocalities/GeoLocalitiesE2eTest.java) | [report](geolocalities/report.md) |
+| [Looking things up from Claude](claudeconnector/ClaudeConnectorE2eTest.java) | [report](claudeconnector/report.md) |
 | [Upgrading a live shop](upgrade/UpgradeE2eTest.java) | [report](upgrade/report.md) |
 
 ## Run

@@ -35,6 +35,10 @@ npm run db:migrate:aws            # Flyway only (Secrets Manager + mvn flyway:mi
 
 See [docs/CUTOVER.md](docs/CUTOVER.md).
 
+## Claude connector
+
+The owner can look things up in the shop from Claude. It cannot change anything. See [docs/CLAUDE-CONNECTOR.md](docs/CLAUDE-CONNECTOR.md).
+
 ## End-to-end tests
 
 Journeys over real HTTP against the [test stack](infra/k8s/README.md)'s Postgres, each in its own folder with a `report.md`: see [e2e](src/test/java/com/geezee/api/e2e/README.md). Needs Docker Desktop with Kubernetes turned on.

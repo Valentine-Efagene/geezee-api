@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class DeliveryRepository {
     /** Paid orders the customer does not have yet, leaving out those cancelled, refunded in full or waiting for stock. */
-    private static final String TO_FULFIL = """
+    public static final String TO_FULFIL = """
             o.status='paid' and (d.status is null or d.status not in ('delivered','picked_up')) and o.total_kobo >
               (select coalesce(sum(product_refund_kobo+shipping_refund_kobo),0) from order_refunds
                 where order_id=o.id and status='processed')
@@ -21,7 +21,7 @@ public class DeliveryRepository {
               and not exists(select 1 from order_items w where w.order_id=o.id and w.allocated_at is null)
             """;
     /** Paid for and in the shop. */
-    private static final String READY = "greatest(coalesce(o.paid_at,o.updated_at),(select max(w.allocated_at) from order_items w where w.order_id=o.id and o.plan_kind='preorder'))";
+    public static final String READY = "greatest(coalesce(o.paid_at,o.updated_at),(select max(w.allocated_at) from order_items w where w.order_id=o.id and o.plan_kind='preorder'))";
     private final JdbcSupport jdbc;
 
     public DeliveryRepository(JdbcSupport jdbc) { this.jdbc = jdbc; }

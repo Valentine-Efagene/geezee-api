@@ -24,6 +24,8 @@ public class ApiRateLimits implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod) || "OPTIONS".equals(request.getMethod())) return true;
         var path = String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
         if (path.startsWith("/health/") || path.startsWith("/docs") || path.equals("/webhooks/paystack")) return true;
+        // Claude calls for everyone from a few shared addresses, so each connection has its own limit instead.
+        if (path.equals("/mcp")) return true;
         int max = 100;
         long seconds = 60;
         if (path.equals("/orders/by-reference/{reference}")) max = 30;
@@ -56,6 +58,8 @@ public class ApiRateLimits implements HandlerInterceptor {
         var normalized = Normalizer.normalize(email.trim(),Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
         take("account|" + request.getRequestURI() + "|" + request.getRemoteAddr() + "|" + normalized,5,900);
     }
+
+    public void claude(String connectionId) { take("claude|" + connectionId,120,60); }
 
     /** The docs take an admin's password too, so guesses there are limited as well. */
     void docs(HttpServletRequest request) { take("docs|" + request.getRemoteAddr(),30,900); }

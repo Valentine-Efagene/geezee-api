@@ -46,6 +46,8 @@ geezee:
     api-url: ${PAYSTACK_API_URL:https://api.paystack.co}
     callback-base-url: ${CHECKOUT_CALLBACK_BASE_URL:}
     webhook-signing-secret: ${PAYSTACK_WEBHOOK_SIGNING_SECRET:}
+  # Where Claude reaches this API. See docs/CLAUDE-CONNECTOR.md.
+  api-url: ${API_PUBLIC_URL:http://localhost:30001}
   storefront-url: ${STORE_FRONT_URL:${STOREFRONT_URL:}}
   aws-region: ${AWS_REGION:us-east-1}
   media:

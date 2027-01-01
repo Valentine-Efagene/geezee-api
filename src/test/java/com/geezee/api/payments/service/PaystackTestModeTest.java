@@ -24,7 +24,7 @@ class PaystackTestModeTest {
 
     private final PaystackClient paystack = new PaystackClient(new GeezeeProperties("test", null,
             new GeezeeProperties.Paystack(System.getenv("PAYSTACK_TEST_KEY"), "https://api.paystack.co", "", ""),
-            "", "", null, null, null));
+            "", "", null, null, null, ""));
 
     @Test void paysVerifiesAndRefunds() throws Exception {
         var reference = "geezee-check-" + UUID.randomUUID();

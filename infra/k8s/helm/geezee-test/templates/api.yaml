@@ -92,6 +92,7 @@ spec:
             - { name: PAYSTACK_API_URL, value: "{{ $standIns }}" }
             - { name: CHECKOUT_CALLBACK_BASE_URL, value: "{{ $site }}" }
             - { name: STORE_FRONT_URL, value: "{{ $site }}" }
+            - { name: API_PUBLIC_URL, value: "http://{{ $.Values.siteHost }}:{{ $port }}" }
             - { name: EMAIL_ENABLED, value: "true" }
             - { name: MEDIA_BUCKET, value: geezee-uat }
             - { name: MEDIA_CDN_BASE_URL, value: "{{ $.Values.mediaBaseUrl }}" }

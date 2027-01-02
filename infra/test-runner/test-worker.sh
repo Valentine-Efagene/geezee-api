@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Tests worker.sh in a throwaway container, with AWS, npm, Maven and shutdown replaced by stand-ins. Needs Docker.
-# The container has no network. It uses the image the API build already downloaded.
+# The container has no network. It uses the same system as the real server.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 if [[ "${1:-}" != inside ]]; then
-  exec docker run --rm --network none -v "$HERE:/runner:ro" --entrypoint bash maven:3.9-amazoncorretto-17 /runner/test-worker.sh inside
+  exec docker run --rm --network none -v "$HERE:/runner:ro" --entrypoint bash ubuntu:24.04 /runner/test-worker.sh inside
 fi
 
 mkdir -p /fake /s3 /src/web/e2e/uat/{account,delivery} /src/api

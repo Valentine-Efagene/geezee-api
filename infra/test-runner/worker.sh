@@ -30,17 +30,18 @@ step() { # name, command...
   "$@" > "$L/$n.log" 2>&1 || { tail -30 "$L/$n.log"; finish failed "could not get past: $n"; }
 }
 
+# The k3s version is named because looking up the newest one hangs while update.k3s.io is down.
 system_packages() {
   local f
-  apt-get install -yq docker.io docker-buildx openjdk-17-jdk-headless maven xz-utils &&
-  curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o /tmp/sums &&
+  timeout 600 apt-get install -yq docker.io docker-buildx openjdk-25-jdk-headless maven xz-utils &&
+  curl -fsSL --retry 3 --max-time 180 https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o /tmp/sums &&
   f=$(awk '/linux-arm64.tar.xz/ {print $2}' /tmp/sums) &&
-  curl -fsSL "https://nodejs.org/dist/latest-v24.x/$f" -o "/tmp/$f" && (cd /tmp && grep " $f\$" sums | sha256sum -c) &&
+  curl -fsSL --retry 3 --max-time 180 "https://nodejs.org/dist/latest-v24.x/$f" -o "/tmp/$f" && (cd /tmp && grep " $f\$" sums | sha256sum -c) &&
   tar -xJf "/tmp/$f" -C /usr/local --strip-components=1 &&
-  curl -fsSL https://get.k3s.io | INSTALL_K3S_EXEC="--docker --disable traefik --disable metrics-server --write-kubeconfig-mode 600" sh - &&
-  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash &&
+  curl -fsSL --retry 3 --max-time 180 https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.4+k3s1 INSTALL_K3S_EXEC="--docker --disable traefik --disable metrics-server --write-kubeconfig-mode 600" timeout 300 sh - &&
+  curl -fsSL --retry 3 --max-time 180 https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash &&
   sed 's/: default$/: geezee-runner/' /etc/rancher/k3s/k3s.yaml > "$KUBECONFIG" && chmod 600 "$KUBECONFIG" &&
-  until kubectl get nodes 2>/dev/null | grep -q .; do sleep 2; done &&
+  timeout 180 sh -c 'until kubectl get nodes 2>/dev/null | grep -q .; do sleep 2; done' &&
   kubectl wait --for=condition=Ready node --all --timeout=180s
 }
 code() {
@@ -76,10 +77,10 @@ uats() {
   fi
 }
 
+( while sleep 20; do save; done ) & saver=$!
 [ "${GEEZEE_WORKER_INSTALLED:-}" = 1 ] || step system-packages system_packages   # set by test-worker.sh
 step code code
 step web-packages web_packages
-( while sleep 20; do save; done ) & saver=$!
 while read -r t; do
   case "$t" in
     web-types) check web-types $A/web sh -c 'npx next typegen && npx tsc --noEmit';;

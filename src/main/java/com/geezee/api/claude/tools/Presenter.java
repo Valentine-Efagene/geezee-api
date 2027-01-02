@@ -1,9 +1,9 @@
 package com.geezee.api.claude.tools;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -33,7 +33,7 @@ final class Presenter {
             list.forEach(v -> out.add(show(v)));
             return out;
         }
-        if (value instanceof Instant i) return json.getNodeFactory().textNode(TIME.format(i.atZone(LAGOS)));
+        if (value instanceof Instant i) return json.getNodeFactory().stringNode(TIME.format(i.atZone(LAGOS)));
         return units(json.valueToTree(value));
     }
 
@@ -43,10 +43,10 @@ final class Presenter {
             array.forEach(v -> out.add(units(v)));
             return out;
         }
-        if (node.isTextual() && UTC.matcher(node.textValue()).matches()) return show(Instant.parse(node.textValue()));
+        if (node.isString() && UTC.matcher(node.stringValue(null)).matches()) return show(Instant.parse(node.stringValue(null)));
         if (!(node instanceof ObjectNode object)) return node;
         var out = json.createObjectNode();
-        object.fields().forEachRemaining(f -> {
+        object.properties().forEach(f -> {
             if (f.getKey().endsWith("Kobo")) out.set(renamed(f.getKey(), "Kobo", "Naira"), hundredth(f.getValue()));
             else if (f.getKey().endsWith("Bps")) out.set(renamed(f.getKey(), "Bps", "Percent").replace("percentPercent", "percent"), hundredth(f.getValue()));
             else out.set(f.getKey(), units(f.getValue()));

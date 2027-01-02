@@ -23,7 +23,7 @@ class WaitlistE2eTest extends ApiE2eTest {
     @Test @Order(1) @DisplayName("Nobody new can join, and the list from before is still there")
     void closed() {
         admin = adminToken();
-        id = post("/admin/products", product("drop", "coming_soon"), admin).expect(201).body().path("id").asText();
+        id = post("/admin/products", product("drop", "coming_soon"), admin).expect(201).body().path("id").asString();
         waiting("Ada", "ada@example.test", "+2348031234567", "18\"", null);
         assertTrue(post("/products/drop/waitlist", map("name", "Ben", "email", "ben@example.test")).status() >= 400);
         assertEquals(1, get("/admin/products/" + id + "/waitlist", admin).expect(200).body().size());
@@ -79,7 +79,7 @@ class WaitlistE2eTest extends ApiE2eTest {
         var mail = providers.mails.stream().filter(m -> m.to().equals("cy@example.test")).findFirst().orElseThrow();
         assertTrue(mail.subject().contains("back in stock"), mail.subject());
         assertTrue(mail.html().contains("http://shop.test/products/drop?option=" + gone), mail.html());
-        assertEquals(2, get("/admin/products/" + id + "/waitlist", admin).expect(200).body().findValuesAsText("variantLabel").stream().filter("DROP-18"::equals).count());
+        assertEquals(2, get("/admin/products/" + id + "/waitlist", admin).expect(200).body().findValuesAsString("variantLabel").stream().filter("DROP-18"::equals).count());
     }
 
     @Test @Order(7) @DisplayName("Everyone is told once")

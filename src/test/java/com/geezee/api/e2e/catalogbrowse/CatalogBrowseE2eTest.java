@@ -21,7 +21,7 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
         post("/admin/products", product("secret", "draft"), admin).expect(201);
     }
 
-    private List<String> slugs(String query) { return get("/products" + query).expect(200).body().findValuesAsText("slug"); }
+    private List<String> slugs(String query) { return get("/products" + query).expect(200).body().findValuesAsString("slug"); }
 
     @Test @Order(1) @DisplayName("Listing shows published and coming-soon products, never drafts")
     void lists() {
@@ -66,12 +66,12 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
     @Test @Order(9) @DisplayName("Cards carry price range and stock")
     void cards() {
         for (var card : get("/products").expect(200).body()) {
-            if (card.path("slug").asText().equals("dear-straight")) {
+            if (card.path("slug").asString().equals("dear-straight")) {
                 assertEquals(25_000_000, card.path("priceKobo").asInt());
                 assertEquals(30_000_000, card.path("maxPriceKobo").asInt());
                 assertTrue(card.path("inStock").asBoolean());
             }
-            if (card.path("slug").asText().equals("sold-out")) assertFalse(card.path("inStock").asBoolean());
+            if (card.path("slug").asString().equals("sold-out")) assertFalse(card.path("inStock").asBoolean());
         }
     }
 
@@ -79,14 +79,14 @@ class CatalogBrowseE2eTest extends ApiE2eTest {
     void detail() {
         var product = get("/products/dear-straight").expect(200).body();
         assertEquals(2, product.path("variants").size());
-        assertEquals("elite", product.path("collectionSlugs").get(0).asText());
+        assertEquals("elite", product.path("collectionSlugs").get(0).asString());
         get("/products/no-such-piece").expect(404);
     }
 
     @Test @Order(11) @DisplayName("Home and collections load for guests")
     void home() {
         assertTrue(get("/home").expect(200).text().contains("dear-straight"));
-        assertEquals(List.of("classic", "elite"), get("/collections").expect(200).body().findValuesAsText("slug"));
+        assertEquals(List.of("classic", "elite"), get("/collections").expect(200).body().findValuesAsString("slug"));
     }
 
     @Test @Order(12) @DisplayName("Length and price filters look for one option that matches both")

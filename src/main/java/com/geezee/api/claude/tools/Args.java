@@ -1,6 +1,6 @@
 package com.geezee.api.claude.tools;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.claude.tools.Tool.Param;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -18,12 +18,12 @@ public final class Args {
 
     Args(List<Param> params, JsonNode given) {
         if (given != null && !given.isMissingNode() && !given.isNull() && !given.isObject()) throw new Refused("arguments must be an object");
-        if (given != null) given.fieldNames().forEachRemaining(name -> {
+        if (given != null) given.propertyNames().forEach(name -> {
             if (params.stream().noneMatch(p -> p.name().equals(name))) throw new Refused("There is no " + name + " here");
         });
         for (var p : params) {
             var value = given == null ? null : given.get(p.name());
-            if (value == null || value.isNull() || value.isTextual() && value.textValue().isBlank()) {
+            if (value == null || value.isNull() || value.isString() && value.stringValue(null).isBlank()) {
                 if (p.required()) throw new Refused(p.name() + " is needed");
                 continue;
             }
@@ -44,9 +44,9 @@ public final class Args {
                 return v.booleanValue();
             }
             default -> {
-                if (!v.isTextual() || v.textValue().length() > MAX_TEXT || v.textValue().indexOf('\0') >= 0)
+                if (!v.isString() || v.stringValue(null).length() > MAX_TEXT || v.stringValue(null).indexOf('\0') >= 0)
                     throw new Refused(p.name() + " must be text of up to " + MAX_TEXT + " characters");
-                var text = v.textValue().trim();
+                var text = v.stringValue(null).trim();
                 if (!p.values().isEmpty() && !p.values().contains(text)) throw new Refused(p.name() + " must be one of: " + String.join(", ", p.values()));
                 if (!"date".equals(p.format())) return text;
                 try { return LocalDate.parse(text); } catch (DateTimeParseException ex) { throw new Refused(p.name() + " must be a day, such as 2026-12-31"); }

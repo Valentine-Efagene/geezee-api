@@ -1,6 +1,6 @@
 # Geezee API (Spring Boot)
 
-Java 17 + Spring Boot 3 on **AWS Lambda** (`geezee-api-{stage}`). Storefront is a **separate repo** ([`../web/`](../web/)).
+Java 25 + Spring Boot 4 on **AWS Lambda** (`geezee-api-{stage}`). Storefront is a **separate repo** ([`../web/`](../web/)).
 
 | Path | Role |
 |------|------|

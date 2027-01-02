@@ -31,7 +31,7 @@ class GeoLocalitiesE2eTest extends ApiE2eTest {
         for (String statement : sql.split(";"))
             if (!statement.isBlank()) db.execute(statement);
 
-        var names = get("/geo/NG/LA/cities").expect(200).body().path("items").findValuesAsText("name");
+        var names = get("/geo/NG/LA/cities").expect(200).body().path("items").findValuesAsString("name");
         assertTrue(names.contains("Ifako-Ijaiye"), names.toString());
         assertTrue(names.contains("Oshodi-Isolo"), names.toString());
         assertTrue(names.contains("Lagos Island"), names.toString());

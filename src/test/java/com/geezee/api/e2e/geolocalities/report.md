@@ -9,7 +9,7 @@ _Written by [`GeoLocalitiesE2eTest.java`](./GeoLocalitiesE2eTest.java) on every 
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (1 of 1 steps) |
-| **Date** | 2026-12-30 |
+| **Date** | 2027-01-02 |
 | **Duration** | 74 ms |
 | **Command** | `npm run test:e2e -- GeoLocalitiesE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
@@ -33,4 +33,4 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Duplicate Lagos LGAs collapse to one clean name and old order cities are remapped | ✅ | 19 ms | `GET /geo/NG/LA/cities → 200` |
+| 1 | Duplicate Lagos LGAs collapse to one clean name and old order cities are remapped | ✅ | 14 ms | `GET /geo/NG/LA/cities → 200` |

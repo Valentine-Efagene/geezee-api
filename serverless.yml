@@ -1,4 +1,4 @@
-# Geezee HTTP API on Lambda (Java 17). Replaces legacy Nest geezee-api stack.
+# Geezee HTTP API on Lambda (Java 25). Replaces legacy Nest geezee-api stack.
 service: geezee-api
 
 frameworkVersion: '4'
@@ -47,7 +47,7 @@ custom:
 
 provider:
   name: aws
-  runtime: java17
+  runtime: java25
   region: ${self:custom.region}
   stage: ${self:custom.stage}
   memorySize: 1024

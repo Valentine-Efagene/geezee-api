@@ -1,12 +1,12 @@
 package com.geezee.api.payments.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.orders.service.OrdersService;
 import com.geezee.api.payments.repository.PaymentInboxRepository;
 import com.geezee.api.web.ApiStatusException;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -54,11 +54,11 @@ public class PaystackWebhookService {
         JsonNode event;
         try {
             event = json.readTree(raw);
-        } catch (IOException ex) {
+        } catch (JacksonException ex) {
             return;
         }
         if (event == null || !event.isObject()) return;
-        String kind = event.path("event").asText();
+        String kind = event.path("event").asString("");
         if (kind.isBlank()) return;
         var payload = event.path("data");
         if (kind.startsWith("refund.")) {
@@ -66,7 +66,7 @@ public class PaystackWebhookService {
             refunds.receive(kind, payload);
             return;
         }
-        String id = payload.path("id").asText(payload.path("reference").asText(""));
+        String id = payload.path("id").asString(payload.path("reference").asString(""));
         if (id.isEmpty()) return;
         String key = kind + ":" + id;
         if (inbox.seen(key)) return;
@@ -76,12 +76,12 @@ public class PaystackWebhookService {
     }
 
     private void process(String kind, String id, JsonNode payload) {
-        String ref = payload.path("reference").asText("");
+        String ref = payload.path("reference").asString("");
         if (ref.isEmpty()) return;
-        if ("charge.success".equals(kind) && "success".equals(payload.path("status").asText())) {
+        if ("charge.success".equals(kind) && "success".equals(payload.path("status").asString(""))) {
             long amount;
             try {
-                amount = new java.math.BigDecimal(payload.path("amount").asText()).longValueExact();
+                amount = new java.math.BigDecimal(payload.path("amount").asString("")).longValueExact();
             } catch (RuntimeException ex) {
                 return;
             }

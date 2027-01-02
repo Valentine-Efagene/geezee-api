@@ -12,16 +12,16 @@ import org.junit.jupiter.api.*;
 class ProductAdminE2eTest extends ApiE2eTest {
     private String admin, id, first, second;
 
-    private com.fasterxml.jackson.databind.JsonNode product() { return get("/admin/products/" + id, admin).expect(200).body(); }
+    private tools.jackson.databind.JsonNode product() { return get("/admin/products/" + id, admin).expect(200).body(); }
     private String variantId(String sku) {
-        for (var v : product().path("variants")) if (v.path("sku").asText().equals(sku)) return v.path("id").asText();
+        for (var v : product().path("variants")) if (v.path("sku").asString().equals(sku)) return v.path("id").asString();
         return null;
     }
 
     @Test @Order(1) @DisplayName("Draft is saved and stays off the shop")
     void createsDraft() {
         admin = adminToken();
-        id = post("/admin/products", product("amber", "draft"), admin).expect(201).body().path("id").asText();
+        id = post("/admin/products", product("amber", "draft"), admin).expect(201).body().path("id").asString();
         get("/products/amber").expect(404);
     }
 
@@ -79,7 +79,7 @@ class ProductAdminE2eTest extends ApiE2eTest {
         patch("/admin/products/" + id + "/variants/" + second, Map.of("priceKobo", 0), admin).expect(400);
         post("/admin/products/" + id + "/variants", variant("amber-free", 0, 1), admin).expect(400);
         var only = post("/admin/products", product("single", "published", variant("single-18", 5_000_000, 1)), admin).expect(201).body();
-        delete("/admin/products/" + only.path("id").asText() + "/variants/" + only.path("variants").get(0).path("id").asText(), admin).expect(400);
+        delete("/admin/products/" + only.path("id").asString() + "/variants/" + only.path("variants").get(0).path("id").asString(), admin).expect(400);
     }
 
     @Test @Order(9) @DisplayName("Only one variant is the default")
@@ -98,16 +98,16 @@ class ProductAdminE2eTest extends ApiE2eTest {
     void media() {
         var upload = post("/admin/media/upload-url", Map.of("filename", "a.jpg", "contentType", "image/jpeg"), admin);
         assertTrue(upload.status() < 300, upload.text());
-        assertTrue(post("/admin/media/upload-url", Map.of("filename", "a.mp4", "contentType", "video/mp4"), admin).expect(201).body().path("key").asText().endsWith(".mp4"));
+        assertTrue(post("/admin/media/upload-url", Map.of("filename", "a.mp4", "contentType", "video/mp4"), admin).expect(201).body().path("key").asString().endsWith(".mp4"));
         post("/admin/media/upload-url", Map.of("filename", "a.mov", "contentType", "video/quicktime"), admin).expect(400);
         String a = null, b = null;
         for (var name : List.of("a", "b")) {
             var media = post("/admin/products/" + id + "/media", map("url", "https://media.test/" + name + ".jpg", "sortOrder", name.equals("a") ? 0 : 1), admin)
                     .expect(201).body().path("media");
-            if (name.equals("a")) a = media.get(0).path("id").asText(); else b = media.get(1).path("id").asText();
+            if (name.equals("a")) a = media.get(0).path("id").asString(); else b = media.get(1).path("id").asString();
         }
         var ordered = put("/admin/products/" + id + "/media/order", Map.of("mediaIds", List.of(b, a)), admin).expect(200).body();
-        assertEquals(b, ordered.path("media").get(0).path("id").asText());
+        assertEquals(b, ordered.path("media").get(0).path("id").asString());
         patch("/admin/products/" + id + "/media/" + a, Map.of("alt", "Side view"), admin).expect(200);
         assertEquals(1, delete("/admin/products/" + id + "/media/" + b, admin).expect(200).body().path("media").size());
         post("/admin/products/" + id + "/media", Map.of("url", "javascript:alert(1)"), admin).expect(400);
@@ -133,8 +133,8 @@ class ProductAdminE2eTest extends ApiE2eTest {
     @Test @Order(14) @DisplayName("Saving a product does not put pieces sold in the meantime back on sale")
     void keepsSalesMadeWhileEditing() {
         var made = post("/admin/products", product("busy", "published", variant("busy-18", 5_000_000, 5)), admin).expect(201).body();
-        var path = "/admin/products/" + made.path("id").asText();
-        var variantId = made.path("variants").get(0).path("id").asText();
+        var path = "/admin/products/" + made.path("id").asString();
+        var variantId = made.path("variants").get(0).path("id").asString();
         var opened = with(variant("busy-18", 5_000_000, 5), "id", variantId, "expectedStock", 5);
         post("/checkout", order(variantId, 2)).expect(201);
         patch(path, map("name", "Busy bob", "variants", List.of(opened)), admin).expect(200);
@@ -147,7 +147,7 @@ class ProductAdminE2eTest extends ApiE2eTest {
 
     @Test @Order(15) @DisplayName("An unsold product can be deleted")
     void deletes() {
-        var draft = post("/admin/products", product("mistake", "draft"), admin).expect(201).body().path("id").asText();
+        var draft = post("/admin/products", product("mistake", "draft"), admin).expect(201).body().path("id").asString();
         delete("/admin/products/" + draft, admin).expect(200);
         get("/admin/products/" + draft, admin).expect(404);
     }

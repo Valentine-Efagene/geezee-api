@@ -17,12 +17,12 @@ class AccountsE2eTest extends ApiE2eTest {
     @Test @Order(1) @DisplayName("Sign-up creates a session and a customer role")
     void signsUp() {
         var tokens = signUp(EMAIL);
-        access = tokens.path("accessToken").asText();
-        refresh = tokens.path("refreshToken").asText();
+        access = tokens.path("accessToken").asString();
+        refresh = tokens.path("refreshToken").asString();
         var me = get("/me", access).expect(200);
         assertTrue(me.text().contains(EMAIL), me.text());
         assertTrue(me.text().contains("\"role\":\"user\""), me.text());
-        assertEquals("+2348031234567", me.body().path("phone").asText());
+        assertEquals("+2348031234567", me.body().path("phone").asString());
     }
 
     @Test @Order(2) @DisplayName("Same email again is refused, whatever its case")
@@ -49,7 +49,7 @@ class AccountsE2eTest extends ApiE2eTest {
     void rotatesRefreshTokens() {
         var next = post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(200).body();
         post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(401);
-        post("/auth/token/refresh", Map.of("refreshToken", next.path("refreshToken").asText())).expect(401);
+        post("/auth/token/refresh", Map.of("refreshToken", next.path("refreshToken").asString())).expect(401);
     }
 
     @Test @Order(6) @DisplayName("Forgot password emails a code that works once")
@@ -63,8 +63,8 @@ class AccountsE2eTest extends ApiE2eTest {
         clearRateLimits();
         post("/auth/token", Map.of("email", EMAIL, "password", PASSWORD)).expect(401);
         var tokens = post("/auth/token", Map.of("email", EMAIL, "password", NEW_PASSWORD)).expect(200).body();
-        access = tokens.path("accessToken").asText();
-        refresh = tokens.path("refreshToken").asText();
+        access = tokens.path("accessToken").asString();
+        refresh = tokens.path("refreshToken").asString();
     }
 
     @Test @Order(7) @DisplayName("Forgot password does not reveal unknown emails")
@@ -74,7 +74,7 @@ class AccountsE2eTest extends ApiE2eTest {
     void changesPassword() {
         post("/auth/change-password", Map.of("previousPassword", "wrong-password", "proposedPassword", LAST_PASSWORD), access).expect(401);
         access = post("/auth/change-password", Map.of("previousPassword", NEW_PASSWORD, "proposedPassword", LAST_PASSWORD), access)
-                .expect(200).body().path("tokens").path("accessToken").asText();
+                .expect(200).body().path("tokens").path("accessToken").asString();
         post("/auth/token/refresh", Map.of("refreshToken", refresh)).expect(401);
         post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200);
     }
@@ -82,8 +82,8 @@ class AccountsE2eTest extends ApiE2eTest {
     @Test @Order(9) @DisplayName("Signing out revokes the refresh token")
     void signsOut() {
         var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
-        post("/auth/token/revoke", Map.of("refreshToken", tokens.path("refreshToken").asText())).expect(204);
-        post("/auth/token/refresh", Map.of("refreshToken", tokens.path("refreshToken").asText())).expect(401);
+        post("/auth/token/revoke", Map.of("refreshToken", tokens.path("refreshToken").asString())).expect(204);
+        post("/auth/token/refresh", Map.of("refreshToken", tokens.path("refreshToken").asString())).expect(401);
     }
 
     @Test @Order(10) @DisplayName("Admin API refuses guests, forged tokens and customers")
@@ -104,7 +104,7 @@ class AccountsE2eTest extends ApiE2eTest {
         post("/auth/token", Map.of("email", ADMIN, "password", PASSWORD)).expect(401);
         post("/auth/confirm-email", Map.of("email", ADMIN, "code", "000000")).expect(401);
         var tokens = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
-        get("/admin/dashboard", tokens.path("accessToken").asText()).expect(200);
+        get("/admin/dashboard", tokens.path("accessToken").asString()).expect(200);
     }
 
     @Test @Order(12) @DisplayName("Repeated sign-in attempts on one account are throttled")
@@ -118,10 +118,10 @@ class AccountsE2eTest extends ApiE2eTest {
     void updatesPhone() {
         clearRateLimits();
         var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
-        access = tokens.path("accessToken").asText();
+        access = tokens.path("accessToken").asString();
         var updated = patch("/me", Map.of("phone", "2348099999999", "name", "Ada Obi"), access).expect(200).body();
-        assertEquals("+2348099999999", updated.path("phone").asText());
-        assertEquals("Ada Obi", updated.path("name").asText());
+        assertEquals("+2348099999999", updated.path("phone").asString());
+        assertEquals("Ada Obi", updated.path("name").asString());
         patch("/me", Map.of("phone", "123"), access).expect(400);
     }
 
@@ -130,7 +130,7 @@ class AccountsE2eTest extends ApiE2eTest {
         db.update("update users set phone=null where email=?", EMAIL);
         clearRateLimits();
         var tokens = post("/auth/token", Map.of("email", EMAIL, "password", LAST_PASSWORD)).expect(200).body();
-        assertTrue(get("/me", tokens.path("accessToken").asText()).expect(200).body().path("phone").isNull());
+        assertTrue(get("/me", tokens.path("accessToken").asString()).expect(200).body().path("phone").isNull());
     }
 
     @Test @Order(15) @DisplayName("A password known from a leak is turned away at sign-up, reset and change, and nothing is saved")
@@ -141,7 +141,7 @@ class AccountsE2eTest extends ApiE2eTest {
         providers.leakChecks.clear();
         var signUp = map("email", email, "password", known, "phone", "08031234567");
         var refused = post("/auth/sign-up", signUp).expect(400);
-        assertEquals("PASSWORD_BREACHED", refused.body().path("code").asText());
+        assertEquals("PASSWORD_BREACHED", refused.body().path("code").asString());
         assertTrue(refused.message().contains("Choose a different one"), refused.message());
         assertEquals(0, db.queryForObject("select count(*) from users where email=?", Integer.class, email));
         assertEquals(List.of(FakeProviders.sha1(known).substring(0, 5)), providers.leakChecks, "only the start of the hash is sent");
@@ -150,14 +150,14 @@ class AccountsE2eTest extends ApiE2eTest {
         String hash = passwordHash(email);
         post("/auth/forgot-password", Map.of("email", email)).expect(200);
         String code = emailedCode(email);
-        assertEquals("PASSWORD_BREACHED", post("/auth/reset-password", map("email", email, "code", code, "password", known)).expect(400).body().path("code").asText());
+        assertEquals("PASSWORD_BREACHED", post("/auth/reset-password", map("email", email, "code", code, "password", known)).expect(400).body().path("code").asString());
         assertEquals(hash, passwordHash(email));
         post("/auth/reset-password", map("email", email, "code", code, "password", safe)).expect(200);
 
-        String session = post("/auth/token", Map.of("email", email, "password", safe)).expect(200).body().path("accessToken").asText();
+        String session = post("/auth/token", Map.of("email", email, "password", safe)).expect(200).body().path("accessToken").asString();
         hash = passwordHash(email);
         assertEquals("PASSWORD_BREACHED", post("/auth/change-password", map("previousPassword", safe, "proposedPassword", known), session)
-                .expect(400).body().path("code").asText());
+                .expect(400).body().path("code").asString());
         assertEquals(hash, passwordHash(email));
     }
 

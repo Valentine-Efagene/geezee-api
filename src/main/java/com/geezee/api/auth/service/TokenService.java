@@ -1,8 +1,8 @@
 package com.geezee.api.auth.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.auth.domain.RefreshToken;
 import com.geezee.api.auth.repository.RefreshTokenRepository;
@@ -117,15 +117,15 @@ public class TokenService {
             var exp = payload.path("exp");
             var nbf = payload.path("nbf");
             long now = Instant.now().getEpochSecond();
-            if (!"HS256".equals(header.path("alg").textValue()) || header.has("crit")
-                    || !ISSUER.equals(payload.path("iss").textValue()) || !validAudience(payload.path("aud"))
+            if (!"HS256".equals(header.path("alg").stringValue(null)) || header.has("crit")
+                    || !ISSUER.equals(payload.path("iss").stringValue(null)) || !validAudience(payload.path("aud"))
                     || !exp.isNumber() || now >= exp.longValue() || nbf.isNumber() && now < nbf.longValue())
                 return Optional.empty();
-            subject = payload.path("sub").textValue();
+            subject = payload.path("sub").stringValue(null);
             if (subject == null || subject.isEmpty()) return Optional.empty();
             // Tokens from before session versions have none, and count as the first.
             version = payload.path("sv").asInt(0);
-            for (var method : payload.path("amr")) secondFactor |= "otp".equals(method.textValue());
+            for (var method : payload.path("amr")) secondFactor |= "otp".equals(method.stringValue(null));
         } catch (Exception ex) { return Optional.empty(); }
         var user = users.findById(subject);
         if (user == null || user.sessionVersion() != version) return Optional.empty();
@@ -133,12 +133,12 @@ public class TokenService {
     }
 
     private static boolean validAudience(JsonNode audience) {
-        if (ISSUER.equals(audience.textValue())) return true;
-        if (audience.isArray()) for (var item : audience) if (ISSUER.equals(item.textValue())) return true;
+        if (ISSUER.equals(audience.stringValue(null))) return true;
+        if (audience.isArray()) for (var item : audience) if (ISSUER.equals(item.stringValue(null))) return true;
         return false;
     }
 
-    private JsonNode decode(String value) throws java.io.IOException {
+    private JsonNode decode(String value) {
         return json.readTree(Base64.getUrlDecoder().decode(value));
     }
 

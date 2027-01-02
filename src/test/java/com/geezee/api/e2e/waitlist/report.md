@@ -1,6 +1,6 @@
-# Waitlist — API e2e report
+# People still on the old waitlist — API e2e report
 
-Shoppers join the waitlist for a coming-soon piece; the owner exports it and emails everyone once when it drops.
+Pre-orders replaced the free lists. Nobody new can join, but everyone already on one still gets the email they were promised, once.
 
 _Written by [`WaitlistE2eTest.java`](./WaitlistE2eTest.java) on every run. Do not edit by hand: change the test and re-run._
 
@@ -8,9 +8,9 @@ _Written by [`WaitlistE2eTest.java`](./WaitlistE2eTest.java) on every run. Do no
 
 | Field | Value |
 | ----- | ----- |
-| **Result** | ✅ **PASS** (10 of 10 steps) |
-| **Date** | 2026-12-30 |
-| **Duration** | 2.9 s |
+| **Result** | ✅ **PASS** (7 of 7 steps) |
+| **Date** | 2027-01-02 |
+| **Duration** | 2.0 s |
 | **Command** | `npm run test:e2e -- WaitlistE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -24,31 +24,25 @@ flowchart TD
     classDef fail fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f
 
-    S1["✅ 1 A guest joins the waitlist"]:::pass
-    S2["✅ 2 Joining again is recognised, not duplicated"]:::pass
-    S3["✅ 3 Bad details and products on sale are refused"]:::pass
-    S4["✅ 4 CSV export cannot run formulas in a spreadsheet"]:::pass
-    S5["✅ 5 Notify waits until the product is published with stock"]:::pass
-    S6["✅ 6 If email is down nobody is marked as told"]:::pass
-    S7["✅ 7 Everyone gets one email with the product link"]:::pass
-    S8["✅ 8 Someone can ask to be told when a sold-out option is back, with only an email"]:::pass
-    S9["✅ 9 If email is down when stock returns, the save still works and the next one tries again"]:::pass
-    S10["✅ 10 Everyone is told once, and can ask again after it sells out again"]:::pass
+    S1["✅ 1 Nobody new can join, and the list from before is still there"]:::pass
+    S2["✅ 2 CSV export cannot run formulas in a spreadsheet"]:::pass
+    S3["✅ 3 Notify waits until the product is published with stock"]:::pass
+    S4["✅ 4 If email is down nobody is marked as told"]:::pass
+    S5["✅ 5 Everyone gets one email with the product link"]:::pass
+    S6["✅ 6 If email is down when a sold-out option returns, the save still works and the next one tries again"]:::pass
+    S7["✅ 7 Everyone is told once"]:::pass
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
 ```
 
 ## Per-step checklist
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | A guest joins the waitlist | ✅ | 939 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /me/second-factor/setup → 200`<br/>`POST /me/second-factor/enable → 200`<br/>`POST /admin/products → 201`<br/>`POST /products/drop/waitlist → 201` |
-| 2 | Joining again is recognised, not duplicated | ✅ | 62 ms | `POST /products/drop/waitlist → 200`<br/>`GET /admin/products/{id}/waitlist → 200` |
-| 3 | Bad details and products on sale are refused | ✅ | 83 ms | `POST /products/drop/waitlist → 400`<br/>`POST /products/missing/waitlist → 404` |
-| 4 | CSV export cannot run formulas in a spreadsheet | ✅ | 70 ms | `POST /products/drop/waitlist → 201`<br/>`GET /admin/products/{id}/waitlist/export.csv → 401`<br/>`GET /admin/products/{id}/waitlist/export.csv → 200` |
-| 5 | Notify waits until the product is published with stock | ✅ | 83 ms | `POST /admin/products/{id}/waitlist/notify → 409`<br/>`PATCH /admin/products/{id} → 200` |
-| 6 | If email is down nobody is marked as told | ✅ | 123 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
-| 7 | Everyone gets one email with the product link | ✅ | 228 ms | `POST /admin/products/{id}/waitlist/notify → 201` |
-| 8 | Someone can ask to be told when a sold-out option is back, with only an email | ✅ | 106 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /products/drop/waitlist → 201`<br/>`POST /products/drop/waitlist → 200`<br/>`POST /products/drop/waitlist → 409`<br/>`POST /products/drop/waitlist → 404`<br/>`POST /products/drop/waitlist → 400`<br/>`POST /admin/products/{id}/waitlist/notify → 201` |
-| 9 | If email is down when stock returns, the save still works and the next one tries again | ✅ | 88 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
-| 10 | Everyone is told once, and can ask again after it sells out again | ✅ | 71 ms | `PATCH /admin/products/{id}/variants/{id} → 200`<br/>`POST /products/drop/waitlist → 201` |
+| 1 | Nobody new can join, and the list from before is still there | ✅ | 962 ms | `POST /auth/sign-up → 201`<br/>`POST /auth/confirm-email → 200`<br/>`POST /me/second-factor/setup → 200`<br/>`POST /me/second-factor/enable → 200`<br/>`POST /admin/products → 201`<br/>`POST /products/drop/waitlist → 401`<br/>`GET /admin/products/{id}/waitlist → 200` |
+| 2 | CSV export cannot run formulas in a spreadsheet | ✅ | 17 ms | `GET /admin/products/{id}/waitlist/export.csv → 401`<br/>`GET /admin/products/{id}/waitlist/export.csv → 200` |
+| 3 | Notify waits until the product is published with stock | ✅ | 54 ms | `POST /admin/products/{id}/waitlist/notify → 409`<br/>`PATCH /admin/products/{id} → 200` |
+| 4 | If email is down nobody is marked as told | ✅ | 204 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
+| 5 | Everyone gets one email with the product link | ✅ | 81 ms | `POST /admin/products/{id}/waitlist/notify → 201` |
+| 6 | If email is down when a sold-out option returns, the save still works and the next one tries again | ✅ | 191 ms | `PATCH /admin/products/{id} → 200`<br/>`POST /admin/products/{id}/waitlist/notify → 201`<br/>`GET /admin/products/{id}/waitlist → 200` |
+| 7 | Everyone is told once | ✅ | 35 ms | `PATCH /admin/products/{id}/variants/{id} → 200` |

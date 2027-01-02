@@ -1,12 +1,11 @@
 package com.geezee.api.web;
 
 import com.fasterxml.jackson.annotation.JacksonAnnotationsInside;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import java.io.IOException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 import java.util.LinkedHashMap;
@@ -33,16 +32,16 @@ public final class RequestFields {
     @JsonDeserialize(using = IntegerDeserializer.class)
     public @interface Int {}
 
-    public static final class TextDeserializer extends JsonDeserializer<String> {
-        @Override public String deserialize(JsonParser p, DeserializationContext context) throws IOException {
+    public static final class TextDeserializer extends ValueDeserializer<String> {
+        @Override public String deserialize(JsonParser p, DeserializationContext context) {
             var node = p.<JsonNode>readValueAsTree();
-            if (!node.isTextual()) return context.reportInputMismatch(String.class, "Expected a string");
-            return node.textValue();
+            if (!node.isString()) return context.reportInputMismatch(String.class, "Expected a string");
+            return node.stringValue(null);
         }
     }
 
-    public static final class IntegerDeserializer extends JsonDeserializer<Integer> {
-        @Override public Integer deserialize(JsonParser p, DeserializationContext context) throws IOException {
+    public static final class IntegerDeserializer extends ValueDeserializer<Integer> {
+        @Override public Integer deserialize(JsonParser p, DeserializationContext context) {
             var node = p.<JsonNode>readValueAsTree();
             if (!isInteger(node)) return context.reportInputMismatch(Integer.class, "Expected an integer");
             return node.intValue();
@@ -50,11 +49,12 @@ public final class RequestFields {
     }
 
     static boolean isInteger(JsonNode node) {
-        return node.isNumber() && node.doubleValue() == node.intValue();
+        double value = node.doubleValue(Double.NaN);
+        return node.isNumber() && value == (int) value;
     }
 
     static boolean isFinite(JsonNode node) {
-        return node.isNumber() && Double.isFinite(node.doubleValue());
+        return node.isNumber() && Double.isFinite(node.doubleValue(Double.NaN));
     }
 
     public static String required(String value, String field, int min, int max) {
@@ -70,9 +70,9 @@ public final class RequestFields {
     public static Map<String,String> stringMap(JsonNode value, String field) {
         if (value == null || !value.isObject()) throw new BadRequestException("Invalid " + field);
         var result = new LinkedHashMap<String,String>();
-        value.fields().forEachRemaining(entry -> {
-            if (!entry.getValue().isTextual()) throw new BadRequestException("Invalid " + field);
-            result.put(entry.getKey(), entry.getValue().textValue());
+        value.properties().forEach(entry -> {
+            if (!entry.getValue().isString()) throw new BadRequestException("Invalid " + field);
+            result.put(entry.getKey(), entry.getValue().stringValue(null));
         });
         return result;
     }

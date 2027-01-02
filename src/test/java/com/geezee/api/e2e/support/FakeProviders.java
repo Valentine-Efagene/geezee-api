@@ -1,7 +1,7 @@
 package com.geezee.api.e2e.support;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.nimbusds.jose.JOSEException;
@@ -134,7 +134,7 @@ public final class FakeProviders {
     /** Paystack refuses a reference it has seen before, whatever became of the first attempt. */
     private void initialize(HttpExchange x) throws IOException {
         var body = json.readTree(x.getRequestBody());
-        var reference = body.path("reference").asText();
+        var reference = body.path("reference").asString();
         if (initialized.putIfAbsent(reference, body) != null) {
             reply(x, 400, Map.of("status", false, "message", "Duplicate Transaction Reference", "code", "duplicate_reference"));
             return;
@@ -150,7 +150,7 @@ public final class FakeProviders {
             reply(x, 400, Map.of("status", false, "message", refundRejectMessage));
             return;
         }
-        var reference = body.path("reference").asText();
+        var reference = body.path("reference").asString();
         if (refundsIssued.stream().anyMatch(r -> reference.equals(r.get("reference")))) {
             reply(x, 409, Map.of("status", false, "message", "A refund with reference " + reference + " already exists"));
             return;
@@ -198,9 +198,9 @@ public final class FakeProviders {
         if (mailDown) { reply(x, 400, Map.of("message", "Email address is not verified.")); return; }
         var simple = body.path("Content").path("Simple");
         var to = new ArrayList<String>();
-        body.path("Destination").path("ToAddresses").forEach(a -> to.add(a.asText()));
-        mails.add(new Mail(String.join(",", to), simple.path("Subject").path("Data").asText(),
-                simple.path("Body").path("Html").path("Data").asText(), simple.path("Body").path("Text").path("Data").asText()));
+        body.path("Destination").path("ToAddresses").forEach(a -> to.add(a.asString()));
+        mails.add(new Mail(String.join(",", to), simple.path("Subject").path("Data").asString(),
+                simple.path("Body").path("Html").path("Data").asString(), simple.path("Body").path("Text").path("Data").asString()));
         reply(x, 200, Map.of("MessageId", "fake-" + mails.size()));
     }
 

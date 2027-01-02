@@ -9,8 +9,8 @@ _Written by [`ReviewsE2eTest.java`](./ReviewsE2eTest.java) on every run. Do not 
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (8 of 8 steps) |
-| **Date** | 2026-12-30 |
-| **Duration** | 560 ms |
+| **Date** | 2027-01-02 |
+| **Duration** | 355 ms |
 | **Command** | `npm run test:e2e -- ReviewsE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -40,11 +40,11 @@ flowchart TD
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | Nothing can be reviewed before the order is delivered | ✅ | 46 ms | `POST /orders/{id}/reviews/mine → 200`<br/>`POST /orders/{id}/reviews → 409`<br/>`POST /orders/{id}/reviews/photo-url → 409`<br/>`PUT /admin/orders/{id}/delivery → 200` |
-| 2 | Strangers cannot review it, and the buyer cannot review what was not on the order | ✅ | 43 ms | `POST /orders/{id}/reviews → 404`<br/>`POST /auth/sign-up → 201` |
-| 3 | Photos are images of a sensible size, kept with the order | ✅ | 16 ms | `POST /orders/{id}/reviews/photo-url → 400`<br/>`POST /orders/{id}/reviews/photo-url → 201` |
-| 4 | Odd ratings, empty words and photos from elsewhere are refused | ✅ | 22 ms | `POST /orders/{id}/reviews → 400` |
-| 5 | A review waits for the owner before shoppers see it | ✅ | 26 ms | `POST /orders/{id}/reviews → 200`<br/>`GET /products/loved/reviews → 200`<br/>`GET /admin/reviews → 403`<br/>`GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 403`<br/>`PATCH /admin/reviews/{id} → 400`<br/>`PATCH /admin/reviews/none → 404` |
-| 6 | Once published, shoppers see it with a short name and no contact details | ✅ | 8 ms | `GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 204`<br/>`GET /products/loved/reviews → 200` |
-| 7 | Changing a review replaces it and has it checked again | ✅ | 36 ms | `POST /orders/{id}/reviews → 200`<br/>`GET /products/loved/reviews → 200`<br/>`GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 204`<br/>`POST /orders/{id}/reviews/mine → 200`<br/>`GET /admin/reviews → 400` |
-| 8 | Someone who collected their order can review it too | ✅ | 81 ms | `PATCH /admin/settings → 200`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/{id}/reviews → 200` |
+| 1 | Nothing can be reviewed before the order is delivered | ✅ | 20 ms | `POST /orders/{id}/reviews/mine → 200`<br/>`POST /orders/{id}/reviews → 409`<br/>`POST /orders/{id}/reviews/photo-url → 409`<br/>`PUT /admin/orders/{id}/delivery → 200` |
+| 2 | Strangers cannot review it, and the buyer cannot review what was not on the order | ✅ | 40 ms | `POST /orders/{id}/reviews → 404`<br/>`POST /auth/sign-up → 201` |
+| 3 | Photos are images of a sensible size, kept with the order | ✅ | 11 ms | `POST /orders/{id}/reviews/photo-url → 400`<br/>`POST /orders/{id}/reviews/photo-url → 201` |
+| 4 | Odd ratings, empty words and photos from elsewhere are refused | ✅ | 11 ms | `POST /orders/{id}/reviews → 400` |
+| 5 | A review waits for the owner before shoppers see it | ✅ | 20 ms | `POST /orders/{id}/reviews → 200`<br/>`GET /products/loved/reviews → 200`<br/>`GET /admin/reviews → 403`<br/>`GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 403`<br/>`PATCH /admin/reviews/{id} → 400`<br/>`PATCH /admin/reviews/none → 404` |
+| 6 | Once published, shoppers see it with a short name and no contact details | ✅ | 3 ms | `GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 204`<br/>`GET /products/loved/reviews → 200` |
+| 7 | Changing a review replaces it and has it checked again | ✅ | 9 ms | `POST /orders/{id}/reviews → 200`<br/>`GET /products/loved/reviews → 200`<br/>`GET /admin/reviews → 200`<br/>`PATCH /admin/reviews/{id} → 204`<br/>`POST /orders/{id}/reviews/mine → 200`<br/>`GET /admin/reviews → 400` |
+| 8 | Someone who collected their order can review it too | ✅ | 26 ms | `PATCH /admin/settings → 200`<br/>`POST /checkout → 201`<br/>`POST /webhooks/paystack → 200`<br/>`PUT /admin/orders/{id}/delivery → 200`<br/>`POST /orders/{id}/reviews → 200` |

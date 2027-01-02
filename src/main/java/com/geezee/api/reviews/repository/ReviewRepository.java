@@ -19,7 +19,7 @@ public class ReviewRepository {
         this.jdbc = jdbc;
         this.review = (r, n) -> {
             var photos = new ArrayList<String>();
-            jdbc.readJson(r, "photos").forEach(photo -> photos.add(photo.asText()));
+            jdbc.readJson(r, "photos").forEach(photo -> photos.add(photo.asString("")));
             return new Review(r.getString("id"), r.getString("product_id"), r.getString("product_name"), r.getString("product_slug"),
                     r.getString("order_id"), r.getString("author_name"), r.getInt("rating"), r.getString("body"), photos,
                     r.getString("status"), JdbcSupport.instant(r, "created_at"));

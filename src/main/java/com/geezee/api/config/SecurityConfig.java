@@ -1,6 +1,6 @@
 package com.geezee.api.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.auth.service.TokenService;
 import com.geezee.api.users.domain.UserRole;

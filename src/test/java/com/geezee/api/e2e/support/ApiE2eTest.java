@@ -2,8 +2,8 @@ package com.geezee.api.e2e.support;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.geezee.api.auth.service.Totp;
 import com.geezee.api.config.ApiRateLimits;
 import java.net.URI;
@@ -43,7 +43,7 @@ public abstract class ApiE2eTest {
             assertEquals(expected, status, () -> "HTTP status, body was " + text);
             return this;
         }
-        public String message() { return body == null ? "" : body.path("message").asText(); }
+        public String message() { return body == null ? "" : body.path("message").asString(); }
     }
 
     @DynamicPropertySource
@@ -132,17 +132,17 @@ public abstract class ApiE2eTest {
     protected String adminToken() {
         signUp(ADMIN);
         var confirmed = post("/auth/confirm-email", Map.of("email", ADMIN, "code", emailedCode(ADMIN))).expect(200).body();
-        var token = secondFactor(confirmed.path("accessToken").asText()).token();
+        var token = secondFactor(confirmed.path("accessToken").asString()).token();
         providers.mails.clear();
         return token;
     }
     protected record SecondFactor(String token, String code) {}
     /** Turns on two-step sign-in. */
     protected SecondFactor secondFactor(String token) {
-        var secret = post("/me/second-factor/setup", Map.of("password", PASSWORD), token).expect(200).body().path("secret").asText();
+        var secret = post("/me/second-factor/setup", Map.of("password", PASSWORD), token).expect(200).body().path("secret").asString();
         var code = Totp.code(Totp.fromBase32(secret), Totp.step(Instant.now()));
         var on = post("/me/second-factor/enable", Map.of("code", code), token).expect(200).body();
-        return new SecondFactor(on.path("tokens").path("accessToken").asText(), code);
+        return new SecondFactor(on.path("tokens").path("accessToken").asString(), code);
     }
     protected String emailedCode(String to) {
         var mail = providers.mails.stream().filter(m -> m.to().equals(to)).reduce((a, b) -> b).orElseThrow();
@@ -193,14 +193,10 @@ public abstract class ApiE2eTest {
                 "metadata", orderId == null ? "" : map("orderId", orderId))));
     }
     protected Response signedWebhook(Object payload) {
-        try {
-            var raw = json.writeValueAsString(payload);
-            var bytes = raw.getBytes(StandardCharsets.UTF_8);
-            var header = PaystackWebhookService.formatPaystackSignatureHeader(
-                    Instant.now().getEpochSecond(), bytes, PAYSTACK_WEBHOOK_SECRET);
-            return send("POST", "/webhooks/paystack", raw, null, Map.of("Paystack-Signature", header));
-        } catch (java.io.IOException ex) {
-            throw new IllegalStateException(ex);
-        }
+        var raw = json.writeValueAsString(payload);
+        var bytes = raw.getBytes(StandardCharsets.UTF_8);
+        var header = PaystackWebhookService.formatPaystackSignatureHeader(
+                Instant.now().getEpochSecond(), bytes, PAYSTACK_WEBHOOK_SECRET);
+        return send("POST", "/webhooks/paystack", raw, null, Map.of("Paystack-Signature", header));
     }
 }

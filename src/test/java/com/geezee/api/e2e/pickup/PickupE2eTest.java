@@ -2,7 +2,7 @@ package com.geezee.api.e2e.pickup;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.util.Map;
@@ -25,19 +25,19 @@ class PickupE2eTest extends ApiE2eTest {
         return post("/orders/track", Map.of("orderNumber", id.substring(0, 8), "phone", "08031234567")).expect(200).body();
     }
     private String pay(JsonNode placed, long transaction) {
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), placed.path("totalKobo").asLong(), transaction, null).expect(200);
-        return placed.path("orderId").asText();
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), placed.path("totalKobo").asLong(), transaction, null).expect(200);
+        return placed.path("orderId").asString();
     }
 
     @Test @Order(1) @DisplayName("Pickup is off until the shop gives an address")
     void off() {
         admin = adminToken();
         variant = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 1)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         assertTrue(get("/settings/checkout").expect(200).body().path("pickupAddress").isNull());
         assertEquals("Pickup is not available right now", post("/checkout", pickup()).expect(400).message());
-        assertEquals(SHOP, patch("/admin/settings", map("pickupAddress", SHOP), admin).expect(200).body().path("pickupAddress").asText());
-        assertEquals(SHOP, get("/settings/checkout").expect(200).body().path("pickupAddress").asText());
+        assertEquals(SHOP, patch("/admin/settings", map("pickupAddress", SHOP), admin).expect(200).body().path("pickupAddress").asString());
+        assertEquals(SHOP, get("/settings/checkout").expect(200).body().path("pickupAddress").asString());
     }
 
     @Test @Order(2) @DisplayName("Delivery still needs an address")
@@ -59,12 +59,12 @@ class PickupE2eTest extends ApiE2eTest {
         var body = pickup();
         body.put("idempotencyKey", delivery.get("idempotencyKey"));
         var second = post("/checkout", body).expect(201).body();
-        orderId = second.path("orderId").asText();
-        assertNotEquals(first.path("orderId").asText(), orderId);
+        orderId = second.path("orderId").asString();
+        assertNotEquals(first.path("orderId").asString(), orderId);
         assertEquals(PRICE, second.path("totalKobo").asInt());
-        assertEquals("cancelled", orderStatus(first.path("orderId").asText()));
+        assertEquals("cancelled", orderStatus(first.path("orderId").asString()));
         assertEquals(0, stock(variant));
-        assertEquals(orderId, post("/checkout", body).expect(201).body().path("orderId").asText(), "a double click keeps the order");
+        assertEquals(orderId, post("/checkout", body).expect(201).body().path("orderId").asString(), "a double click keeps the order");
         providers.mails.clear();
         pay(second, 1);
         assertEquals("paid", orderStatus(orderId));
@@ -76,7 +76,7 @@ class PickupE2eTest extends ApiE2eTest {
         db.update("update orders set checkout_idempotency_key='paid-order-key' where id=?", orderId);
         var body = order(variant, 1);
         body.put("idempotencyKey", "paid-order-key");
-        assertEquals(orderId, post("/checkout", body).expect(201).body().path("orderId").asText());
+        assertEquals(orderId, post("/checkout", body).expect(201).body().path("orderId").asString());
         assertEquals("paid", orderStatus(orderId));
     }
 
@@ -87,7 +87,7 @@ class PickupE2eTest extends ApiE2eTest {
         assertTrue(listed.get(0).path("pickup").asBoolean());
         var d = get("/admin/dashboard", admin).expect(200).body();
         assertEquals(1, d.path("toFulfil").asInt());
-        assertEquals("Pickup", d.path("recentOrders").get(0).path("locationLine").asText());
+        assertEquals("Pickup", d.path("recentOrders").get(0).path("locationLine").asString());
         assertTrue(get("/admin/orders/" + orderId, admin).expect(200).body().path("pickup").asBoolean());
         update(orderId, "status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888").expect(400);
         update(orderId, "status", "delivered").expect(400);
@@ -95,14 +95,14 @@ class PickupE2eTest extends ApiE2eTest {
 
     @Test @Order(6) @DisplayName("The customer is told where to collect it, and it is closed once picked up")
     void collected() {
-        assertEquals(SHOP, track(orderId).path("pickupAddress").asText());
+        assertEquals(SHOP, track(orderId).path("pickupAddress").asString());
         providers.mails.clear();
         update(orderId, "status", "picked_up").expect(409);
         update(orderId, "status", "ready_for_pickup").expect(200);
         var mail = providers.mails.get(0);
         assertTrue(mail.subject().contains("ready for pickup") && mail.html().contains("Pick up from: " + SHOP), mail.html());
         update(orderId, "status", "picked_up").expect(200);
-        assertEquals("picked_up", track(orderId).path("tracking").path("status").asText());
+        assertEquals("picked_up", track(orderId).path("tracking").path("status").asString());
         assertEquals(0, get("/admin/deliveries", admin).expect(200).body().size());
         assertEquals(1, get("/admin/deliveries?done=true", admin).expect(200).body().size());
     }
@@ -119,6 +119,6 @@ class PickupE2eTest extends ApiE2eTest {
         assertEquals(0, saved.path("choices").path("next").size());
         assertTrue(saved.path("choices").path("corrections").toString().contains("picked_up"));
         assertTrue(track(id).path("pickup").asBoolean());
-        assertEquals(SHOP, track(id).path("pickupAddress").asText());
+        assertEquals(SHOP, track(id).path("pickupAddress").asString());
     }
 }

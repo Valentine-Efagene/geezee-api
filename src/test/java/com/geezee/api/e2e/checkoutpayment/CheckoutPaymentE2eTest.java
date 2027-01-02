@@ -21,9 +21,9 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         scarce = variantOf(post("/admin/products", product("scarce", "published", variant("scarce-18", PRICE, 1)), admin).expect(201));
         providers.mails.clear();
     }
-    private static String variantOf(Response product) { return product.body().path("variants").get(0).path("id").asText(); }
+    private static String variantOf(Response product) { return product.body().path("variants").get(0).path("id").asString(); }
 
-    private com.fasterxml.jackson.databind.JsonNode place(Map<String, Object> body) { return post("/checkout", body).expect(201).body(); }
+    private tools.jackson.databind.JsonNode place(Map<String, Object> body) { return post("/checkout", body).expect(201).body(); }
     private long payments(String order) {
         return db.queryForObject("select count(*) from journal_entries where reference=?", Long.class, "order-payment:" + order);
     }
@@ -32,16 +32,16 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
     void checksOut() {
         request = order(plenty, 1);
         var placed = place(request);
-        orderId = placed.path("orderId").asText();
-        reference = placed.path("paystackReference").asText();
-        token = placed.path("paymentAccessToken").asText();
+        orderId = placed.path("orderId").asString();
+        reference = placed.path("paystackReference").asString();
+        token = placed.path("paymentAccessToken").asString();
         assertEquals(TOTAL, placed.path("totalKobo").asInt());
         assertEquals(49, stock(plenty));
     }
 
     @Test @Order(2) @DisplayName("Submitting twice returns the same order and reserves once")
     void isIdempotent() {
-        assertEquals(orderId, place(request).path("orderId").asText());
+        assertEquals(orderId, place(request).path("orderId").asString());
         assertEquals(49, stock(plenty));
     }
 
@@ -49,25 +49,25 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
     void correctsDetails() {
         var corrected = with(request, "customerPhone", "08099999999", "customerEmail", "ada.new@example.test",
                 "delivery", map("country", "Nigeria", "state", "Oyo", "city", "Ibadan", "address", "1 Ring Road"));
-        assertEquals(orderId, place(corrected).path("orderId").asText());
+        assertEquals(orderId, place(corrected).path("orderId").asString());
         var order = post("/orders/view", map("reference", reference, "paymentAccessToken", token)).expect(200).body();
-        assertEquals("Ibadan", order.path("delivery").path("city").asText());
-        assertEquals("ada.new@example.test", order.path("customerEmail").asText());
+        assertEquals("Ibadan", order.path("delivery").path("city").asString());
+        assertEquals("ada.new@example.test", order.path("customerEmail").asString());
         assertEquals(49, stock(plenty));
     }
 
     @Test @Order(4) @DisplayName("Payment link needs the order's own token")
     void startsPayment() {
         post("/orders/" + orderId + "/payment", Map.of("paymentAccessToken", "guess")).expect(404);
-        var url = post("/orders/" + orderId + "/payment", Map.of("paymentAccessToken", token)).expect(201).body().path("checkoutUrl").asText();
+        var url = post("/orders/" + orderId + "/payment", Map.of("paymentAccessToken", token)).expect(201).body().path("checkoutUrl").asString();
         assertTrue(url.contains(reference), url);
         assertEquals(TOTAL, providers.initialized.get(reference).path("amount").asInt());
-        assertEquals("http://shop.test/checkout/complete", providers.initialized.get(reference).path("callback_url").asText());
+        assertEquals("http://shop.test/checkout/complete", providers.initialized.get(reference).path("callback_url").asString());
     }
 
     @Test @Order(5) @DisplayName("Leaving Paystack and paying again gives a working link")
     void retriesPayment() {
-        var url = post("/orders/" + orderId + "/payment", Map.of("paymentAccessToken", token)).expect(201).body().path("checkoutUrl").asText();
+        var url = post("/orders/" + orderId + "/payment", Map.of("paymentAccessToken", token)).expect(201).body().path("checkoutUrl").asString();
         var next = url.substring(url.lastIndexOf('/') + 1);
         assertNotEquals(reference, next, "Paystack refuses a used reference");
         get("/orders/by-reference/" + next + "?phone=08099999999").expect(200);
@@ -115,9 +115,9 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
     @Test @Order(12) @DisplayName("Order page confirms with Paystack when the webhook is late")
     void verifiesWithoutWebhook() {
         var placed = place(order(plenty, 1));
-        var ref = placed.path("paystackReference").asText();
+        var ref = placed.path("paystackReference").asString();
         providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("success", TOTAL, 9002));
-        assertEquals("paid", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asText());
+        assertEquals("paid", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asString());
     }
 
     @Test @Order(13) @DisplayName("A failed charge cancels the order and returns the stock")
@@ -125,11 +125,11 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         var placed = place(order(scarce, 1));
         assertEquals(0, stock(scarce));
         post("/checkout", order(scarce, 1)).expect(409);
-        webhook("charge.failed", "failed", placed.path("paystackReference").asText(), TOTAL, 9003, null).expect(200);
-        assertEquals("cancelled", orderStatus(placed.path("orderId").asText()));
+        webhook("charge.failed", "failed", placed.path("paystackReference").asString(), TOTAL, 9003, null).expect(200);
+        assertEquals("cancelled", orderStatus(placed.path("orderId").asString()));
         assertEquals(1, stock(scarce));
-        orderId = placed.path("orderId").asText();
-        reference = placed.path("paystackReference").asText();
+        orderId = placed.path("orderId").asString();
+        reference = placed.path("paystackReference").asString();
     }
 
     @Test @Order(14) @DisplayName("Card declined, then accepted: the payment is recorded and stock taken again")
@@ -143,8 +143,8 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
     @Test @Order(15) @DisplayName("A payment for the wrong amount does not mark the order paid")
     void wrongAmount() {
         var placed = place(order(plenty, 1));
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), 100, 9005, null).expect(200);
-        assertEquals("placed", orderStatus(placed.path("orderId").asText()));
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), 100, 9005, null).expect(200);
+        assertEquals("placed", orderStatus(placed.path("orderId").asString()));
     }
 
     @Test @Order(16) @DisplayName("Bad bags are refused: too many, unknown, empty, repeated, unpublished")
@@ -161,11 +161,11 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
 
     @Test @Order(17) @DisplayName("Signed-in shoppers see only their own orders")
     void ownOrders() {
-        var ada = signUp("ada@example.test").path("accessToken").asText();
-        var ben = signUp("ben@example.test").path("accessToken").asText();
+        var ada = signUp("ada@example.test").path("accessToken").asString();
+        var ben = signUp("ben@example.test").path("accessToken").asString();
         clearRateLimits();
         var placed = post("/checkout", order(plenty, 2), ada).expect(201).body();
-        assertEquals(placed.path("orderId").asText(), get("/orders/mine", ada).expect(200).body().get(0).path("id").asText());
+        assertEquals(placed.path("orderId").asString(), get("/orders/mine", ada).expect(200).body().get(0).path("id").asString());
         assertEquals(0, get("/orders/mine", ben).expect(200).body().size());
         get("/orders/mine").expect(401);
     }
@@ -174,24 +174,24 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
     void verifiesAfterDecline() {
         clearRateLimits();
         var placed = place(order(plenty, 1));
-        var ref = placed.path("paystackReference").asText();
+        var ref = placed.path("paystackReference").asString();
         int reserved = stock(plenty);
         webhook("charge.failed", "failed", ref, TOTAL, 9006, null).expect(200);
         providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("failed", TOTAL, 9006));
-        assertEquals("cancelled", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asText());
+        assertEquals("cancelled", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asString());
         providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("success", TOTAL, 9007));
-        assertEquals("paid", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asText());
+        assertEquals("paid", get("/orders/by-reference/" + ref + "?phone=08031234567").expect(200).body().path("status").asString());
         webhook("charge.success", "success", ref, TOTAL, 9007, null).expect(200);
-        assertEquals(1, payments(placed.path("orderId").asText()));
+        assertEquals(1, payments(placed.path("orderId").asString()));
         assertEquals(reserved, stock(plenty));
     }
 
     @Test @Order(19) @DisplayName("Card declined, then accepted: a new payment is refused when the webhook is late")
     void refusesPaymentAfterLateSuccess() {
         var placed = place(order(plenty, 1));
-        var id = placed.path("orderId").asText();
-        var ref = placed.path("paystackReference").asText();
-        var pay = Map.of("paymentAccessToken", placed.path("paymentAccessToken").asText());
+        var id = placed.path("orderId").asString();
+        var ref = placed.path("paystackReference").asString();
+        var pay = Map.of("paymentAccessToken", placed.path("paymentAccessToken").asString());
         webhook("charge.failed", "failed", ref, TOTAL, 9008, null).expect(200);
         assertEquals("Order is cancelled", post("/orders/" + id + "/payment", pay).expect(409).message());
         providers.transactions.put(ref, new com.geezee.api.e2e.support.FakeProviders.Transaction("success", TOTAL, 9009));
@@ -201,7 +201,7 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
 
     @Test @Order(20) @DisplayName("Order lookup needs the whole reference, even with the right phone")
     void needsWholeReference() {
-        var ref = place(order(plenty, 1)).path("paystackReference").asText();
+        var ref = place(order(plenty, 1)).path("paystackReference").asString();
         for (var phone : db.queryForList("select distinct customer_phone from orders", String.class))
             for (var part : List.of("GZ", "GZ-", "G", ref.substring(0, ref.length() - 1)))
                 get("/orders/by-reference/" + part + "?phone=" + phone.replace("+", "%2B")).expect(404);
@@ -214,14 +214,14 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         providers.mails.clear();
         var placed = place(order(plenty, 2));
         assertTrue(providers.mails.isEmpty(), "nothing until it is paid");
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), 2L * PRICE + DELIVERY_FEE, 9101, null).expect(200);
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), 2L * PRICE + DELIVERY_FEE, 9101, null).expect(200);
         var mail = providers.mails.stream().filter(m -> m.to().equals(ADMIN)).findFirst().orElseThrow();
         assertTrue(mail.subject().contains("203,500"), mail.subject());
-        for (var text : List.of("Ada Obi", "+2348031234567", "ada@example.test", "12 Admiralty Way", "PLENTY-18", "http://shop.test/admin/orders/" + placed.path("orderId").asText()))
+        for (var text : List.of("Ada Obi", "+2348031234567", "ada@example.test", "12 Admiralty Way", "PLENTY-18", "http://shop.test/admin/orders/" + placed.path("orderId").asString()))
             assertTrue(mail.html().contains(text) && mail.text().contains(text), "email mentions " + text);
         patch("/admin/settings", Map.of("contactEmail", "hello@geezee.test"), admin).expect(200);
         var next = place(order(plenty, 1));
-        webhook("charge.success", "success", next.path("paystackReference").asText(), TOTAL, 9102, null).expect(200);
+        webhook("charge.success", "success", next.path("paystackReference").asString(), TOTAL, 9102, null).expect(200);
         assertTrue(providers.mails.stream().anyMatch(m -> m.to().equals("hello@geezee.test")), "contact email, once there is one");
         assertTrue(providers.mails.get(providers.mails.size() - 1).html().contains("hello@geezee.test"), "footer shows the shop's own email");
     }
@@ -231,7 +231,7 @@ class CheckoutPaymentE2eTest extends ApiE2eTest {
         clearRateLimits();
         var last = variantOf(post("/admin/products", product("last-one", "published", variant("last-18", PRICE, 1)), admin).expect(201));
         var abandoned = place(order(last, 1));
-        String id = abandoned.path("orderId").asText();
+        String id = abandoned.path("orderId").asString();
         db.update("update orders set updated_at=now()-interval '119 minutes' where id=?", id);
         post("/checkout", order(last, 1)).expect(409);
         db.update("update orders set updated_at=now()-interval '121 minutes' where id=?", id);

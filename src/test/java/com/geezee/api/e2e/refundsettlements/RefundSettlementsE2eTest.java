@@ -17,9 +17,9 @@ class RefundSettlementsE2eTest extends ApiE2eTest {
 
     private String[] buy(long transaction) {
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        var reference = placed.path("paystackReference").asText();
+        var reference = placed.path("paystackReference").asString();
         webhook("charge.success", "success", reference, PAID, transaction, null).expect(200);
-        return new String[] {placed.path("orderId").asText(), reference};
+        return new String[] {placed.path("orderId").asString(), reference};
     }
     private void balances(int clearing, int bank) {
         var s = get("/admin/finance/summary?all=true", admin).expect(200).body();
@@ -53,7 +53,7 @@ class RefundSettlementsE2eTest extends ApiE2eTest {
         admin = adminToken();
         db.update("update shop_settings set default_delivery_fee_kobo=0");
         variant = post("/admin/products", product("test-wig", "published", variant("tw-18", PAID, 50)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         buy(1);
         var second = buy(2);
         refundedOrder = second[0];
@@ -61,9 +61,9 @@ class RefundSettlementsE2eTest extends ApiE2eTest {
         balances(2 * PAID, 0);
         var refund = post("/admin/finance/refunds", map("orderId", refundedOrder, "productDeductionPercent", 10, "method", "PAYSTACK"), admin)
                 .expect(201).body();
-        refundId = refund.path("refundId").asText();
+        refundId = refund.path("refundId").asString();
         balances(2 * PAID, 0);
-        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asText()),
+        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asString()),
                 "status", "processed", "amount", REFUND, "transaction", map("reference", refundedReference)))).expect(200);
         assertEquals("[1100 0 9000, 4900 9000 0]", entry("order-refund:" + refundId));
         balances(2 * PAID - REFUND, 0);
@@ -155,10 +155,10 @@ class RefundSettlementsE2eTest extends ApiE2eTest {
         var order = buy(transaction);
         var refund = post("/admin/finance/refunds", map("orderId", order[0], "productRefundKobo", REFUND, "method", "PAYSTACK"), admin).expect(201).body();
         finish(refund, order[1], "processed");
-        return refund.path("refundId").asText();
+        return refund.path("refundId").asString();
     }
-    private void finish(com.fasterxml.jackson.databind.JsonNode refund, String reference, String status) {
-        signedWebhook(map("event", "refund." + status, "data", map("id", Long.parseLong(refund.path("paystackRefundId").asText()),
+    private void finish(tools.jackson.databind.JsonNode refund, String reference, String status) {
+        signedWebhook(map("event", "refund." + status, "data", map("id", Long.parseLong(refund.path("paystackRefundId").asString()),
                 "status", status, "amount", REFUND, "transaction", map("reference", reference)))).expect(200);
     }
 }

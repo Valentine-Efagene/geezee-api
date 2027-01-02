@@ -1,6 +1,6 @@
 package com.geezee.api.admin.templates.web;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.admin.templates.domain.TemplateRows.DocumentEdit;
 import com.geezee.api.web.PatchField;
 import static com.geezee.api.web.RequestFields.*;

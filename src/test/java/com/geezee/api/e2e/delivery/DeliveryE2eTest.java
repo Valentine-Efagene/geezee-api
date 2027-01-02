@@ -2,7 +2,7 @@ package com.geezee.api.e2e.delivery;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.time.LocalDate;
@@ -23,13 +23,13 @@ class DeliveryE2eTest extends ApiE2eTest {
     private Response correct(Object... fields) { return post("/admin/orders/" + orderId + "/delivery/correction", map(fields), admin); }
     private JsonNode adminOrder() { return get("/admin/orders/" + orderId, admin).expect(200).body(); }
     private List<String> next() { return strings(adminOrder().path("deliveryChoices").path("next")); }
-    private static List<String> strings(JsonNode list) { return StreamSupport.stream(list.spliterator(), false).map(JsonNode::asText).toList(); }
+    private static List<String> strings(JsonNode list) { return StreamSupport.stream(list.spliterator(), false).map(JsonNode::asString).toList(); }
     private Response track(String order, String phone) { return post("/orders/track", Map.of("orderNumber", order, "phone", phone)); }
     private JsonNode tracking() { return track(number, "08031234567").expect(200).body().path("tracking"); }
     /** As the customer reads it, from the link in their email. */
     private String code() {
         return post("/orders/track", Map.of("orderNumber", number, "paymentAccessToken", emailedKey("ada@example.test"))).expect(200)
-                .body().path("tracking").path("deliveryCode").asText();
+                .body().path("tracking").path("deliveryCode").asString();
     }
     private Response confirm(String token, String code) { return post("/rider/handoff/" + token + "/confirm", Map.of("code", code)); }
     /** Sends the order out and returns the key in the rider's link. */
@@ -37,7 +37,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         return tokenOf(update("status", "out_for_delivery", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200).body());
     }
     private static String tokenOf(JsonNode saved) {
-        String link = saved.path("riderHandoffUrl").asText();
+        String link = saved.path("riderHandoffUrl").asString();
         return link.substring(link.lastIndexOf('/') + 1);
     }
     private long toDeliver() { return get("/admin/dashboard", admin).expect(200).body().path("toFulfil").asLong(); }
@@ -46,17 +46,17 @@ class DeliveryE2eTest extends ApiE2eTest {
     void waiting() {
         admin = adminToken();
         var variant = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 9)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
-        unpaid = post("/checkout", order(variant, 1)).expect(201).body().path("orderId").asText();
+                .body().path("variants").get(0).path("id").asString();
+        unpaid = post("/checkout", order(variant, 1)).expect(201).body().path("orderId").asString();
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        orderId = placed.path("orderId").asText();
+        orderId = placed.path("orderId").asString();
         number = orderId.substring(0, 8).toUpperCase();
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), TOTAL, 1, null).expect(200);
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), TOTAL, 1, null).expect(200);
         var list = get("/admin/deliveries", admin).expect(200).body();
         assertEquals(1, list.size());
-        assertEquals(orderId, list.get(0).path("orderId").asText());
+        assertEquals(orderId, list.get(0).path("orderId").asString());
         assertTrue(list.get(0).path("status").isNull());
-        assertEquals("12 Admiralty Way, Lekki, Lagos", list.get(0).path("addressLine").asText());
+        assertEquals("12 Admiralty Way, Lekki, Lagos", list.get(0).path("addressLine").asString());
         assertEquals(1, toDeliver());
         assertTrue(tracking().isNull());
     }
@@ -64,7 +64,7 @@ class DeliveryE2eTest extends ApiE2eTest {
     @Test @Order(2) @DisplayName("Only the owner can update a delivery, and only for a paid order")
     void access() {
         var body = Map.of("status", "preparing");
-        var customer = signUp("ada@example.test").path("accessToken").asText();
+        var customer = signUp("ada@example.test").path("accessToken").asString();
         put("/admin/orders/" + orderId + "/delivery", body, null).expect(401);
         put("/admin/orders/" + orderId + "/delivery", body, customer).expect(403);
         get("/admin/deliveries", customer).expect(403);
@@ -105,7 +105,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertTrue(mail.html().contains("Musa &lt;b&gt;Bello") && mail.html().contains("+2348029998888"), mail.html());
         assertTrue(mail.html().contains("Arriving by 4pm") && mail.html().contains("GL-22"), mail.html());
         assertTrue(mail.html().contains("http://shop.test/track?order=" + number), mail.html());
-        assertEquals("+2348029998888", tracking().path("courier").path("riderPhone").asText());
+        assertEquals("+2348029998888", tracking().path("courier").path("riderPhone").asString());
     }
 
     @Test @Order(5) @DisplayName("Changing only the rider's details does not email or add to the history")
@@ -113,7 +113,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertTrue(update("status", "out_for_delivery", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(200)
                 .body().path("emailed").isNull());
         assertEquals(2, providers.mails.size());
-        assertEquals("Tunde Ade", tracking().path("courier").path("riderName").asText());
+        assertEquals("Tunde Ade", tracking().path("courier").path("riderName").asString());
         assertEquals(2, tracking().path("events").size());
     }
 
@@ -133,18 +133,18 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals("Add the reason the delivery failed", gone.message());
         update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x", "retryOn", "2020-01-01").expect(400);
         update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x", "retryOn", "soon").expect(400);
-        assertEquals("out_for_delivery", tracking().path("status").asText());
+        assertEquals("out_for_delivery", tracking().path("status").asString());
         String tomorrow = LocalDate.now(ZoneId.of("Africa/Lagos")).plusDays(1).toString();
         providers.mailDown = true;
         var saved = update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Gate was locked", "note", "Nobody home",
                 "retryOn", tomorrow).expect(200).body();
         providers.mailDown = false;
         assertFalse(saved.path("emailed").asBoolean(true));
-        assertEquals("failed", tracking().path("status").asText());
-        assertEquals("Nobody home", tracking().path("events").get(0).path("note").asText());
-        assertEquals(tomorrow, tracking().path("events").get(0).path("retryOn").asText());
+        assertEquals("failed", tracking().path("status").asString());
+        assertEquals("Nobody home", tracking().path("events").get(0).path("note").asString());
+        assertEquals(tomorrow, tracking().path("events").get(0).path("retryOn").asString());
         assertTrue(tracking().path("events").get(0).path("reason").isNull(), "the reason is for the shop");
-        assertEquals("Gate was locked", adminOrder().path("tracking").path("events").get(0).path("reason").asText());
+        assertEquals("Gate was locked", adminOrder().path("tracking").path("events").get(0).path("reason").asString());
         assertEquals(1, toDeliver());
     }
 
@@ -153,13 +153,13 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals("Add a reason for marking this delivered without the customer's code",
                 update("status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000").expect(400).message());
         update("status", "delivered", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Customer called to say it came").expect(200);
-        assertEquals("Customer called to say it came", adminOrder().path("tracking").path("events").get(0).path("reason").asText());
+        assertEquals("Customer called to say it came", adminOrder().path("tracking").path("events").get(0).path("reason").asString());
         assertEquals(0, toDeliver());
         assertEquals(0, get("/admin/deliveries", admin).expect(200).body().size());
         assertEquals(1, get("/admin/deliveries?done=true", admin).expect(200).body().size());
         assertTrue(tracking().path("courier").isNull());
         assertEquals("Tunde Ade", get("/admin/orders/" + orderId, admin).expect(200).body()
-                .path("tracking").path("courier").path("riderName").asText());
+                .path("tracking").path("courier").path("riderName").asString());
     }
 
     @Test @Order(9) @DisplayName("A rider link locks after the wrong codes the shop allows, even sent at once, until it sends a new one")
@@ -167,7 +167,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals(List.of(), next());
         for (var status : List.of("preparing", "shipped", "out_for_delivery", "failed", "returned_to_store", "ready_for_pickup", "picked_up"))
             update("status", status, "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "x").expect(409);
-        assertEquals("delivered", tracking().path("status").asText());
+        assertEquals("delivered", tracking().path("status").asString());
         correct("status", "failed", "reason", "It came back", "emailCustomer", false).expect(200);
         clearRateLimits();
         String locked = sendOut();
@@ -176,7 +176,7 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals(5, Collections.frequency(answers, 401), answers.toString());
         assertEquals(10, Collections.frequency(answers, 429), answers.toString());
         assertTrue(confirm(locked, code).expect(429).message().contains("Too many wrong codes"));
-        assertEquals("out_for_delivery", tracking().path("status").asText());
+        assertEquals("out_for_delivery", tracking().path("status").asString());
 
         update("status", "failed", "riderName", "Tunde Ade", "riderPhone", "08020000000", "reason", "Wrong codes").expect(200);
         String fresh = sendOut();
@@ -192,18 +192,18 @@ class DeliveryE2eTest extends ApiE2eTest {
         patch("/admin/settings", map("deliveryCodeMaxAttempts", 4), admin).expect(200);
         assertTrue(adminOrder().path("tracking").path("riderLink").path("openedAt").isNull());
         assertTrue(get("/rider/handoff/" + fresh, null).expect(200).body().path("confirmedAt").isNull());
-        String opened = adminOrder().path("tracking").path("riderLink").path("openedAt").asText();
+        String opened = adminOrder().path("tracking").path("riderLink").path("openedAt").asString();
         assertTrue(opened.startsWith("20"), opened);
         var done = confirm(fresh, code).expect(200).body();
-        assertEquals("delivered", tracking().path("status").asText());
-        assertEquals(number, done.path("orderNumber").asText());
+        assertEquals("delivered", tracking().path("status").asString());
+        assertEquals(number, done.path("orderNumber").asString());
         var again = get("/rider/handoff/" + fresh, null).expect(200).body();
-        assertEquals(done.path("confirmedAt").asText(), again.path("confirmedAt").asText());
-        assertEquals(number, again.path("orderNumber").asText());
+        assertEquals(done.path("confirmedAt").asString(), again.path("confirmedAt").asString());
+        assertEquals(number, again.path("orderNumber").asString());
         confirm(fresh, code).expect(410);
         var link = adminOrder().path("tracking").path("riderLink");
-        assertEquals(done.path("confirmedAt").asText(), link.path("confirmedAt").asText());
-        assertEquals(opened, link.path("openedAt").asText(), "only the first time counts");
+        assertEquals(done.path("confirmedAt").asString(), link.path("confirmedAt").asString());
+        assertEquals(opened, link.path("openedAt").asString(), "only the first time counts");
         post("/admin/orders/" + orderId + "/delivery/rider-link", null, admin).expect(409);
         assertTrue(adminOrder().path("tracking").path("events").get(0).path("reason").isNull(), "the code is enough");
     }
@@ -214,15 +214,15 @@ class DeliveryE2eTest extends ApiE2eTest {
         assertEquals("Add a reason for the correction", correct("status", "preparing", "emailCustomer", false).expect(400).message());
         correct("status", "preparing", "reason", "x").expect(400);
         correct("status", "delivered", "reason", "x", "emailCustomer", false).expect(409);
-        assertEquals("delivered", tracking().path("status").asText());
+        assertEquals("delivered", tracking().path("status").asString());
         assertTrue(correct("status", "preparing", "reason", "Wrong order", "emailCustomer", false).expect(200).body().path("emailed").isNull());
         assertEquals(0, providers.mails.size());
         var event = adminOrder().path("tracking").path("events").get(0);
-        assertEquals("preparing", event.path("status").asText());
-        assertEquals("Wrong order", event.path("reason").asText());
+        assertEquals("preparing", event.path("status").asString());
+        assertEquals("Wrong order", event.path("reason").asString());
         assertTrue(event.path("correction").asBoolean());
         assertFalse(tracking().path("events").get(0).path("correction").asBoolean(true), "nor is the customer told it was a mistake");
-        assertEquals("Tunde Ade", adminOrder().path("tracking").path("courier").path("riderName").asText(), "the rider stays");
+        assertEquals("Tunde Ade", adminOrder().path("tracking").path("courier").path("riderName").asString(), "the rider stays");
         assertEquals(1, toDeliver());
 
         // The shop ends a link, then makes new ones. The code in the customer's email keeps working.

@@ -2,8 +2,8 @@ package com.geezee.api.e2e.claudeconnector;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.geezee.api.claude.service.OAuthRules;
 import com.geezee.api.claude.tools.ToolBox;
 import com.geezee.api.e2e.support.ApiE2eTest;
@@ -66,26 +66,26 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
     }
     private String request() { return authorize().headers().firstValue("Location").orElseThrow().replaceFirst(".*request=", ""); }
     private String approve() {
-        var url = post("/admin/claude/requests/" + request() + "/decision", map("approve", true), admin).expect(200).body().path("redirectUrl").asText();
+        var url = post("/admin/claude/requests/" + request() + "/decision", map("approve", true), admin).expect(200).body().path("redirectUrl").asString();
         assertTrue(url.startsWith(CALLBACK + "?") && url.contains("state=st%26te"), url);
         return url.replaceFirst(".*code=([^&]+).*", "$1");
     }
     private void connect() {
         lastCode = approve();
         var tokens = redeem(lastCode, verifier).expect(200).body();
-        access = tokens.path("access_token").asText(); refresh = tokens.path("refresh_token").asText();
+        access = tokens.path("access_token").asString(); refresh = tokens.path("refresh_token").asString();
     }
     private Response mcp(String method, Object params) { return post("/mcp", map("jsonrpc", "2.0", "id", 1, "method", method, "params", params), access); }
     private JsonNode call(String tool, Object... arguments) { return mcp("tools/call", map("name", tool, "arguments", map(arguments))).expect(200).body().path("result"); }
     private JsonNode read(String tool, Object... arguments) {
         var result = call(tool, arguments);
         assertFalse(result.path("isError").asBoolean(), () -> tool + ": " + result);
-        try { return json.readTree(result.path("content").get(0).path("text").asText()); } catch (Exception ex) { throw new AssertionError(ex); }
+        try { return json.readTree(result.path("content").get(0).path("text").asString()); } catch (Exception ex) { throw new AssertionError(ex); }
     }
     private String refused(String tool, Object... arguments) {
         var result = call(tool, arguments);
         assertTrue(result.path("isError").asBoolean(), () -> tool + " should have been refused: " + result);
-        return result.path("content").get(0).path("text").asText();
+        return result.path("content").get(0).path("text").asString();
     }
     private void settings(boolean on, boolean contacts) { put("/admin/claude", map("enabled", on, "shareContacts", contacts), admin).expect(200); }
     private void pay(String id, String key) {
@@ -105,11 +105,11 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
         post("/mcp", map("jsonrpc", "2.0", "id", 1, "method", "ping")).expect(404);
         assertEquals(404, authorize().statusCode());
         get("/admin/claude").expect(401);
-        var shopper = signUp("bola@example.test").path("accessToken").asText();
+        var shopper = signUp("bola@example.test").path("accessToken").asString();
         put("/admin/claude", map("enabled", true, "shareContacts", true), shopper).expect(403);
         settings(true, false);
         var view = get("/admin/claude", admin).expect(200).body();
-        assertEquals(BASE + "/mcp", view.path("connectorUrl").asText());
+        assertEquals(BASE + "/mcp", view.path("connectorUrl").asString());
         assertEquals(0, view.path("connections").size());
     }
 
@@ -118,9 +118,9 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
         var unauthorized = raw(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + http + "/mcp")).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")));
         assertEquals(401, unauthorized.statusCode());
         assertTrue(unauthorized.headers().firstValue("WWW-Authenticate").orElse("").contains(BASE + "/.well-known/oauth-protected-resource/mcp"));
-        assertEquals(BASE + "/mcp", get("/.well-known/oauth-protected-resource/mcp").expect(200).body().path("resource").asText());
-        assertEquals(BASE + OAUTH + "/token", get("/.well-known/oauth-authorization-server").expect(200).body().path("token_endpoint").asText());
-        assertEquals("claude", post(OAUTH + "/register", map("redirect_uris", List.of(CALLBACK))).expect(201).body().path("client_id").asText());
+        assertEquals(BASE + "/mcp", get("/.well-known/oauth-protected-resource/mcp").expect(200).body().path("resource").asString());
+        assertEquals(BASE + OAUTH + "/token", get("/.well-known/oauth-authorization-server").expect(200).body().path("token_endpoint").asString());
+        assertEquals("claude", post(OAUTH + "/register", map("redirect_uris", List.of(CALLBACK))).expect(201).body().path("client_id").asString());
         post(OAUTH + "/register", map("redirect_uris", List.of(CALLBACK, "https://evil.test/callback"))).expect(400);
         post(OAUTH + "/register", map("client_name", "x")).expect(400);
         assertEquals(400, authorize("redirect_uri", "https://evil.test/callback").statusCode());
@@ -133,10 +133,10 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
     void signIn() {
         var id = request();
         get("/admin/claude/requests/" + id).expect(401);
-        var shopper = post("/auth/token", map("email", "bola@example.test", "password", PASSWORD)).expect(200).body().path("accessToken").asText();
+        var shopper = post("/auth/token", map("email", "bola@example.test", "password", PASSWORD)).expect(200).body().path("accessToken").asString();
         post("/admin/claude/requests/" + id + "/decision", map("approve", true), shopper).expect(403);
-        assertEquals("Claude Code on this computer", get("/admin/claude/requests/" + id, admin).expect(200).body().path("clientName").asText());
-        assertTrue(post("/admin/claude/requests/" + id + "/decision", map("approve", false), admin).expect(200).body().path("redirectUrl").asText().contains("error=access_denied"));
+        assertEquals("Claude Code on this computer", get("/admin/claude/requests/" + id, admin).expect(200).body().path("clientName").asString());
+        assertTrue(post("/admin/claude/requests/" + id + "/decision", map("approve", false), admin).expect(200).body().path("redirectUrl").asString().contains("error=access_denied"));
         post("/admin/claude/requests/" + id + "/decision", map("approve", true), admin).expect(404);
 
         redeem(approve(), OAuthRules.secret()).expect(400);
@@ -162,12 +162,12 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
     @Test @Order(5) @DisplayName("Claude is told what it can do, and every tool is marked read-only")
     void handshake() {
         var hello = mcp("initialize", map("protocolVersion", "2025-06-18", "capabilities", Map.of(), "clientInfo", map("name", "t", "version", "1"))).expect(200).body().path("result");
-        assertEquals("2025-06-18", hello.path("protocolVersion").asText());
-        assertTrue(hello.path("instructions").asText().contains("Read-only"));
+        assertEquals("2025-06-18", hello.path("protocolVersion").asString());
+        assertTrue(hello.path("instructions").asString().contains("Read-only"));
         post("/mcp", map("jsonrpc", "2.0", "method", "notifications/initialized"), access).expect(202);
         var list = mcp("tools/list", Map.of()).expect(200).body().path("result").path("tools");
         assertEquals(tools.list().size(), list.size());
-        for (var t : list) assertTrue(t.path("annotations").path("readOnlyHint").asBoolean() && !t.path("description").asText().isBlank(), t.toString());
+        for (var t : list) assertTrue(t.path("annotations").path("readOnlyHint").asBoolean() && !t.path("description").asString().isBlank(), t.toString());
         assertEquals(-32601, mcp("server/discover", Map.of()).expect(200).body().path("error").path("code").asInt());
         assertEquals(-32602, mcp("tools/call", map("name", "delete_order")).expect(200).body().path("error").path("code").asInt());
         post("/mcp", "[]", access).expect(400);
@@ -181,36 +181,36 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
     @Test @Order(7) @DisplayName("Orders, money and customers match what was bought and paid")
     void figures() {
         var made = post("/admin/products", product("amber", "published", variant("a-18", PRICE, 5), variant("a-20", PRICE, 1)), admin).expect(201).body();
-        productId = made.path("id").asText();
-        var first = made.path("variants").get(0).path("id").asText();
+        productId = made.path("id").asString();
+        var first = made.path("variants").get(0).path("id").asString();
         plan = post("/admin/payment-plans", map("name", "3 parts", "kind", "installment", "active", true, "allProducts", true, "graceDays", 7, "cancellationFeeBps", 1000,
-                "steps", List.of(map("percentBps", 4000, "daysAfter", 0), map("percentBps", 3000, "daysAfter", 30), map("percentBps", 3000, "daysAfter", 60))), admin).expect(201).body().path("id").asText();
+                "steps", List.of(map("percentBps", 4000, "daysAfter", 0), map("percentBps", 3000, "daysAfter", 30), map("percentBps", 3000, "daysAfter", 60))), admin).expect(201).body().path("id").asString();
         var full = post("/checkout", order(first, 1)).expect(201).body();
-        paid = full.path("orderId").asText(); pay(paid, full.path("paymentAccessToken").asText());
+        paid = full.path("orderId").asString(); pay(paid, full.path("paymentAccessToken").asString());
         var parts = post("/checkout", with(order(first, 1), "planId", plan, "customerName", "Chidi Eze", "customerEmail", "chidi@example.test", "customerPhone", "08055550000")).expect(201).body();
-        partPaid = parts.path("orderId").asText(); pay(partPaid, parts.path("paymentAccessToken").asText());
+        partPaid = parts.path("orderId").asString(); pay(partPaid, parts.path("paymentAccessToken").asString());
         db.update("update order_installments set due_on=due_on-40 where order_id=?", partPaid);
 
         var orders = read("search_orders");
         assertEquals(2, orders.path("total").asInt());
         assertEquals(103_500 * 2, orders.path("totals").path("orderedNaira").asInt());
         assertEquals(143_500, orders.path("totals").path("paidNaira").asInt());
-        assertEquals(List.of(partPaid), read("search_orders", "late", true).path("items").findValuesAsText("id"));
-        assertEquals(List.of(paid), read("search_orders", "search", "#" + paid.substring(0, 8).toUpperCase(), "status", "paid").path("items").findValuesAsText("id"));
+        assertEquals(List.of(partPaid), read("search_orders", "late", true).path("items").findValuesAsString("id"));
+        assertEquals(List.of(paid), read("search_orders", "search", "#" + paid.substring(0, 8).toUpperCase(), "status", "paid").path("items").findValuesAsString("id"));
         assertEquals(0, read("search_orders", "search", "%").path("total").asInt());
         assertEquals(1, read("search_orders", "limit", 1, "page", 2).path("items").size());
 
         var one = read("get_order", "order", partPaid.substring(0, 8).toUpperCase());
-        assertEquals("part_paid", one.path("status").asText());
+        assertEquals("part_paid", one.path("status").asString());
         assertEquals(40_000, one.path("paidNaira").asInt());
         assertEquals(10, one.path("cancellationFeePercent").asInt());
-        assertEquals("true,false", one.path("installments").get(1).path("late").asText() + "," + one.path("installments").get(2).path("late").asText());
+        assertEquals("true,false", one.path("installments").get(1).path("late").asString() + "," + one.path("installments").get(2).path("late").asString());
 
         var owed = read("list_installments", "due", "late");
         assertEquals(30_000, owed.path("totals").path("owedNaira").asInt());
         assertEquals(10, owed.path("items").get(0).path("daysLate").asInt());
         assertEquals(1, read("list_installments", "due", "past_grace").path("total").asInt());
-        assertEquals(List.of(paid), read("list_deliveries").path("items").findValuesAsText("id"));
+        assertEquals(List.of(paid), read("list_deliveries").path("items").findValuesAsString("id"));
 
         var dashboard = get("/admin/finance/summary", admin).expect(200).body();
         var books = read("get_finance_summary").path("totals");
@@ -232,16 +232,16 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
 
         assertEquals(1, read("list_stock", "maxStock", 1).path("total").asInt());
         assertEquals(1, read("search_products", "stock", "low", "collection", "Classic", "sort", "best_selling").path("items").get(0).path("piecesSold").asInt());
-        assertEquals("3 parts", read("get_product", "product", "amber").path("paymentPlans").get(1).path("name").asText());
-        for (var p : read("list_payment_plans")) if (plan.equals(p.path("id").asText())) assertEquals(40, p.path("payments").get(0).path("percent").asInt());
+        assertEquals("3 parts", read("get_product", "product", "amber").path("paymentPlans").get(1).path("name").asString());
+        for (var p : read("list_payment_plans")) if (plan.equals(p.path("id").asString())) assertEquals(40, p.path("payments").get(0).path("percent").asInt());
 
         var people = read("search_customers", "sort", "most_paid");
         assertEquals(3, people.path("total").asInt());
         assertEquals(103_500, people.path("items").get(0).path("paidNaira").asInt());
-        assertEquals("Chidi Eze", read("get_customer", "customer", partPaid).path("name").asText());
+        assertEquals("Chidi Eze", read("get_customer", "customer", partPaid).path("name").asString());
         assertEquals(1, read("get_customer_report").path("totals").path("customers").asInt());
         assertEquals(2, read("get_overview").path("recentOrders").size());
-        assertEquals("test", read("get_system_status").path("paystackMode").asText());
+        assertEquals("test", read("get_system_status").path("paystackMode").asString());
     }
 
     @Test @Order(8) @DisplayName("Contact details stay hidden until the owner shares them, and secrets always do")
@@ -298,7 +298,7 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
         var old = refresh;
         var renewed = token("grant_type", "refresh_token", "client_id", "claude", "refresh_token", refresh).expect(200).body();
         mcp("ping", Map.of()).expect(401);
-        access = renewed.path("access_token").asText(); refresh = renewed.path("refresh_token").asText();
+        access = renewed.path("access_token").asString(); refresh = renewed.path("refresh_token").asString();
         mcp("ping", Map.of()).expect(200);
         db.update("update claude_connections set refreshed_at=now()-interval '2 minutes' where revoked_at is null");
         token("grant_type", "refresh_token", "client_id", "claude", "refresh_token", old).expect(400);
@@ -311,7 +311,7 @@ class ClaudeConnectorE2eTest extends ApiE2eTest {
         connect();
         var connections = get("/admin/claude", admin).expect(200).body().path("connections");
         assertEquals(1, connections.size());
-        delete("/admin/claude/connections/" + connections.get(0).path("id").asText(), admin).expect(204);
+        delete("/admin/claude/connections/" + connections.get(0).path("id").asString(), admin).expect(204);
         mcp("ping", Map.of()).expect(401);
 
         connect();

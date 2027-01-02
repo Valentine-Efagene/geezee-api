@@ -34,7 +34,7 @@ Each folder is one journey: the test, and the `report.md` it rewrites on every r
 
 ## Run
 
-Needs Docker, Java 17+ and Maven.
+Needs Docker, Java 25+ and Maven.
 
 ```bash
 npm run test:e2e

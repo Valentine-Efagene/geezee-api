@@ -2,7 +2,7 @@ package com.geezee.api.e2e.orderprivacy;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import com.geezee.api.orders.service.OrderLinks;
@@ -34,7 +34,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
     void deliveryTimes() {
         admin = adminToken();
         var times = get("/settings/checkout").expect(200).body().path("deliveryTimes");
-        assertEquals("Lagos", times.get(0).path("state").asText());
+        assertEquals("Lagos", times.get(0).path("state").asString());
         assertEquals(2, times.get(0).path("minDays").asInt());
         assertTrue(times.get(1).path("state").isNull());
         assertEquals(7, times.get(1).path("maxDays").asInt());
@@ -44,15 +44,15 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
     @Test @Order(2) @DisplayName("The browser that placed the order sees all of it, with no phone")
     void tokenHolder() {
         variant = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 9)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        orderId = placed.path("orderId").asText();
+        orderId = placed.path("orderId").asString();
         number = orderId.substring(0, 8).toUpperCase();
-        reference = placed.path("paystackReference").asText();
-        token = placed.path("paymentAccessToken").asText();
+        reference = placed.path("paystackReference").asString();
+        token = placed.path("paymentAccessToken").asString();
         var order = view(map("reference", reference, "paymentAccessToken", token), null).expect(200).body();
-        assertEquals("ada@example.test", order.path("customerEmail").asText());
-        assertEquals("12 Admiralty Way", order.path("delivery").path("address").asText());
+        assertEquals("ada@example.test", order.path("customerEmail").asString());
+        assertEquals("12 Admiralty Way", order.path("delivery").path("address").asString());
         assertEquals(2, order.path("deliveryEstimate").path("minDays").asInt());
         assertTrue(order.path("deliveryEstimate").path("from").isNull(), "no dates before payment");
         assertFalse(order.toString().contains(token));
@@ -62,7 +62,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
     void phoneHolder() {
         var seen = view(map("reference", reference, "phone", "08031234567"), null).expect(200);
         assertPrivate(seen);
-        assertEquals("Lekki, Lagos", seen.body().path("delivery").path("line").asText());
+        assertEquals("Lekki, Lagos", seen.body().path("delivery").path("line").asString());
         assertEquals(TOTAL, seen.body().path("totalKobo").asInt());
         assertPrivate(get("/orders/by-reference/" + reference + "?phone=08031234567").expect(200));
     }
@@ -74,7 +74,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
         view(map("reference", reference), null).expect(404);
         track(map("orderNumber", number, "paymentAccessToken", "0".repeat(64)), null).expect(404);
         track(map("orderNumber", number), null).expect(400);
-        var other = signUp("someone@example.test").path("accessToken").asText();
+        var other = signUp("someone@example.test").path("accessToken").asString();
         view(map("reference", reference), other).expect(404);
         track(map("orderNumber", number), other).expect(404);
     }
@@ -84,11 +84,11 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
         webhook("charge.success", "success", reference, TOTAL, 1, null).expect(200);
         var tracked = track(map("orderNumber", number, "paymentAccessToken", token), null).expect(200);
         assertPrivate(tracked);
-        assertFalse(tracked.body().path("paidAt").asText().isEmpty());
-        assertFalse(tracked.body().path("deliveryEstimate").path("to").asText().isEmpty());
+        assertFalse(tracked.body().path("paidAt").asString().isEmpty());
+        assertFalse(tracked.body().path("deliveryEstimate").path("to").asString().isEmpty());
         var byPhone = track(map("orderNumber", number, "phone", "08031234567"), null).expect(200);
         assertEquals(tracked.body().path("deliveryEstimate"), byPhone.body().path("deliveryEstimate"));
-        assertEquals(orderId, tracked.body().path("actions").path("orderId").asText());
+        assertEquals(orderId, tracked.body().path("actions").path("orderId").asString());
         assertTrue(byPhone.body().path("actions").isNull(), "a phone alone cannot act on the order");
         assertFalse(byPhone.text().contains(orderId));
     }
@@ -109,10 +109,10 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
     @Test @Order(7) @DisplayName("A signed-in customer opens their own order with neither phone nor token")
     void owner() {
         JsonNode session = signUp("bola@example.test");
-        String bola = session.path("accessToken").asText();
+        String bola = session.path("accessToken").asString();
         var placed = post("/checkout", with(order(variant, 1), "customerEmail", "bola@example.test"), bola).expect(201).body();
-        String id = placed.path("orderId").asText();
-        assertEquals("bola@example.test", view(map("reference", id), bola).expect(200).body().path("customerEmail").asText());
+        String id = placed.path("orderId").asString();
+        assertEquals("bola@example.test", view(map("reference", id), bola).expect(200).body().path("customerEmail").asString());
         track(map("orderNumber", id.substring(0, 8)), bola).expect(200);
     }
 
@@ -126,7 +126,7 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
                 get("/orders/by-reference/" + reference + "?phone=08031234567"),
                 track(map("orderNumber", number, "paymentAccessToken", token), null),
                 view(map("reference", reference, "paymentAccessToken", token), null))) {
-            assertEquals("out_for_delivery", response.expect(200).body().path("tracking").path("status").asText());
+            assertEquals("out_for_delivery", response.expect(200).body().path("tracking").path("status").asString());
             assertTrue(response.body().path("tracking").path("deliveryCode").isNull(), response.text());
         }
         assertEquals(code, codeFor(emailedKey("ada@example.test")));
@@ -134,10 +134,10 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
 
     @Test @Order(9) @DisplayName("The confirmation page gets a key that opens tracking, and someone with only the phone does not")
     void pageKey() {
-        String key = view(map("reference", reference, "paymentAccessToken", token), null).expect(200).body().path("trackingKey").asText();
+        String key = view(map("reference", reference, "paymentAccessToken", token), null).expect(200).body().path("trackingKey").asString();
         assertTrue(codeFor(key).matches("\\d{4}"));
         assertTrue(view(map("reference", reference, "phone", "08031234567"), null).expect(200).body().path("trackingKey").isNull());
-        assertEquals(key, view(map("reference", reference, "paymentAccessToken", key), null).expect(200).body().path("trackingKey").asText(),
+        assertEquals(key, view(map("reference", reference, "paymentAccessToken", key), null).expect(200).body().path("trackingKey").asString(),
                 "asking again does not make it last longer");
     }
 
@@ -158,15 +158,15 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
 
     @Test @Order(11) @DisplayName("The signed-in owner sees the code, even from an expired link")
     void ownerSeesCode() {
-        String bola = post("/auth/token", Map.of("email", "bola@example.test", "password", PASSWORD)).expect(200).body().path("accessToken").asText();
+        String bola = post("/auth/token", Map.of("email", "bola@example.test", "password", PASSWORD)).expect(200).body().path("accessToken").asString();
         var placed = post("/checkout", with(order(variant, 1), "customerEmail", "bola@example.test"), bola).expect(201).body();
-        String id = placed.path("orderId").asText();
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), TOTAL, 2, null).expect(200);
+        String id = placed.path("orderId").asString();
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), TOTAL, 2, null).expect(200);
         put("/admin/orders/" + id + "/delivery", OUT, admin).expect(200);
         String expired = links.key(id, Instant.now().minusSeconds(1));
-        assertTrue(view(map("reference", id), bola).expect(200).body().path("tracking").path("deliveryCode").asText().matches("\\d{4}"));
+        assertTrue(view(map("reference", id), bola).expect(200).body().path("tracking").path("deliveryCode").asString().matches("\\d{4}"));
         assertTrue(track(map("orderNumber", id.substring(0, 8), "paymentAccessToken", expired), bola).expect(200).body()
-                .path("tracking").path("deliveryCode").asText().matches("\\d{4}"));
+                .path("tracking").path("deliveryCode").asString().matches("\\d{4}"));
         assertTrue(get("/orders/mine", bola).expect(200).text().contains("\"deliveryCode\":\""));
     }
 
@@ -183,11 +183,11 @@ class OrderPrivacyE2eTest extends ApiE2eTest {
                 && body.contains("/track?order=" + number + "#key=v1."), body);
         assertEquals(code, codeFor(emailedKey("ada@example.test")));
         // Templates outlive a journey.
-        patch("/admin/email-templates/delivery_update", map("textBody", original.path("textBody").asText(), "htmlBody", original.path("htmlBody").asText()), admin).expect(200);
+        patch("/admin/email-templates/delivery_update", map("textBody", original.path("textBody").asString(), "htmlBody", original.path("htmlBody").asString()), admin).expect(200);
     }
 
     private String codeFor(String key) {
-        return track(map("orderNumber", number, "paymentAccessToken", key), null).expect(200).body().path("tracking").path("deliveryCode").asText();
+        return track(map("orderNumber", number, "paymentAccessToken", key), null).expect(200).body().path("tracking").path("deliveryCode").asString();
     }
 
     @Test @Order(13) @DisplayName("There is no estimate once the order has arrived")

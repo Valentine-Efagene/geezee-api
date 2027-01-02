@@ -1,8 +1,8 @@
 package com.geezee.api.admin.templates.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.geezee.api.admin.templates.repository.TemplateRepository;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -28,5 +28,5 @@ class TemplateBootstrap implements ApplicationRunner {
         }
     }
 
-    private static String value(JsonNode row, String k) { return row.path(k).isNull() ? null : row.path(k).asText(); }
+    private static String value(JsonNode row, String k) { return row.path(k).isNull() ? null : row.path(k).asString(""); }
 }

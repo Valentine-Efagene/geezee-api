@@ -2,7 +2,7 @@ package com.geezee.api.claude.web;
 
 import static com.geezee.api.claude.service.ClaudeConnections.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.claude.service.ClaudeConnections;
 import com.geezee.api.claude.service.OAuthError;
 import com.geezee.api.claude.service.OAuthRules;
@@ -47,7 +47,7 @@ class ClaudeOAuthController {
     ResponseEntity<Map<String, Object>> register(@RequestBody JsonNode body) {
         connections.requireOn();
         var uris = new ArrayList<String>();
-        for (var uri : body.path("redirect_uris")) uris.add(uri.textValue());
+        for (var uri : body.path("redirect_uris")) uris.add(uri.stringValue(null));
         if (uris.isEmpty() || !uris.stream().allMatch(OAuthRules::mayRedirectTo))
             throw new OAuthError("invalid_redirect_uri", "Only Claude can connect here");
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("client_id", CLIENT_ID, "client_name", "Claude", "redirect_uris", uris,

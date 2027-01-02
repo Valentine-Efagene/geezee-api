@@ -16,7 +16,7 @@ class PaymentFeesE2eTest extends ApiE2eTest {
 
     private String[] place() {
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        return new String[] {placed.path("orderId").asText(), placed.path("paystackReference").asText()};
+        return new String[] {placed.path("orderId").asString(), placed.path("paystackReference").asString()};
     }
     private void pay(String[] order, long transaction, Integer fees) {
         signedWebhook(map("event", "charge.success", "data", map("id", transaction, "status", "success", "reference", order[1],
@@ -55,11 +55,11 @@ class PaymentFeesE2eTest extends ApiE2eTest {
         admin = adminToken();
         db.update("update shop_settings set default_delivery_fee_kobo=0");
         variant = post("/admin/products", product("test-wig", "published", variant("tw-18", PAID, 50)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         first = buy(1, null);
         second = buy(2, null);
         var refund = post("/admin/finance/refunds", map("orderId", second[0], "productDeductionPercent", 10, "method", "PAYSTACK"), admin).expect(201).body();
-        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asText()),
+        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asString()),
                 "status", "processed", "amount", REFUND, "transaction", map("reference", second[1])))).expect(200);
         db.update("update journal_entries set posted_at=now()-interval '3 days' where reference=?", "order-payment:" + first[0]);
         books(11_000, 0, 0, 2);

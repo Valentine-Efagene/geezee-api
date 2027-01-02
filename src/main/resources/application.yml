@@ -2,7 +2,15 @@ spring:
   application:
     name: geezee-api
   autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+      # Comes with the Lambda adapter and would replace Tomcat with a server that opens no port. StreamLambdaHandler brings its own.
+      - org.springframework.cloud.function.serverless.web.ServerlessAutoConfiguration
+  jackson:
+    # Keeps the JSON this API reads and writes as it was before Spring Boot 4.
+    use-jackson2-defaults: true
+    # The Lambda adapter brings Afterburner, which fails on some of our records. Nothing else here is a module.
+    find-and-add-modules: false
   datasource:
     # Default host port matches docker-compose.yml (GEEZEE_PG_HOST_PORT, usually 5435). DATABASE_URL env overrides via post-processor.
     url: jdbc:postgresql://localhost:5435/geezee

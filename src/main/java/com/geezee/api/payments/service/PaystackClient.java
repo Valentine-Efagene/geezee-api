@@ -4,9 +4,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.payments.domain.PaystackTypes.*;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.geezee.api.config.GeezeeProperties;
 import com.geezee.api.web.ApiStatusException;
 import java.math.BigDecimal;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -41,6 +43,8 @@ public class PaystackClient {
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(10));
         this.http = RestClient.builder().baseUrl(config.paystack().apiUrl()).requestFactory(factory)
+                // The default would pick up Afterburner from the Lambda adapter, which cannot write these private records.
+                .configureMessageConverters(c -> c.registerDefaults().withJsonConverter(new JacksonJsonHttpMessageConverter(JsonMapper.builder().build())))
                 .defaultHeaders(h -> { if (!config.paystack().secret().isBlank()) h.setBearerAuth(config.paystack().secret()); })
                 .build();
     }
@@ -51,9 +55,9 @@ public class PaystackClient {
             var rsp = http.post().uri("/transaction/initialize").body(new InitializeRequest(order.customerEmail(), amountKobo, reference, "NGN", callbackUrl(),
                     new Metadata(order.id(), order.customerName())))
                     .retrieve().body(JsonNode.class);
-            if (rsp == null || !rsp.path("status").asBoolean() || rsp.path("data").path("authorization_url").asText().isBlank())
+            if (rsp == null || !rsp.path("status").asBoolean(false) || rsp.path("data").path("authorization_url").asString("").isBlank())
                 throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
-            return rsp.path("data").path("authorization_url").asText();
+            return rsp.path("data").path("authorization_url").asString("");
         } catch (RestClientResponseException ex) {
             if (ex.getResponseBodyAsString().toLowerCase(Locale.ROOT).contains("duplicate")) throw new DuplicateReferenceException();
             throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack initialize failed");
@@ -74,19 +78,19 @@ public class PaystackClient {
         if (config.paystack().secret().isBlank()) return null;
         try {
             var rsp = http.get().uri(uri, key).retrieve().body(JsonNode.class);
-            if (rsp == null || !rsp.path("status").asBoolean() || !rsp.path("data").isObject()) return null;
+            if (rsp == null || !rsp.path("status").asBoolean(false) || !rsp.path("data").isObject()) return null;
             var data = rsp.path("data");
-            return new Verification(data.path("status").asText(),
-                    data.path("amount").isIntegralNumber() ? data.path("amount").asLong() : null,
-                    data.path("id").isValueNode() ? data.path("id").asText() : null, fee(data));
+            return new Verification(data.path("status").asString(""),
+                    data.path("amount").isIntegralNumber() ? data.path("amount").asLong(0) : null,
+                    data.path("id").isValueNode() ? data.path("id").asString("") : null, fee(data));
         } catch (RestClientException ex) { return null; }
     }
 
     /** What Paystack charged for a payment, or null when it leaves it out or the figure makes no sense. */
     static Integer fee(JsonNode payment) {
         try {
-            var fee = new BigDecimal(payment.path("fees").asText()).setScale(0, RoundingMode.HALF_UP);
-            var amount = new BigDecimal(payment.path("amount").asText());
+            var fee = new BigDecimal(payment.path("fees").asString("")).setScale(0, RoundingMode.HALF_UP);
+            var amount = new BigDecimal(payment.path("amount").asString(""));
             return fee.signum() < 0 || fee.compareTo(amount) > 0 ? null : fee.intValueExact();
         } catch (ArithmeticException | NumberFormatException ex) { return null; }
     }
@@ -99,7 +103,7 @@ public class PaystackClient {
                     .body(new RefundRequest(reference, transaction, amountKobo, "NGN", customerNote, merchantNote))
                     .retrieve().body(JsonNode.class);
             if (rsp == null) throw new RefundUnconfirmedException();
-            if (!rsp.path("status").asBoolean()) throw new PaystackRefundException(rsp.path("message").asText("Paystack refund failed"));
+            if (!rsp.path("status").asBoolean(false)) throw new PaystackRefundException(rsp.path("message").asString("Paystack refund failed"));
             var refund = refundRow(rsp.path("data"));
             if (refund.id().isEmpty()) throw new RefundUnconfirmedException();
             return refund;
@@ -134,7 +138,7 @@ public class PaystackClient {
         ensureConfigured();
         try {
             var rsp = http.get().uri(uri, variables).retrieve().body(JsonNode.class);
-            if (rsp == null || !rsp.path("status").asBoolean() || !rsp.path("data").isArray())
+            if (rsp == null || !rsp.path("status").asBoolean(false) || !rsp.path("data").isArray())
                 throw new ApiStatusException(HttpStatus.BAD_GATEWAY, "Paystack refund lookup failed");
             var rows = new ArrayList<PaystackRefund>();
             for (var row : rsp.path("data")) rows.add(refundRow(row));
@@ -146,9 +150,9 @@ public class PaystackClient {
 
     private static PaystackRefund refundRow(JsonNode row) {
         var transaction = row.path("transaction");
-        return new PaystackRefund(row.path("id").asText(""), row.path("reference").asText(""),
-                (transaction.isObject() ? transaction.path("id") : transaction).asText(""),
-                row.path("amount").asLong(), row.path("status").asText(""));
+        return new PaystackRefund(row.path("id").asString(""), row.path("reference").asString(""),
+                (transaction.isObject() ? transaction.path("id") : transaction).asString(""),
+                row.path("amount").asLong(0), row.path("status").asString(""));
     }
 
     private record RefundPage(List<PaystackRefund> rows, int pageCount) {}
@@ -164,9 +168,9 @@ public class PaystackClient {
     private static String extractMessage(RestClientResponseException ex) {
         try {
             var node = new ObjectMapper().readTree(ex.getResponseBodyAsString());
-            var message = node.path("message").asText("");
+            var message = node.path("message").asString("");
             if (!message.isBlank()) return message;
-        } catch (IOException ignored) { /* body was not JSON */ }
+        } catch (JacksonException ignored) { /* body was not JSON */ }
         return "Paystack refund failed";
     }
 
@@ -177,14 +181,14 @@ public class PaystackClient {
             for (int page = 1, count = 1; page <= count && page <= maxPages; page++) {
                 var rsp = http.get().uri("/settlement?status=success&perPage={perPage}&page={page}",
                         Math.min(requestedPageSize,100),page).retrieve().body(JsonNode.class);
-                if (rsp == null || !rsp.path("status").asBoolean() || !rsp.path("data").isArray()) break;
+                if (rsp == null || !rsp.path("status").asBoolean(false) || !rsp.path("data").isArray()) break;
                 for (var row : rsp.path("data")) {
-                    if (!"success".equals(row.path("status").asText())) continue;
+                    if (!"success".equals(row.path("status").asString(""))) continue;
                     var processed = row.path("total_processed");
                     if (processed.isMissingNode() || processed.isNull()) processed = row.path("total_amount");
                     var fees = row.path("total_fees");
-                    result.add(new Settlement(row.path("id").asText(""), processed.asText(),
-                            fees.isMissingNode() || fees.isNull() ? null : fees.asText(), row.path("effective_amount").asText(),
+                    result.add(new Settlement(row.path("id").asString(""), processed.asString(""),
+                            fees.isMissingNode() || fees.isNull() ? null : fees.asString(""), row.path("effective_amount").asString(""),
                             hasDeductions(row.path("deductions"))));
                 }
                 count = Math.max(1,rsp.path("meta").path("pageCount").asInt(1));
@@ -196,7 +200,7 @@ public class PaystackClient {
     }
 
     private static boolean hasDeductions(JsonNode value) {
-        return value.isContainerNode() ? !value.isEmpty() : !List.of("", "0", "0.0", "null").contains(value.asText(""));
+        return value.isContainer() ? !value.isEmpty() : !List.of("", "0", "0.0", "null").contains(value.asString(""));
     }
 
     private record Metadata(String orderId, String customerName) {}

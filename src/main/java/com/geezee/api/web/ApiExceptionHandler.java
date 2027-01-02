@@ -1,6 +1,6 @@
 package com.geezee.api.web;
 
-import com.fasterxml.jackson.databind.JsonMappingException;
+import tools.jackson.databind.DatabindException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -36,11 +36,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorResponse> unreadable(HttpMessageNotReadableException ex) {
-        if (ex.getCause() instanceof JsonMappingException mapping) {
+        if (ex.getCause() instanceof DatabindException mapping) {
             var path = mapping.getPath();
             for (int i = path.size() - 1; i >= 0; i--) {
-                if (path.get(i).getFieldName() != null)
-                    return badRequest(new BadRequestException("Invalid " + path.get(i).getFieldName()));
+                if (path.get(i).getPropertyName() != null)
+                    return badRequest(new BadRequestException("Invalid " + path.get(i).getPropertyName()));
             }
         }
         throw ex; // Preserve Spring's standard response for malformed JSON or a missing body.

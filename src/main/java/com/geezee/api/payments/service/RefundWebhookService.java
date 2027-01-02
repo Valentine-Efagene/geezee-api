@@ -1,6 +1,6 @@
 package com.geezee.api.payments.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.ledger.service.LedgerService;
 import com.geezee.api.orders.domain.OrderRows.Order;
 import com.geezee.api.orders.domain.OrderRows.OrderPayment;
@@ -49,10 +49,10 @@ public class RefundWebhookService {
     /** Throws when the event cannot be settled yet, so that Paystack sends it again. */
     public void receive(String kind, JsonNode data) {
         String status = RefundUpdates.status(kind.substring("refund.".length()));
-        String id = data.path("id").asText("");
+        String id = data.path("id").asString("");
         var known = id.isEmpty() ? Optional.<RefundRecord>empty() : refunds.findByPaystackRefundId(id);
         if (known.isPresent()) {
-            updates.apply(known.get().id(), id, status, data.path("message").asText(DEFAULT_MESSAGE));
+            updates.apply(known.get().id(), id, status, data.path("message").asString(DEFAULT_MESSAGE));
             return;
         }
         String reference = transactionReference(data);
@@ -134,8 +134,8 @@ public class RefundWebhookService {
     }
 
     private static String transactionReference(JsonNode data) {
-        String documented = data.path("transaction_reference").asText("");
-        return documented.isEmpty() ? data.path("transaction").path("reference").asText("") : documented;
+        String documented = data.path("transaction_reference").asString("");
+        return documented.isEmpty() ? data.path("transaction").path("reference").asString("") : documented;
     }
 
     private static ApiStatusException retry(String reason) {

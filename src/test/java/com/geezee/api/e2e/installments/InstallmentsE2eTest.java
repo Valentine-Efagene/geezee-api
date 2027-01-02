@@ -2,7 +2,7 @@ package com.geezee.api.e2e.installments;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import com.geezee.api.e2e.support.FakeProviders.Transaction;
@@ -39,7 +39,7 @@ class InstallmentsE2eTest extends ApiE2eTest {
         return asked;
     }
     private long balance(String code) {
-        for (var a : get("/admin/finance/accounts", admin).expect(200).body()) if (code.equals(a.path("code").asText())) return a.path("balanceKobo").asLong();
+        for (var a : get("/admin/finance/accounts", admin).expect(200).body()) if (code.equals(a.path("code").asString())) return a.path("balanceKobo").asLong();
         throw new AssertionError(code);
     }
 
@@ -53,7 +53,7 @@ class InstallmentsE2eTest extends ApiE2eTest {
         post("/admin/payment-plans", plan("One", step(10000, 0)), admin).expect(400);
         post("/admin/payment-plans", with(plan("Nothing", step(4000, 0), step(6000, 30)), "allProducts", false), admin).expect(400);
         post("/admin/payment-plans", plan("Guest", step(4000, 0), step(6000, 30))).expect(401);
-        plan = post("/admin/payment-plans", plan("3 months", step(4000, 0), step(3000, 30), step(3000, 60)), admin).expect(201).body().path("id").asText();
+        plan = post("/admin/payment-plans", plan("3 months", step(4000, 0), step(3000, 30), step(3000, 60)), admin).expect(201).body().path("id").asString();
         post("/admin/payment-plans", plan("3 MONTHS", step(4000, 0), step(6000, 30)), admin).expect(409);
         put("/admin/payment-plans/full", plan("Full", step(4000, 0), step(6000, 30)), admin).expect(400);
         delete("/admin/payment-plans/full", admin).expect(400);
@@ -62,16 +62,16 @@ class InstallmentsE2eTest extends ApiE2eTest {
     @Test @Order(2) @DisplayName("The bag is quoted with every plan, its dates, and delivery on the last payment")
     void quote() {
         var made = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 5), variant("wig-20", PRICE, 5)), admin).expect(201).body();
-        product = made.path("id").asText();
-        wig = made.path("variants").get(0).path("id").asText();
-        other = made.path("variants").get(1).path("id").asText();
+        product = made.path("id").asString();
+        wig = made.path("variants").get(0).path("id").asString();
+        other = made.path("variants").get(1).path("id").asString();
         var quote = post("/checkout/quote", map("state", "Lagos", "lines", List.of(map("variantId", wig, "quantity", 1)))).expect(200).body();
         assertEquals(PRICE, quote.path("subtotalKobo").asInt());
-        assertEquals(List.of("full", plan), quote.path("plans").findValuesAsText("id"));
+        assertEquals(List.of("full", plan), quote.path("plans").findValuesAsString("id"));
         var payments = quote.path("plans").get(1).path("payments");
-        assertEquals("4000000,3000000,3350000", payments.get(0).path("amountKobo").asText() + "," + payments.get(1).path("amountKobo").asText()
-                + "," + payments.get(2).path("amountKobo").asText());
-        assertEquals(today().plusDays(30).toString(), payments.get(1).path("dueOn").asText());
+        assertEquals("4000000,3000000,3350000", payments.get(0).path("amountKobo").asString() + "," + payments.get(1).path("amountKobo").asString()
+                + "," + payments.get(2).path("amountKobo").asString());
+        assertEquals(today().plusDays(30).toString(), payments.get(1).path("dueOn").asString());
         assertEquals(PRICE, post("/checkout/quote", map("pickup", true, "lines", List.of(map("variantId", wig, "quantity", 1)))).expect(200)
                 .body().path("plans").get(1).path("totalKobo").asInt());
     }
@@ -80,32 +80,32 @@ class InstallmentsE2eTest extends ApiE2eTest {
 
     @Test @Order(3) @DisplayName("Checkout refuses a total the shopper was not shown, and a plan that is not offered")
     void checkoutRules() {
-        assertEquals("PRICE_CHANGED", post("/checkout", with(order(wig, 1), "planId", plan, "expectedTotalKobo", TOTAL - 1)).expect(409).body().path("code").asText());
-        assertEquals("PLAN_UNAVAILABLE", post("/checkout", with(order(wig, 1), "planId", "nope")).expect(409).body().path("code").asText());
+        assertEquals("PRICE_CHANGED", post("/checkout", with(order(wig, 1), "planId", plan, "expectedTotalKobo", TOTAL - 1)).expect(409).body().path("code").asString());
+        assertEquals("PLAN_UNAVAILABLE", post("/checkout", with(order(wig, 1), "planId", "nope")).expect(409).body().path("code").asString());
         assertEquals(5, stock(wig));
     }
 
     @Test @Order(4) @DisplayName("Switching plan at checkout replaces the order instead of keeping the old amounts")
     void switchPlan() {
         var bag = order(wig, 1);
-        var full = post("/checkout", with(bag, "expectedTotalKobo", TOTAL)).expect(201).body().path("orderId").asText();
+        var full = post("/checkout", with(bag, "expectedTotalKobo", TOTAL)).expect(201).body().path("orderId").asString();
         var parts = post("/checkout", with(bag, "planId", plan, "expectedTotalKobo", TOTAL)).expect(201).body();
-        orderId = parts.path("orderId").asText();
-        token = parts.path("paymentAccessToken").asText();
+        orderId = parts.path("orderId").asString();
+        token = parts.path("paymentAccessToken").asString();
         assertNotEquals(full, orderId);
         assertEquals("cancelled", orderStatus(full));
         assertEquals(4, stock(wig));
-        assertEquals(orderId, post("/checkout", with(bag, "planId", plan)).expect(201).body().path("orderId").asText());
+        assertEquals(orderId, post("/checkout", with(bag, "planId", plan)).expect(201).body().path("orderId").asString());
     }
 
     @Test @Order(5) @DisplayName("The first payment holds the wig and starts the dates, and is not a sale yet")
     void downPayment() {
         assertEquals(4_000_000, pay(orderId, token, false));
         var o = view(orderId, token);
-        assertEquals("part_paid", o.path("status").asText());
+        assertEquals("part_paid", o.path("status").asString());
         assertEquals(4_000_000, o.path("plan").path("paidKobo").asInt());
         assertEquals(3_000_000, o.path("plan").path("nextAmountKobo").asInt());
-        assertEquals(today().plusDays(30).toString(), o.path("plan").path("nextDueOn").asText());
+        assertEquals(today().plusDays(30).toString(), o.path("plan").path("nextDueOn").asString());
         assertTrue(o.path("paidAt").isNull());
         assertEquals(4_000_000, balance("2100"));
         assertEquals(0, balance("4000"));
@@ -120,7 +120,7 @@ class InstallmentsE2eTest extends ApiE2eTest {
         post("/orders/" + orderId + "/receipt", map("paymentAccessToken", token)).expect(409);
         assertEquals(0, get("/admin/orders", admin).expect(200).body().size());
         var row = get("/admin/orders/part-paid", admin).expect(200).body().get(0);
-        assertEquals(orderId, row.path("id").asText());
+        assertEquals(orderId, row.path("id").asString());
         assertEquals(TOTAL - 4_000_000, row.path("outstandingKobo").asInt());
         assertFalse(row.path("late").asBoolean());
         assertEquals(0, get("/admin/dashboard", admin).expect(200).body().path("toFulfil").asInt());
@@ -179,7 +179,7 @@ class InstallmentsE2eTest extends ApiE2eTest {
         providers.mails.clear();
         assertEquals(3_350_000, pay(orderId, token, false));
         var o = view(orderId, token);
-        assertEquals("paid", o.path("status").asText());
+        assertEquals("paid", o.path("status").asString());
         assertEquals(0, o.path("plan").path("outstandingKobo").asInt());
         assertTrue(o.path("plan").path("nextAmountKobo").isNull());
         assertEquals(0, balance("2100"));
@@ -195,20 +195,20 @@ class InstallmentsE2eTest extends ApiE2eTest {
     @Test @Order(12) @DisplayName("Everything left can be paid at once, even when Paystack only tells us as the shopper returns")
     void payOff() {
         var placed = place(wig, plan);
-        String id = placed.path("orderId").asText(), key = placed.path("paymentAccessToken").asText();
+        String id = placed.path("orderId").asString(), key = placed.path("paymentAccessToken").asString();
         post("/orders/" + id + "/payment", map("paymentAccessToken", key)).expect(201);
         providers.transactions.put(reference(id), new Transaction("success", 4_000_000, 901, 60_000));
-        assertEquals("part_paid", view(reference(id), key).path("status").asText());
+        assertEquals("part_paid", view(reference(id), key).path("status").asString());
         assertEquals(TOTAL - 4_000_000, pay(id, key, true));
         var o = view(id, key);
-        assertEquals("paid", o.path("status").asText());
+        assertEquals("paid", o.path("status").asString());
         for (var p : o.path("plan").path("payments")) assertFalse(p.path("paidAt").isNull());
     }
 
     @Test @Order(13) @DisplayName("A plan for chosen products is only offered for them, and a plan that is off is not offered")
     void chosenProducts() {
         var second = post("/admin/products", product("bob", "published", variant("bob-12", PRICE, 5)), admin).expect(201).body();
-        String bob = second.path("variants").get(0).path("id").asText();
+        String bob = second.path("variants").get(0).path("id").asString();
         put("/admin/payment-plans/" + plan, with(plan("3 months", step(4000, 0), step(6000, 30)), "allProducts", false, "productIds", List.of(product)), admin).expect(200);
         var mixed = map("lines", List.of(map("variantId", wig, "quantity", 1), map("variantId", bob, "quantity", 1)));
         assertEquals(1, post("/checkout/quote", mixed).expect(200).body().path("plans").size());
@@ -216,7 +216,7 @@ class InstallmentsE2eTest extends ApiE2eTest {
         put("/admin/payment-plans/" + plan, with(plan("3 months", step(4000, 0), step(6000, 30)), "active", false), admin).expect(200);
         assertEquals(1, post("/checkout/quote", map("lines", List.of(map("variantId", wig, "quantity", 1)))).expect(200).body().path("plans").size());
         delete("/admin/payment-plans/" + plan, admin).expect(204);
-        assertEquals("3 months", view(orderId, token).path("plan").path("name").asText());
+        assertEquals("3 months", view(orderId, token).path("plan").path("name").asString());
     }
 
     @Test @Order(14) @DisplayName("Every journal entry balances")

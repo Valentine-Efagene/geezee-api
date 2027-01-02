@@ -2,7 +2,7 @@ package com.geezee.api.e2e.moneystory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.nio.charset.StandardCharsets;
@@ -24,16 +24,16 @@ class MoneyStoryE2eTest extends ApiE2eTest {
 
     private void buy(long transaction, Integer fee) {
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        orderId = placed.path("orderId").asText();
-        reference = placed.path("paystackReference").asText();
+        orderId = placed.path("orderId").asString();
+        reference = placed.path("paystackReference").asString();
         signedWebhook(map("event", "charge.success", "data", map("id", transaction, "status", "success", "reference", reference,
                 "amount", PAID, "fees", fee))).expect(200);
     }
     private String refund(int amount, Object... choice) {
         var refund = post("/admin/finance/refunds", with(map("orderId", orderId, "method", "PAYSTACK"), choice), admin).expect(201).body();
-        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asText()),
+        signedWebhook(map("event", "refund.processed", "data", map("id", Long.parseLong(refund.path("paystackRefundId").asString()),
                 "status", "processed", "amount", amount, "transaction", map("reference", reference)))).expect(200);
-        return refund.path("refundId").asText();
+        return refund.path("refundId").asString();
     }
     private void kept(int kobo) {
         assertEquals(kobo, summary().path("restockingKeptKobo").asInt(), "summary");
@@ -50,7 +50,7 @@ class MoneyStoryE2eTest extends ApiE2eTest {
         admin = adminToken();
         db.update("update shop_settings set default_delivery_fee_kobo=0");
         variant = post("/admin/products", product("test-wig", "published", variant("tw-18", PAID, 50)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         buy(1, null);
         assertTrue(order().path("paystackFeeKobo").isNull());
         buy(2, FEE);
@@ -79,7 +79,7 @@ class MoneyStoryE2eTest extends ApiE2eTest {
                 where credit_kobo>0 and entry_id=(select id from journal_entries where reference=?)
                 """, "order-refund:" + refundId);
         db.execute(new ClassPathResource("db/migration/V33__paystack_refunds_from_clearing.sql").getContentAsString(StandardCharsets.UTF_8));
-        var references = order().path("journal").findValuesAsText("reference");
+        var references = order().path("journal").findValuesAsString("reference");
         assertEquals(4, references.size(), references.toString());
         assertTrue(references.contains("refund-correction:" + refundId), references.toString());
         assertEquals(2 * PAID - REFUND, today().path("netRevenueKobo").asInt());
@@ -132,10 +132,10 @@ class MoneyStoryE2eTest extends ApiE2eTest {
     void partPaid() {
         int price = 100_000, before = summary().path("netTotalKobo").asInt();
         var wig = post("/admin/products", product("part-wig", "published", variant("pw-18", price, 5)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
         var plan = post("/admin/payment-plans", map("name", "Halves", "kind", "installment", "active", true, "allProducts", true, "graceDays", 7,
                 "cancellationFeeBps", 0, "steps", List.of(map("percentBps", 5000, "daysAfter", 0), map("percentBps", 5000, "daysAfter", 30))), admin)
-                .expect(201).body().path("id").asText();
+                .expect(201).body().path("id").asString();
         var placed = post("/checkout", with(order(wig, 1), "planId", plan)).expect(201).body();
         payHalf(placed, 11);
         assertEquals(before, summary().path("netTotalKobo").asInt());
@@ -151,8 +151,8 @@ class MoneyStoryE2eTest extends ApiE2eTest {
     }
 
     private void payHalf(JsonNode placed, long transaction) {
-        var id = placed.path("orderId").asText();
-        post("/orders/" + id + "/payment", map("paymentAccessToken", placed.path("paymentAccessToken").asText())).expect(201);
+        var id = placed.path("orderId").asString();
+        post("/orders/" + id + "/payment", map("paymentAccessToken", placed.path("paymentAccessToken").asString())).expect(201);
         signedWebhook(map("event", "charge.success", "data", map("id", transaction, "status", "success", "amount", 50_000, "fees", FEE,
                 "reference", db.queryForObject("select paystack_reference from orders where id=?", String.class, id)))).expect(200);
     }

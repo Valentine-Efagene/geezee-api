@@ -2,7 +2,7 @@ package com.geezee.api.e2e.sales;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.time.LocalDate;
@@ -36,19 +36,19 @@ class SalesE2eTest extends ApiE2eTest {
         return List.of(plans.get(0).path("subtotalKobo").asInt(), plans.get(1).path("subtotalKobo").asInt());
     }
     private JsonNode option(String slug, String id) {
-        for (var v : get("/products/" + slug).expect(200).body().path("variants")) if (id.equals(v.path("id").asText())) return v;
+        for (var v : get("/products/" + slug).expect(200).body().path("variants")) if (id.equals(v.path("id").asString())) return v;
         throw new AssertionError(id);
     }
-    private List<String> slugs(String query) { return get("/products?" + query).expect(200).body().findValuesAsText("slug"); }
+    private List<String> slugs(String query) { return get("/products?" + query).expect(200).body().findValuesAsString("slug"); }
 
     @Test @Order(1) @DisplayName("Discounts that make no sense are refused")
     void rules() {
         admin = adminToken();
-        first = post("/admin/products", product("amber", "published", variant("a-18", PRICE, 5), variant("a-20", PRICE + 2_000_000, 5)), admin).expect(201).body().path("id").asText();
-        second = post("/admin/products", product("blue", "published", variant("b-18", PRICE - 500_000, 5)), admin).expect(201).body().path("id").asText();
+        first = post("/admin/products", product("amber", "published", variant("a-18", PRICE, 5), variant("a-20", PRICE + 2_000_000, 5)), admin).expect(201).body().path("id").asString();
+        second = post("/admin/products", product("blue", "published", variant("b-18", PRICE - 500_000, 5)), admin).expect(201).body().path("id").asString();
         a18 = variant("a-18"); a20 = variant("a-20"); b18 = variant("b-18");
         plan = post("/admin/payment-plans", map("name", "2 parts", "kind", "installment", "active", true, "allProducts", true, "graceDays", 7, "cancellationFeeBps", 0,
-                "steps", List.of(map("percentBps", 5000, "daysAfter", 0), map("percentBps", 5000, "daysAfter", 30))), admin).expect(201).body().path("id").asText();
+                "steps", List.of(map("percentBps", 5000, "daysAfter", 0), map("percentBps", 5000, "daysAfter", 30))), admin).expect(201).body().path("id").asString();
         var day = today();
         post("/admin/sales", sale("None", day, day, percent(first, null, null, 0)), admin).expect(400);
         post("/admin/sales", sale("All", day, day, percent(first, null, null, 10_000)), admin).expect(400);
@@ -66,9 +66,9 @@ class SalesE2eTest extends ApiE2eTest {
 
     @Test @Order(2) @DisplayName("A draft changes nothing. Once on, paying in full is cheaper and installments are not")
     void onlyInFull() {
-        sale = post("/admin/sales", sale("Detty December", today(), today().plusDays(3), percent(first, null, "full", 1000)), admin).expect(201).body().path("id").asText();
+        sale = post("/admin/sales", sale("Detty December", today(), today().plusDays(3), percent(first, null, "full", 1000)), admin).expect(201).body().path("id").asString();
         assertEquals(List.of(PRICE, PRICE), prices(a18));
-        assertEquals("live", post("/admin/sales/" + sale + "/activate", null, admin).expect(200).body().path("state").asText());
+        assertEquals("live", post("/admin/sales/" + sale + "/activate", null, admin).expect(200).body().path("state").asString());
         assertEquals(List.of(9_000_000, PRICE), prices(a18));
         assertEquals(9_000_000, option("amber", a18).path("priceKobo").asInt());
         assertEquals(PRICE, option("amber", a18).path("wasPriceKobo").asInt());
@@ -83,7 +83,7 @@ class SalesE2eTest extends ApiE2eTest {
         assertEquals(List.of("amber"), slugs("maxPriceKobo=9200000"));
         assertEquals(9_000_000, get("/catalog/filters").expect(200).body().path("minPriceKobo").asInt());
         for (var card : get("/products").expect(200).body())
-            if ("amber".equals(card.path("slug").asText())) assertEquals(PRICE, card.path("wasPriceKobo").asInt());
+            if ("amber".equals(card.path("slug").asString())) assertEquals(PRICE, card.path("wasPriceKobo").asInt());
     }
 
     @Test @Order(4) @DisplayName("An option beats its product, then a plan beats every plan")
@@ -98,9 +98,9 @@ class SalesE2eTest extends ApiE2eTest {
 
     @Test @Order(5) @DisplayName("An order is placed at the sale price for its plan, and a total from before is refused")
     void ordered() {
-        assertEquals("PRICE_CHANGED", post("/checkout", with(order(a18, 1), "planId", "full", "expectedTotalKobo", PRICE + DELIVERY_FEE)).expect(409).body().path("code").asText());
+        assertEquals("PRICE_CHANGED", post("/checkout", with(order(a18, 1), "planId", "full", "expectedTotalKobo", PRICE + DELIVERY_FEE)).expect(409).body().path("code").asString());
         var full = post("/checkout", with(order(a18, 1), "planId", "full", "expectedTotalKobo", 9_000_000 + DELIVERY_FEE)).expect(201).body();
-        placed = full.path("orderId").asText();
+        placed = full.path("orderId").asString();
         assertEquals(9_000_000 + DELIVERY_FEE, full.path("totalKobo").asInt());
         assertEquals(9_500_000, post("/checkout", with(order(a18, 1), "planId", plan)).expect(201).body().path("subtotalKobo").asInt());
         var item = get("/admin/orders/" + placed, admin).expect(200).body().path("items").get(0);
@@ -110,14 +110,14 @@ class SalesE2eTest extends ApiE2eTest {
 
     @Test @Order(6) @DisplayName("Two sales cannot run at once, and one planned for later waits for its day")
     void oneAtATime() {
-        var clash = post("/admin/sales", sale("Clash", today().plusDays(3), today().plusDays(9), percent(first, null, null, 5000)), admin).expect(201).body().path("id").asText();
+        var clash = post("/admin/sales", sale("Clash", today().plusDays(3), today().plusDays(9), percent(first, null, null, 5000)), admin).expect(201).body().path("id").asString();
         assertTrue(post("/admin/sales/" + clash + "/activate", null, admin).expect(409).message().contains("Detty December"));
         put("/admin/sales/" + clash, sale("New year", today().plusDays(4), today().plusDays(9), percent(first, null, null, 5000)), admin).expect(200);
-        assertEquals("scheduled", post("/admin/sales/" + clash + "/activate", null, admin).expect(200).body().path("state").asText());
+        assertEquals("scheduled", post("/admin/sales/" + clash + "/activate", null, admin).expect(200).body().path("state").asString());
         assertEquals(9_000_000, prices(a18).get(0));
         put("/admin/sales/" + sale, sale("Detty December", today(), today().plusDays(5), percent(first, null, null, 1000)), admin).expect(409);
         delete("/admin/sales/" + clash, admin).expect(400);
-        var draft = post("/admin/sales", sale("Never", today(), today()), admin).expect(201).body().path("id").asText();
+        var draft = post("/admin/sales", sale("Never", today(), today()), admin).expect(201).body().path("id").asString();
         post("/admin/sales/" + draft + "/activate", null, admin).expect(400);
         delete("/admin/sales/" + draft, admin).expect(204);
     }
@@ -130,7 +130,7 @@ class SalesE2eTest extends ApiE2eTest {
 
     @Test @Order(8) @DisplayName("When the sale ends the price goes back, and an order already placed keeps its own")
     void ended() {
-        assertEquals("ended", post("/admin/sales/" + sale + "/end", null, admin).expect(200).body().path("state").asText());
+        assertEquals("ended", post("/admin/sales/" + sale + "/end", null, admin).expect(200).body().path("state").asString());
         assertEquals(List.of(PRICE, PRICE), prices(a18));
         assertTrue(option("amber", a18).path("wasPriceKobo").isNull());
         var key = db.queryForObject("select payment_access_token from orders where id=?", String.class, placed);
@@ -146,7 +146,7 @@ class SalesE2eTest extends ApiE2eTest {
         post("/admin/payment-plans", map("name", "Pre-order", "kind", "preorder", "active", true, "allProducts", true, "graceDays", 7, "cancellationFeeBps", 0,
                 "steps", List.of(map("percentBps", 10_000, "daysAfter", 0))), admin).expect(201);
         patch("/admin/products/" + second + "/variants/" + b18, map("stock", 0), admin).expect(200);
-        var full = post("/admin/sales", sale("In full only", today(), today(), percent(second, null, "full", 1000)), admin).expect(201).body().path("id").asText();
+        var full = post("/admin/sales", sale("In full only", today(), today(), percent(second, null, "full", 1000)), admin).expect(201).body().path("id").asString();
         post("/admin/sales/" + full + "/activate", null, admin).expect(200);
         assertEquals(PRICE - 500_000, option("blue", b18).path("priceKobo").asInt());
         put("/admin/sales/" + full, sale("Everything", today(), today(), percent(second, null, null, 1000)), admin).expect(200);

@@ -2,7 +2,7 @@ package com.geezee.api.auth.repository;
 
 import com.geezee.api.persistence.JdbcSupport;
 import org.springframework.stereotype.Repository;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.auth.domain.RefreshToken;
 import com.geezee.api.auth.domain.RefreshToken.Family;
 import java.sql.Timestamp;

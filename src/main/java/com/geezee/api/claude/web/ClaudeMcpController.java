@@ -1,6 +1,6 @@
 package com.geezee.api.claude.web;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.claude.domain.ClaudeRows.Session;
 import com.geezee.api.claude.service.ClaudeConnections;
 import com.geezee.api.claude.tools.ToolBox;
@@ -51,10 +51,10 @@ class ClaudeMcpController {
         var session = token.matches() ? connections.authenticate(token.group(1)) : null;
         if (session == null) return signIn(authorization != null);
         limits.claude(session.connectionId());
-        if (body == null || !body.isObject() || !body.path("method").isTextual()) return ResponseEntity.badRequest().body(error(null, -32600, "Send one JSON-RPC request"));
+        if (body == null || !body.isObject() || !body.path("method").isString()) return ResponseEntity.badRequest().body(error(null, -32600, "Send one JSON-RPC request"));
         // Notifications have no id and want no reply.
         if (!body.hasNonNull("id")) return ResponseEntity.accepted().build();
-        return ResponseEntity.ok(reply(session, body.get("id"), body.path("method").textValue(), body.path("params")));
+        return ResponseEntity.ok(reply(session, body.get("id"), body.path("method").stringValue(null), body.path("params")));
     }
 
     /** There is no stream to open and no session to end. */
@@ -67,7 +67,7 @@ class ClaudeMcpController {
     private Map<String, Object> reply(Session session, JsonNode id, String method, JsonNode params) {
         return switch (method) {
             case "initialize" -> {
-                var asked = params.path("protocolVersion").asText();
+                var asked = params.path("protocolVersion").asString("");
                 yield result(id, Map.of("protocolVersion", VERSIONS.contains(asked) ? asked : VERSIONS.get(0), "capabilities", Map.of("tools", Map.of()),
                         "serverInfo", Map.of("name", "geezee", "title", "Geezee", "version", "1.0.0"), "instructions", INSTRUCTIONS
                                 + (session.shareContacts() ? "" : " Customers' emails, phone numbers and street addresses are not shared; the owner can turn that on in the dashboard under Claude.")));
@@ -75,7 +75,7 @@ class ClaudeMcpController {
             case "ping" -> result(id, Map.of());
             case "tools/list" -> result(id, Map.of("tools", tools.list()));
             case "tools/call" -> {
-                var name = params.path("name").asText();
+                var name = params.path("name").asString("");
                 if (!tools.has(name)) yield error(id, -32602, "Unknown tool: " + name);
                 long started = System.nanoTime();
                 var answer = tools.run(name, params.get("arguments"), session.shareContacts());

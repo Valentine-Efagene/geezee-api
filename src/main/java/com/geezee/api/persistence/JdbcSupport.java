@@ -1,8 +1,8 @@
 package com.geezee.api.persistence;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -52,8 +52,8 @@ public class JdbcSupport {
         if (value == null) return null;
         try {
             return json.readTree(value);
-        } catch (JsonProcessingException e) {
-            return json.getNodeFactory().textNode(value);
+        } catch (JacksonException e) {
+            return json.getNodeFactory().stringNode(value);
         }
     }
 
@@ -61,7 +61,7 @@ public class JdbcSupport {
         if (value == null) return null;
         try {
             return json.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }

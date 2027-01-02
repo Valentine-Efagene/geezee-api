@@ -15,32 +15,32 @@ class AddressesE2eTest extends ApiE2eTest {
     @Test @Order(1) @DisplayName("The address book starts empty and guests cannot open it")
     void empty() {
         get("/addresses").expect(401);
-        token = signUp("ada@example.test").path("accessToken").asText();
-        other = signUp("ben@example.test").path("accessToken").asText();
+        token = signUp("ada@example.test").path("accessToken").asString();
+        other = signUp("ben@example.test").path("accessToken").asString();
         assertEquals(0, get("/addresses", token).expect(200).body().path("items").size());
         var admin = adminToken();
         variant = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 20)), admin)
-                .expect(201).body().path("variants").get(0).path("id").asText();
+                .expect(201).body().path("variants").get(0).path("id").asString();
     }
 
     @Test @Order(2) @DisplayName("The first address becomes the default and phones are stored as +234")
     void createsDefault() {
         var created = post("/addresses", address("Ada", "Obi", "08031234567", "Lekki", true), token).expect(201).body();
-        firstId = created.path("id").asText();
+        firstId = created.path("id").asString();
         assertTrue(created.path("isDefault").asBoolean());
-        assertEquals("+2348031234567", created.path("phone").asText());
-        assertEquals("Lagos", created.path("state").asText());
-        assertEquals("Lekki", created.path("city").asText());
+        assertEquals("+2348031234567", created.path("phone").asString());
+        assertEquals("Lagos", created.path("state").asString());
+        assertEquals("Lekki", created.path("city").asString());
     }
 
     @Test @Order(3) @DisplayName("A second address can take over as default")
     void secondDefault() {
         var created = post("/addresses", address("Ada", "Obi", "+2348099999999", "Ikeja", false), token).expect(201).body();
-        secondId = created.path("id").asText();
+        secondId = created.path("id").asString();
         assertFalse(created.path("isDefault").asBoolean());
         post("/addresses/" + secondId + "/default", Map.of(), token).expect(200);
         var items = get("/addresses", token).expect(200).body().path("items");
-        assertEquals(secondId, items.get(0).path("id").asText());
+        assertEquals(secondId, items.get(0).path("id").asString());
         assertTrue(items.get(0).path("isDefault").asBoolean());
         assertFalse(items.get(1).path("isDefault").asBoolean());
     }
@@ -61,13 +61,13 @@ class AddressesE2eTest extends ApiE2eTest {
         body.put("addressId", firstId);
         body.remove("customerPhone");
         var placed = post("/checkout", body, token).expect(201).body();
-        String orderId = placed.path("orderId").asText();
+        String orderId = placed.path("orderId").asString();
         patch("/addresses/" + firstId, Map.of("address", "99 New Street"), token).expect(200);
         var mine = get("/orders/mine", token).expect(200).body().get(0);
-        assertEquals(orderId, mine.path("id").asText());
-        assertEquals("12 Admiralty Way", mine.path("delivery").path("address").asText());
-        assertEquals("+2348031234567", mine.path("customerPhone").asText());
-        assertEquals("Ada", mine.path("delivery").path("recipientFirstName").asText());
+        assertEquals(orderId, mine.path("id").asString());
+        assertEquals("12 Admiralty Way", mine.path("delivery").path("address").asString());
+        assertEquals("+2348031234567", mine.path("customerPhone").asString());
+        assertEquals("Ada", mine.path("delivery").path("recipientFirstName").asString());
     }
 
     @Test @Order(6) @DisplayName("A signed-in shopper with no phone is asked for one")
@@ -79,7 +79,7 @@ class AddressesE2eTest extends ApiE2eTest {
         body.remove("customerPhone");
         body.put("addressId", firstId);
         var refused = post("/checkout", body, token).expect(400);
-        assertEquals("PHONE_REQUIRED", refused.body().path("code").asText());
+        assertEquals("PHONE_REQUIRED", refused.body().path("code").asString());
         db.update("update users set phone='+2348031234567' where email=?", "ada@example.test");
         db.update("update customer_addresses set phone='+2348031234567' where id=?", firstId);
     }

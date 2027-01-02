@@ -1,8 +1,8 @@
 package com.geezee.api.web;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.json.JsonMapper;
 import com.geezee.api.admin.catalog.web.AdminCatalogRequests.ProductRequest;
 import com.geezee.api.auth.web.AuthController;
 import com.geezee.api.auth.web.SignUpResponse;
@@ -16,6 +16,7 @@ import com.geezee.api.users.web.UserProfile;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,13 +51,13 @@ class ApiContractTest {
 
     @Test
     void jacksonDoesNotCoerceStringsOrFractionalNumbers() throws Exception {
-        assertThrows(JsonMappingException.class, () -> json.readValue("""
+        assertThrows(DatabindException.class, () -> json.readValue("""
                 {"defaultDeliveryFeeKobo":"1200"}
                 """, SettingsPatchRequest.class));
-        assertThrows(JsonMappingException.class, () -> json.readValue("""
+        assertThrows(DatabindException.class, () -> json.readValue("""
                 {"collectionSlugs":[1]}
                 """, ProductRequest.class));
-        assertThrows(JsonMappingException.class, () -> json.readValue("""
+        assertThrows(DatabindException.class, () -> json.readValue("""
                 {"lines":[{"variantId":"v1","quantity":1.5}]}
                 """, CheckoutRequest.class));
         var checkout = json.readValue("""
@@ -76,7 +77,7 @@ class ApiContractTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().json("""
                         {"statusCode":400,"message":"Invalid email"}
-                        """, true));
+                        """, JsonCompareMode.STRICT));
         mvc.perform(post("/auth/sign-up").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":123,"phone":"08031234567","password":"one secure password"}
@@ -84,7 +85,7 @@ class ApiContractTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().json("""
                         {"statusCode":400,"message":"Invalid email"}
-                        """, true));
+                        """, JsonCompareMode.STRICT));
     }
 
     @Test

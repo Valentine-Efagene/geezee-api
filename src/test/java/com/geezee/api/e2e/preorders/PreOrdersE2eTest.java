@@ -2,7 +2,7 @@ package com.geezee.api.e2e.preorders;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.util.List;
@@ -26,7 +26,7 @@ class PreOrdersE2eTest extends ApiE2eTest {
 
     private Placed preOrder(String email) {
         var placed = post("/checkout", with(bag(wig, email), "planId", plan)).expect(201).body();
-        return new Placed(placed.path("orderId").asText(), placed.path("paymentAccessToken").asText(), email);
+        return new Placed(placed.path("orderId").asString(), placed.path("paymentAccessToken").asString(), email);
     }
     private void pay(Placed p, boolean all) {
         post("/orders/" + p.id() + "/payment", map("paymentAccessToken", p.key(), "payAll", all)).expect(201);
@@ -47,18 +47,18 @@ class PreOrdersE2eTest extends ApiE2eTest {
     void offered() {
         admin = adminToken();
         var made = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 0), variant("wig-20", PRICE, 3)), admin).expect(201).body();
-        product = made.path("id").asText();
+        product = made.path("id").asString();
         wig = db.queryForObject("select id from product_variants where sku='wig-18'", String.class);
         String here = db.queryForObject("select id from product_variants where sku='wig-20'", String.class);
-        installments = post("/admin/payment-plans", plan("3 months", "installment", step(4000, 0), step(6000, 30)), admin).expect(201).body().path("id").asText();
+        installments = post("/admin/payment-plans", plan("3 months", "installment", step(4000, 0), step(6000, 30)), admin).expect(201).body().path("id").asString();
         assertFalse(get("/products/wig").expect(200).body().path("preorder").asBoolean());
         assertEquals(0, quote(wig, true).size());
-        plan = post("/admin/payment-plans", plan("Pre-order", "preorder", step(5000, 0), step(5000, 30)), admin).expect(201).body().path("id").asText();
+        plan = post("/admin/payment-plans", plan("Pre-order", "preorder", step(5000, 0), step(5000, 30)), admin).expect(201).body().path("id").asString();
         assertTrue(get("/products/wig").expect(200).body().path("preorder").asBoolean());
-        assertEquals(List.of(plan), quote(wig, true).findValuesAsText("id"));
+        assertEquals(List.of(plan), quote(wig, true).findValuesAsString("id"));
         assertEquals(0, quote(here, true).size());
-        assertEquals(List.of("full", installments), quote(here, false).findValuesAsText("id"));
-        assertEquals("PLAN_UNAVAILABLE", post("/checkout", with(order(here, 1), "planId", plan)).expect(409).body().path("code").asText());
+        assertEquals(List.of("full", installments), quote(here, false).findValuesAsString("id"));
+        assertEquals("PLAN_UNAVAILABLE", post("/checkout", with(order(here, 1), "planId", plan)).expect(409).body().path("code").asString());
         post("/checkout", with(order(wig, 1), "planId", installments)).expect(409);
         post("/checkout", with(order(wig, 2), "planId", plan)).expect(400);
     }
@@ -152,7 +152,7 @@ class PreOrdersE2eTest extends ApiE2eTest {
         providers.mails.clear();
         var saved = patch("/admin/products/" + product + "/variants/" + wig, map("stock", 4), admin).expect(200).body();
         assertEquals(3, stock(wig));
-        assertTrue(saved.path("variants").findValuesAsText("stock").contains("3"));
+        assertTrue(saved.path("variants").findValuesAsString("stock").contains("3"));
         assertEquals(1, arrivals("eve@example.test"));
         assertFalse(waiting(eve));
     }
@@ -183,10 +183,10 @@ class PreOrdersE2eTest extends ApiE2eTest {
         var card = get("/products?availability=coming_soon").expect(200).body().get(0);
         assertEquals(PRICE, card.path("priceKobo").asInt());
         assertTrue(card.path("preorder").asBoolean());
-        assertEquals(2, quote(soon.path("variants").get(0).path("id").asText(), true).size());
+        assertEquals(2, quote(soon.path("variants").get(0).path("id").asString(), true).size());
         delete("/admin/payment-plans/" + plan, admin).expect(204);
-        plan = quote(soon.path("variants").get(0).path("id").asText(), true).get(0).path("id").asText();
-        wig = soon.path("variants").get(0).path("id").asText();
+        plan = quote(soon.path("variants").get(0).path("id").asString(), true).get(0).path("id").asString();
+        wig = soon.path("variants").get(0).path("id").asString();
         var hal = preOrder("hal@example.test");
         pay(hal, false);
         assertEquals("paid", orderStatus(hal.id()));

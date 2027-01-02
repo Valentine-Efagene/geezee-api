@@ -9,8 +9,8 @@ _Written by [`WishlistE2eTest.java`](./WishlistE2eTest.java) on every run. Do no
 | Field | Value |
 | ----- | ----- |
 | **Result** | ✅ **PASS** (6 of 6 steps) |
-| **Date** | 2026-12-30 |
-| **Duration** | 421 ms |
+| **Date** | 2027-01-02 |
+| **Duration** | 260 ms |
 | **Command** | `npm run test:e2e -- WishlistE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -39,8 +39,8 @@ flowchart TD
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
 | 1 | Needs an account | ✅ | 2 ms | `GET /wishlist → 401`<br/>`POST /wishlist → 401`<br/>`DELETE /wishlist/{id} → 401` |
-| 2 | Adding a guest's list keeps what was there, ignoring repeats and pieces that no longer exist | ✅ | 22 ms | `POST /wishlist → 200`<br/>`GET /wishlist → 200` |
-| 3 | Another shopper's list is separate | ✅ | 45 ms | `POST /auth/sign-up → 201`<br/>`GET /wishlist → 200` |
-| 4 | A piece taken off sale is hidden, and comes back when it returns | ✅ | 29 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /wishlist → 200` |
-| 5 | Removing takes off one piece | ✅ | 5 ms | `DELETE /wishlist/{id} → 200` |
-| 6 | Guests can load the cards for the pieces in their browser, never drafts | ✅ | 12 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /products → 200` |
+| 2 | Adding a guest's list keeps what was there, ignoring repeats and pieces that no longer exist | ✅ | 12 ms | `POST /wishlist → 200`<br/>`GET /wishlist → 200` |
+| 3 | Another shopper's list is separate | ✅ | 33 ms | `POST /auth/sign-up → 201`<br/>`GET /wishlist → 200` |
+| 4 | A piece taken off sale is hidden, and comes back when it returns | ✅ | 10 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /wishlist → 200` |
+| 5 | Removing takes off one piece | ✅ | 2 ms | `DELETE /wishlist/{id} → 200` |
+| 6 | Guests can load the cards for the pieces in their browser, never drafts | ✅ | 5 ms | `PATCH /admin/products/{id} → 200`<br/>`GET /products → 200` |

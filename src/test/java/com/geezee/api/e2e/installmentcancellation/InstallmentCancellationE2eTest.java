@@ -2,7 +2,7 @@ package com.geezee.api.e2e.installmentcancellation;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import com.geezee.api.e2e.support.FakeProviders.RefundMode;
@@ -26,7 +26,7 @@ class InstallmentCancellationE2eTest extends ApiE2eTest {
     private Placed paid(int payments) {
         clearRateLimits();
         var placed = post("/checkout", with(order(wig, 1), "planId", plan, "pickup", true, "delivery", null)).expect(201).body();
-        var o = new Placed(placed.path("orderId").asText(), placed.path("paymentAccessToken").asText());
+        var o = new Placed(placed.path("orderId").asString(), placed.path("paymentAccessToken").asString());
         for (int i = 0; i < payments; i++) { open(o); settle(o); }
         return o;
     }
@@ -50,8 +50,8 @@ class InstallmentCancellationE2eTest extends ApiE2eTest {
         db.update("update shop_settings set pickup_address='5 Allen Avenue, Ikeja'");
         plan = post("/admin/payment-plans", map("name", "3 months", "kind", "installment", "active", true, "allProducts", true, "graceDays", 7,
                 "cancellationFeeBps", 1000, "steps", List.of(map("percentBps", 4000, "daysAfter", 0), map("percentBps", 3000, "daysAfter", 30),
-                        map("percentBps", 3000, "daysAfter", 60))), admin).expect(201).body().path("id").asText();
-        wig = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 20)), admin).expect(201).body().path("variants").get(0).path("id").asText();
+                        map("percentBps", 3000, "daysAfter", 60))), admin).expect(201).body().path("id").asString();
+        wig = post("/admin/products", product("wig", "published", variant("wig-18", PRICE, 20)), admin).expect(201).body().path("variants").get(0).path("id").asString();
         var o = paid(2);
         assertEquals(0, admin(o.id()).path("cancellationTerms").path("feeKobo").asInt(), "the shop's own choice costs the customer nothing");
         post("/orders/" + o.id() + "/cancel", map("paymentAccessToken", o.token(), "reason", "Changed my mind")).expect(200);

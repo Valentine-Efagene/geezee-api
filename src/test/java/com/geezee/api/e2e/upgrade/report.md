@@ -8,9 +8,9 @@ _Written by [`UpgradeE2eTest.java`](./UpgradeE2eTest.java) on every run. Do not 
 
 | Field | Value |
 | ----- | ----- |
-| **Result** | ✅ **PASS** (2 of 2 steps) |
-| **Date** | 2026-12-30 |
-| **Duration** | 1.1 s |
+| **Result** | ✅ **PASS** (5 of 5 steps) |
+| **Date** | 2027-01-02 |
+| **Duration** | 499 ms |
 | **Command** | `npm run test:e2e -- UpgradeE2eTest` |
 | **Stack** | Spring Boot over HTTP, throwaway Postgres 16, fake Paystack and fake SES |
 
@@ -26,13 +26,19 @@ flowchart TD
 
     S1["✅ 1 The old limit of 12 wrong codes becomes 5, for this shop and for new ones"]:::pass
     S2["✅ 2 Products keep their colour and photos, now on each option, and old orders read as before"]:::pass
+    S3["✅ 3 Orders already placed count as paid in full, each payment is kept, and refunds point at theirs"]:::pass
+    S4["✅ 4 Pieces already sold are not waiting for stock"]:::pass
+    S5["✅ 5 Prices stay as they were until there is a sale"]:::pass
 
-    S1 --> S2
+    S1 --> S2 --> S3 --> S4 --> S5
 ```
 
 ## Per-step checklist
 
 | # | Step | Result | Time | Requests |
 | --- | ---- | ------ | ---- | -------- |
-| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 22 ms | — |
-| 2 | Products keep their colour and photos, now on each option, and old orders read as before | ✅ | 54 ms | — |
+| 1 | The old limit of 12 wrong codes becomes 5, for this shop and for new ones | ✅ | 8 ms | — |
+| 2 | Products keep their colour and photos, now on each option, and old orders read as before | ✅ | 18 ms | — |
+| 3 | Orders already placed count as paid in full, each payment is kept, and refunds point at theirs | ✅ | 17 ms | — |
+| 4 | Pieces already sold are not waiting for stock | ✅ | 4 ms | — |
+| 5 | Prices stay as they were until there is a sale | ✅ | 9 ms | — |

@@ -2,7 +2,7 @@ package com.geezee.api.e2e.reviews;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import java.util.List;
@@ -17,14 +17,14 @@ class ReviewsE2eTest extends ApiE2eTest {
     @BeforeAll
     void seed() {
         admin = adminToken();
-        ada = signUp("ada@example.test").path("accessToken").asText();
+        ada = signUp("ada@example.test").path("accessToken").asString();
         var piece = post("/admin/products", product("loved", "published", variant("l-18", PRICE, 9)), admin).expect(201).body();
-        bought = piece.path("id").asText();
-        other = post("/admin/products", product("other", "published", variant("o-18", PRICE, 9)), admin).expect(201).body().path("id").asText();
-        var placed = post("/checkout", order(piece.path("variants").get(0).path("id").asText(), 1), ada).expect(201).body();
-        order = placed.path("orderId").asText();
-        token = placed.path("paymentAccessToken").asText();
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), PRICE + DELIVERY_FEE, 9001, order).expect(200);
+        bought = piece.path("id").asString();
+        other = post("/admin/products", product("other", "published", variant("o-18", PRICE, 9)), admin).expect(201).body().path("id").asString();
+        var placed = post("/checkout", order(piece.path("variants").get(0).path("id").asString(), 1), ada).expect(201).body();
+        order = placed.path("orderId").asString();
+        token = placed.path("paymentAccessToken").asString();
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), PRICE + DELIVERY_FEE, 9001, order).expect(200);
     }
     @BeforeEach
     void reset() { clearRateLimits(); }
@@ -32,7 +32,7 @@ class ReviewsE2eTest extends ApiE2eTest {
     private Map<String, Object> review(int rating, String body) { return map("productId", bought, "rating", rating, "body", body); }
     private String path() { return "/orders/" + order + "/reviews"; }
     private JsonNode shown() { return get("/products/loved/reviews").expect(200).body(); }
-    private String pendingId() { return get("/admin/reviews", admin).expect(200).body().get(0).path("id").asText(); }
+    private String pendingId() { return get("/admin/reviews", admin).expect(200).body().get(0).path("id").asString(); }
     private void moderate(String status) { patch("/admin/reviews/" + pendingId(), map("status", status), admin).expect(204); }
 
     @Test @Order(1) @DisplayName("Nothing can be reviewed before the order is delivered")
@@ -43,7 +43,7 @@ class ReviewsE2eTest extends ApiE2eTest {
         for (var status : List.of("out_for_delivery", "delivered"))
             put("/admin/orders/" + order + "/delivery", map("status", status, "riderName", "Musa", "riderPhone", "08031234568", "reason", "Seen by the rider"), admin).expect(200);
         var mine = post(path() + "/mine", Map.of(), ada).expect(200).body();
-        assertEquals("Wig loved", mine.get(0).path("productName").asText());
+        assertEquals("Wig loved", mine.get(0).path("productName").asString());
         assertTrue(mine.get(0).path("status").isNull());
     }
 
@@ -51,7 +51,7 @@ class ReviewsE2eTest extends ApiE2eTest {
     void onlyBuyers() {
         post(path(), review(1, "Bad")).expect(404);
         post(path(), with(review(1, "Bad"), "paymentAccessToken", "0".repeat(64))).expect(404);
-        post(path(), review(1, "Bad"), signUp("ben@example.test").path("accessToken").asText()).expect(404);
+        post(path(), review(1, "Bad"), signUp("ben@example.test").path("accessToken").asString()).expect(404);
         post(path(), with(review(1, "Bad"), "productId", other), ada).expect(404);
     }
 
@@ -61,8 +61,8 @@ class ReviewsE2eTest extends ApiE2eTest {
         post(path() + "/photo-url", map("contentType", "video/mp4", "bytes", 1000), ada).expect(400);
         post(path() + "/photo-url", map("contentType", "image/jpeg", "bytes", 9_000_000), ada).expect(400);
         var upload = post(path() + "/photo-url", map("contentType", "image/jpeg", "bytes", 1000), ada).expect(201).body();
-        assertTrue(upload.path("uploadUrl").asText().contains("content-length"), "size is signed: " + upload);
-        photo = upload.path("publicUrl").asText();
+        assertTrue(upload.path("uploadUrl").asString().contains("content-length"), "size is signed: " + upload);
+        photo = upload.path("publicUrl").asString();
         assertTrue(photo.startsWith("https://media.test/reviews/e2e/" + order + "/"), photo);
     }
 
@@ -78,7 +78,7 @@ class ReviewsE2eTest extends ApiE2eTest {
     @Test @Order(5) @DisplayName("A review waits for the owner before shoppers see it")
     void waits() {
         var mine = post(path(), with(review(5, " Lovely <b>hair</b> "), "photos", List.of(photo), "paymentAccessToken", token)).expect(200).body();
-        assertEquals("pending", mine.get(0).path("status").asText());
+        assertEquals("pending", mine.get(0).path("status").asString());
         assertEquals(0, shown().path("count").asInt());
         get("/admin/reviews", ada).expect(403);
         patch("/admin/reviews/" + pendingId(), map("status", "published"), ada).expect(403);
@@ -93,9 +93,9 @@ class ReviewsE2eTest extends ApiE2eTest {
         assertEquals(1, reviews.path("count").asInt());
         assertEquals(5.0, reviews.path("average").asDouble());
         var first = reviews.path("items").get(0);
-        assertEquals("Ada O.", first.path("authorName").asText());
-        assertEquals("Lovely <b>hair</b>", first.path("body").asText());
-        assertEquals(photo, first.path("photos").get(0).asText());
+        assertEquals("Ada O.", first.path("authorName").asString());
+        assertEquals("Lovely <b>hair</b>", first.path("body").asString());
+        assertEquals(photo, first.path("photos").get(0).asString());
         assertFalse(reviews.toString().contains("example.test") || reviews.toString().contains(order.substring(0, 8) + "\""), reviews.toString());
     }
 
@@ -106,7 +106,7 @@ class ReviewsE2eTest extends ApiE2eTest {
         assertEquals(1, get("/admin/reviews", admin).expect(200).body().size());
         moderate("rejected");
         assertEquals(0, shown().path("count").asInt());
-        assertEquals("rejected", post(path() + "/mine", Map.of(), ada).expect(200).body().get(0).path("status").asText());
+        assertEquals("rejected", post(path() + "/mine", Map.of(), ada).expect(200).body().get(0).path("status").asString());
         assertEquals(1, get("/admin/reviews?status=rejected", admin).expect(200).body().size());
         get("/admin/reviews?status=odd", admin).expect(400);
     }
@@ -118,9 +118,9 @@ class ReviewsE2eTest extends ApiE2eTest {
         var body = with(order(variant, 1), "pickup", true);
         body.remove("delivery");
         var placed = post("/checkout", body, ada).expect(201).body();
-        var id = placed.path("orderId").asText();
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), PRICE, 9002, id).expect(200);
+        var id = placed.path("orderId").asString();
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), PRICE, 9002, id).expect(200);
         for (var status : List.of("ready_for_pickup", "picked_up")) put("/admin/orders/" + id + "/delivery", map("status", status), admin).expect(200);
-        assertEquals("pending", post("/orders/" + id + "/reviews", map("productId", other, "rating", 4, "body", "Good"), ada).expect(200).body().get(0).path("status").asText());
+        assertEquals("pending", post("/orders/" + id + "/reviews", map("productId", other, "rating", 4, "body", "Good"), ada).expect(200).body().get(0).path("status").asString());
     }
 }

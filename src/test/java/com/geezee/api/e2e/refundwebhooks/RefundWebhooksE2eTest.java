@@ -22,7 +22,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
     void shop() {
         admin = adminToken();
         variant = post("/admin/products", product("refund-wig", "published", variant("rw-18", PRICE, 100)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
     }
 
     @BeforeEach
@@ -34,7 +34,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
 
     private Paid paidOrder() {
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        var paid = new Paid(placed.path("orderId").asText(), placed.path("paystackReference").asText(), nextTransaction++);
+        var paid = new Paid(placed.path("orderId").asString(), placed.path("paystackReference").asString(), nextTransaction++);
         webhook("charge.success", "success", paid.reference(), TOTAL, paid.transaction(), null).expect(200);
         return paid;
     }
@@ -61,19 +61,19 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
         return db.queryForObject("select count(*) from journal_entries where kind='order_refund' and metadata->>'orderId'=?", Long.class, order.id());
     }
     private boolean toDeliver(Paid order) {
-        for (var row : get("/admin/deliveries", admin).expect(200).body()) if (row.path("orderId").asText().equals(order.id())) return true;
+        for (var row : get("/admin/deliveries", admin).expect(200).body()) if (row.path("orderId").asString().equals(order.id())) return true;
         return false;
     }
-    private String refundStatus(Paid order) { return get("/admin/orders/" + order.id(), admin).expect(200).body().path("refundStatus").asText(); }
+    private String refundStatus(Paid order) { return get("/admin/orders/" + order.id(), admin).expect(200).body().path("refundStatus").asString(); }
 
     @Test @Order(1) @DisplayName("Paystack's documented refund.processed event books the refund once, however often it is sent")
     void documentedProcessed() {
         var order = paidOrder();
         var created = refund(order, "productDeductionPercent", 10).expect(201).body();
-        assertEquals("pending", created.path("status").asText());
+        assertEquals("pending", created.path("status").asString());
         assertEquals(0, journals(order));
         providers.mails.clear();
-        atPaystack(created.path("paystackRefundId").asText(), "processed");
+        atPaystack(created.path("paystackRefundId").asString(), "processed");
         event("processed", order, 9_000_000).expect(200);
         event("processed", order, 9_000_000).expect(200);
         assertEquals(1, rows(order).size());
@@ -88,7 +88,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
     void failed() {
         var order = paidOrder();
         var created = refund(order, "productRefundKobo", 500_000).expect(201).body();
-        atPaystack(created.path("paystackRefundId").asText(), "failed");
+        atPaystack(created.path("paystackRefundId").asString(), "failed");
         event("failed", order, 500_000).expect(200);
         assertEquals("failed", rows(order).get(0).get("status"));
         assertEquals(0, journals(order));
@@ -109,19 +109,19 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
         var order = paidOrder();
         providers.refundMode = RefundMode.ANSWER_LOST;
         var created = refund(order, "productRefundKobo", 500_000).expect(201).body();
-        assertEquals("pending", created.path("status").asText());
-        assertFalse(created.path("paystackRefundId").asText("").isBlank());
+        assertEquals("pending", created.path("status").asString());
+        assertFalse(created.path("paystackRefundId").asString("").isBlank());
         providers.refundMode = RefundMode.OK;
         refund(order, "productRefundKobo", 500_000).expect(400);
         assertEquals(1, issuedFor(order));
-        assertEquals(created.path("refundId").asText(), providers.refundsIssued.get(providers.refundsIssued.size() - 1).get("reference"));
+        assertEquals(created.path("refundId").asString(), providers.refundsIssued.get(providers.refundsIssued.size() - 1).get("reference"));
     }
 
     @Test @Order(5) @DisplayName("A refund Paystack never received blocks another only until that is certain")
     void neverReceived() {
         var order = paidOrder();
         providers.refundMode = RefundMode.DOWN;
-        assertEquals("pending", refund(order, "productRefundKobo", 500_000).expect(201).body().path("status").asText());
+        assertEquals("pending", refund(order, "productRefundKobo", 500_000).expect(201).body().path("status").asString());
         providers.refundMode = RefundMode.OK;
         refund(order, "productRefundKobo", 500_000).expect(400);
         db.update("update order_refunds set created_at=now()-interval '5 minutes' where order_id=?", order.id());
@@ -137,7 +137,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
     void needsAttention() {
         var order = paidOrder();
         var created = refund(order, "productRefundKobo", 500_000).expect(201).body();
-        var id = created.path("paystackRefundId").asText();
+        var id = created.path("paystackRefundId").asString();
         signedWebhook(map("event", "refund.needs-attention", "data", map("status", "needs-attention", "id", id,
                 "transaction_reference", order.reference(), "refund_reference", "TRF_7jn17u9vkqm91efk", "amount", 500_000))).expect(200);
         assertEquals("needs_attention", rows(order).get(0).get("status"));
@@ -158,7 +158,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
         event("processed", order, 500_000).expect(200);
         var rows = rows(order);
         assertEquals(2, rows.size());
-        assertEquals(ours.path("refundId").asText(), rows.get(0).get("id"));
+        assertEquals(ours.path("refundId").asString(), rows.get(0).get("id"));
         assertEquals("pending", rows.get(0).get("status"));
         assertEquals("processed", rows.get(1).get("status"));
         assertEquals(1, journals(order));
@@ -191,7 +191,7 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
         providers.refundListDown = false;
         event("processed", order, 500_000).expect(503);
         assertEquals("pending", rows(order).get(0).get("status"));
-        atPaystack(created.path("paystackRefundId").asText(), "processed");
+        atPaystack(created.path("paystackRefundId").asString(), "processed");
         event("processed", order, 500_000).expect(200);
         assertEquals("processed", rows(order).get(0).get("status"));
     }
@@ -209,13 +209,13 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
     @Test @Order(11) @DisplayName("A payment event that fails part-way works when Paystack sends it again")
     void chargeRetried() {
         var placed = post("/checkout", order(variant, 1)).expect(201).body();
-        var id = placed.path("orderId").asText();
+        var id = placed.path("orderId").asString();
         db.update("update ledger_accounts set is_active=false where code='1100'");
         try {
-            assertTrue(webhook("charge.success", "success", placed.path("paystackReference").asText(), TOTAL, 7_001, null).status() >= 400);
+            assertTrue(webhook("charge.success", "success", placed.path("paystackReference").asString(), TOTAL, 7_001, null).status() >= 400);
         } finally { db.update("update ledger_accounts set is_active=true where code='1100'"); }
         assertEquals("placed", orderStatus(id));
-        webhook("charge.success", "success", placed.path("paystackReference").asText(), TOTAL, 7_001, null).expect(200);
+        webhook("charge.success", "success", placed.path("paystackReference").asString(), TOTAL, 7_001, null).expect(200);
         assertEquals("paid", orderStatus(id));
     }
 
@@ -224,11 +224,11 @@ class RefundWebhooksE2eTest extends ApiE2eTest {
         var order = paidOrder();
         var first = refund(order, "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE).expect(201).body();
         assertTrue(toDeliver(order));
-        atPaystack(first.path("paystackRefundId").asText(), "failed");
+        atPaystack(first.path("paystackRefundId").asString(), "failed");
         event("failed", order, TOTAL).expect(200);
         assertTrue(toDeliver(order));
         var second = refund(order, "productRefundKobo", PRICE, "shippingRefundKobo", DELIVERY_FEE).expect(201).body();
-        atPaystack(second.path("paystackRefundId").asText(), "processed");
+        atPaystack(second.path("paystackRefundId").asString(), "processed");
         event("processed", order, TOTAL).expect(200);
         assertFalse(toDeliver(order));
         assertEquals("refunded", refundStatus(order));

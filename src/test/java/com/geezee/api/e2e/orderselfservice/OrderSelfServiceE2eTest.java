@@ -2,7 +2,7 @@ package com.geezee.api.e2e.orderselfservice;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.e2e.support.ApiE2eTest;
 import com.geezee.api.e2e.support.ApiJourney;
 import com.geezee.api.e2e.support.FakeProviders.RefundMode;
@@ -19,14 +19,14 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     private long transaction = 7000;
 
     private record Placed(String id, String reference, String token) {
-        static Placed of(JsonNode b) { return new Placed(b.path("orderId").asText(), b.path("paystackReference").asText(), b.path("paymentAccessToken").asText()); }
+        static Placed of(JsonNode b) { return new Placed(b.path("orderId").asString(), b.path("paystackReference").asString(), b.path("paymentAccessToken").asString()); }
         String number() { return id.substring(0, 8).toUpperCase(); }
     }
 
     @BeforeAll
     void seed() {
         admin = adminToken();
-        ada = signUp("ada@example.test").path("accessToken").asText();
+        ada = signUp("ada@example.test").path("accessToken").asString();
         last = variantOf("last-one", 1);
         other = variantOf("plenty", 50);
         providers.mails.clear();
@@ -36,7 +36,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
 
     private String variantOf(String slug, int stock) {
         return post("/admin/products", product(slug, "published", variant(slug + "-18", PRICE, stock)), admin).expect(201)
-                .body().path("variants").get(0).path("id").asText();
+                .body().path("variants").get(0).path("id").asString();
     }
     private Placed place(Map<String, Object> body, String session) { return Placed.of(post("/checkout", body, session).expect(201).body()); }
     private void pay(Placed o) { webhook("charge.success", "success", o.reference(), TOTAL, ++transaction, o.id()).expect(200); }
@@ -57,12 +57,12 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         order = place(order(last, 1), ada);
         assertEquals(0, stock(last));
         var mine = get("/orders/mine", ada).expect(200).body().get(0);
-        assertEquals("now", mine.path("actions").path("cancel").asText());
-        var due = java.time.Instant.parse(mine.path("actions").path("payBefore").asText());
+        assertEquals("now", mine.path("actions").path("cancel").asString());
+        var due = java.time.Instant.parse(mine.path("actions").path("payBefore").asString());
         assertTrue(due.isAfter(java.time.Instant.now().plusSeconds(118 * 60)), "about two hours: " + due);
-        assertTrue(post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(201).body().path("checkoutUrl").asText().contains(order.reference()));
+        assertTrue(post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(201).body().path("checkoutUrl").asString().contains(order.reference()));
         post("/orders/" + order.id() + "/payment", Map.of()).expect(404);
-        post("/orders/" + order.id() + "/payment", Map.of(), signUp("ben@example.test").path("accessToken").asText()).expect(404);
+        post("/orders/" + order.id() + "/payment", Map.of(), signUp("ben@example.test").path("accessToken").asString()).expect(404);
     }
 
     @Test @Order(2) @DisplayName("Going back to pay keeps the pieces held for longer")
@@ -107,7 +107,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         var guest = place(order(other, 1), null);
         providers.transactions.put(guest.reference(), new Transaction("success", TOTAL, ++transaction));
         var refused = post("/checkout", with(order(other, 2), "previousOrderId", guest.id(), "previousPaymentAccessToken", guest.token())).expect(409);
-        assertEquals("PREVIOUS_ORDER_PAID", refused.body().path("code").asText());
+        assertEquals("PREVIOUS_ORDER_PAID", refused.body().path("code").asString());
         assertEquals("paid", orderStatus(guest.id()));
         db.update("update product_variants set stock=50 where id=?", other);
     }
@@ -116,7 +116,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     void cancelsUnpaid() {
         post("/orders/" + order.id() + "/cancel", Map.of()).expect(404);
         var cancelled = post("/orders/" + order.id() + "/cancel", Map.of(), ada).expect(200).body();
-        assertEquals("cancelled", cancelled.path("status").asText());
+        assertEquals("cancelled", cancelled.path("status").asString());
         assertTrue(cancelled.path("actions").path("cancel").isNull() && cancelled.path("actions").path("payBefore").isNull());
         assertEquals(1, stock(last));
         post("/orders/" + order.id() + "/payment", Map.of(), ada).expect(409);
@@ -138,11 +138,11 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         order = paidGuest();
         providers.mails.clear();
         int before = stock(other);
-        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        assertEquals("request", seen(order).path("actions").path("cancel").asString());
         var asked = cancel(order, "  Wrong length  ").expect(200).body();
-        assertEquals("requested", asked.path("cancellation").path("status").asText());
-        assertEquals("Wrong length", asked.path("cancellation").path("reason").asText());
-        assertEquals("paid", asked.path("status").asText());
+        assertEquals("requested", asked.path("cancellation").path("status").asString());
+        assertEquals("Wrong length", asked.path("cancellation").path("reason").asString());
+        assertEquals("paid", asked.path("status").asString());
         assertEquals(before, stock(other));
         assertEquals(0, providers.refundsIssued.size());
         cancel(order, null).expect(409);
@@ -154,7 +154,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     void phoneOnly() {
         for (var response : List.of(post("/orders/view", map("reference", order.id(), "phone", "08031234567")).expect(200),
                 post("/orders/track", map("orderNumber", order.number(), "phone", "08031234567")).expect(200))) {
-            assertEquals("requested", response.body().path("cancellation").path("status").asText());
+            assertEquals("requested", response.body().path("cancellation").path("status").asString());
             assertTrue(response.body().path("actions").isNull());
             assertFalse(response.text().contains("Wrong length"));
         }
@@ -165,10 +165,10 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     void blocksDispatch() {
         var listed = get("/admin/dashboard", admin).expect(200).body().path("cancellationRequests");
         assertEquals(1, listed.size());
-        assertEquals("Wrong length", listed.get(0).path("reason").asText());
+        assertEquals("Wrong length", listed.get(0).path("reason").asString());
         var row = get("/admin/deliveries", admin).expect(200).body();
         assertTrue(java.util.stream.StreamSupport.stream(row.spliterator(), false)
-                .anyMatch(d -> d.path("orderId").asText().equals(order.id()) && d.path("cancellationRequested").asBoolean()));
+                .anyMatch(d -> d.path("orderId").asString().equals(order.id()) && d.path("cancellationRequested").asBoolean()));
         put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(409);
         post("/admin/orders/" + order.id() + "/cancellation", map("approve", true), ada).expect(403);
     }
@@ -178,7 +178,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         providers.refundMode = RefundMode.REJECT;
         int before = stock(other);
         decide(order, true, null).expect(400);
-        assertEquals("requested", seen(order).path("cancellation").path("status").asText());
+        assertEquals("requested", seen(order).path("cancellation").path("status").asString());
         assertEquals(before, stock(other));
     }
 
@@ -186,7 +186,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     void approves() {
         providers.mails.clear();
         int before = stock(other);
-        assertEquals("approved", decide(order, true, "Sorry to see it go").expect(200).body().path("cancellation").path("status").asText());
+        assertEquals("approved", decide(order, true, "Sorry to see it go").expect(200).body().path("cancellation").path("status").asString());
         assertEquals(1, providers.refundsIssued.size());
         assertEquals((long) TOTAL, providers.refundsIssued.get(0).get("amount"));
         assertEquals(before + 1, stock(other));
@@ -226,7 +226,7 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         providers.mails.clear();
         decide(order, false, "It is already packed").expect(200);
         assertTrue(providers.mails.get(0).text().contains("It is already packed"));
-        assertEquals("It is already packed", seen(order).path("cancellation").path("note").asText());
+        assertEquals("It is already packed", seen(order).path("cancellation").path("note").asString());
         assertTrue(seen(order).path("actions").path("cancel").isNull());
         put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(200);
     }
@@ -235,12 +235,12 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     void sentOut() {
         order = paidGuest();
         put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(200);
-        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        assertEquals("request", seen(order).path("actions").path("cancel").asString());
         providers.mails.clear();
         put("/admin/orders/" + order.id() + "/delivery", map("status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
         var mail = providers.mails.get(0);
         String key = emailedKey("ada@example.test");
-        String code = post("/orders/view", map("reference", order.id(), "paymentAccessToken", key)).expect(200).body().path("tracking").path("deliveryCode").asText();
+        String code = post("/orders/view", map("reference", order.id(), "paymentAccessToken", key)).expect(200).body().path("tracking").path("deliveryCode").asString();
         assertTrue(code.matches("\\d{4}"), code);
         assertTrue(mail.html().contains("Delivery code: " + code) && mail.text().contains("Delivery code: " + code), mail.text());
         assertTrue(mail.html().contains("/track?order=" + order.number() + "#key=" + key), "the link opens the order");
@@ -267,9 +267,9 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         assertEquals("placed", orderStatus(order.id()));
         providers.mails.clear();
         var cancelled = shopCancels(order, "Fake order", "Please order again", admin).expect(200).body();
-        assertEquals("cancelled", cancelled.path("status").asText());
-        assertEquals("Fake order", cancelled.path("cancellation").path("shopReason").asText());
-        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asText());
+        assertEquals("cancelled", cancelled.path("status").asString());
+        assertEquals("Fake order", cancelled.path("cancellation").path("shopReason").asString());
+        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asString());
         assertEquals(before, stock(other));
         assertTrue(providers.mails.get(0).text().contains("Please order again"));
         assertFalse(providers.mails.get(0).text().contains("Fake order"), "the reason is for the shop");
@@ -281,13 +281,13 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
     @Test @Order(19) @DisplayName("A payment that arrives after the shop cancelled waits for the shop to send it back")
     void paidAfterShopCancelled() {
         pay(order);
-        assertEquals("requested", adminOrder(order).path("cancellation").path("status").asText());
+        assertEquals("requested", adminOrder(order).path("cancellation").path("status").asString());
         assertTrue(seen(order).path("cancellation").isNull());
         assertTrue(put("/admin/orders/" + order.id() + "/delivery", map("status", "preparing"), admin).expect(409).message().contains("being cancelled"));
         int before = stock(other);
         decide(order, true, null).expect(200);
         assertEquals(before + 1, stock(other));
-        assertEquals("approved", seen(order).path("cancellation").path("status").asText());
+        assertEquals("approved", seen(order).path("cancellation").path("status").asString());
     }
 
     @Test @Order(20) @DisplayName("An order just paid is not cancelled as unpaid. Cancelled again, it is refunded, its stock returns, and who and why are kept")
@@ -301,15 +301,15 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         providers.refundMode = RefundMode.REJECT;
         shopCancels(order, "Damaged", null, admin).expect(400);
         assertTrue(adminOrder(order).path("cancellation").isNull(), "a failed refund changes nothing");
-        assertEquals("request", seen(order).path("actions").path("cancel").asText());
+        assertEquals("request", seen(order).path("actions").path("cancel").asString());
         assertEquals(before, stock(other));
 
         providers.refundMode = RefundMode.OK;
         providers.mails.clear();
         var cancelled = shopCancels(order, "Damaged", "Sorry, it was damaged", admin).expect(200).body();
-        assertEquals("approved", cancelled.path("cancellation").path("status").asText());
-        assertEquals("Damaged", cancelled.path("cancellation").path("shopReason").asText());
-        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asText());
+        assertEquals("approved", cancelled.path("cancellation").path("status").asString());
+        assertEquals("Damaged", cancelled.path("cancellation").path("shopReason").asString());
+        assertEquals(ADMIN, cancelled.path("cancellation").path("decidedBy").asString());
         assertEquals(refunded + 1, providers.refundsIssued.size());
         assertEquals(before + 1, stock(other));
         assertTrue(mailsTo("ada@example.test").get(0).contains("cancelled"));
@@ -328,8 +328,8 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         assertTrue(shopCancels(order, "Sold out", null, admin).expect(409).message().contains("already waiting"));
         decide(order, false, null).expect(200);
         var cancelled = shopCancels(order, "Sold out", null, admin).expect(200).body().path("cancellation");
-        assertEquals("Wrong length", cancelled.path("reason").asText());
-        assertEquals("Sold out", cancelled.path("shopReason").asText());
+        assertEquals("Wrong length", cancelled.path("reason").asString());
+        assertEquals("Sold out", cancelled.path("shopReason").asString());
         order = paidGuest();
         put("/admin/orders/" + order.id() + "/delivery", map("status", "out_for_delivery", "riderName", "Musa", "riderPhone", "08029998888"), admin).expect(200);
         shopCancels(order, "Sold out", null, admin).expect(409);
@@ -344,8 +344,8 @@ class OrderSelfServiceE2eTest extends ApiE2eTest {
         post("/orders/" + o.id() + "/receipt", access).expect(409);
         pay(o);
         var receipt = post("/orders/" + o.id() + "/receipt", access).expect(200).body();
-        assertEquals("geezee-receipt-" + o.number() + ".html", receipt.path("fileName").asText());
-        var html = receipt.path("html").asText();
+        assertEquals("geezee-receipt-" + o.number() + ".html", receipt.path("fileName").asString());
+        var html = receipt.path("html").asString();
         for (var text : List.of(o.number(), "Wig plenty", "₦100,000", "₦3,500", "₦103,500", "12 Admiralty Way", "Ada &lt;b&gt;Obi"))
             assertTrue(html.contains(text), "receipt has " + text + ": " + html);
         assertFalse(html.contains("Jane") || html.contains("{{"), "no sample values");

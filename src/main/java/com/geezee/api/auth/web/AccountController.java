@@ -1,6 +1,6 @@
 package com.geezee.api.auth.web;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.geezee.api.auth.domain.SessionUser;
 import com.geezee.api.auth.service.AccountService;
 import com.geezee.api.auth.service.SecondFactorService;
